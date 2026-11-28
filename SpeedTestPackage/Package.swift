@@ -26,6 +26,7 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "ICMP", targets: ["ICMP"]),
+        .library(name: "IPerf3", targets: ["IPerf3"]),
         .library(name: "SpeedTestKit", targets: ["SpeedTestKit"]),
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "HistoryFeature", targets: ["HistoryFeature"]),
@@ -44,6 +45,10 @@ let package = Package(
     targets: [
         .target(
             name: "ICMP",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "IPerf3",
             swiftSettings: swiftSettings
         ),
         .target(
@@ -83,6 +88,12 @@ let package = Package(
         .testTarget(
             name: "ICMPTests",
             dependencies: ["ICMP", "TestSupport", clocks],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "IPerf3Tests",
+            dependencies: ["IPerf3"],
+            resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
         .testTarget(
