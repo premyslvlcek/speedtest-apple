@@ -24,9 +24,9 @@ public extension DependencyValues {
 }
 
 public extension ClientIPLookup {
-    /// Ubiquiti's address lookup, `GET /api/v1/ip`, until our own server answers it.
+    /// Our demo server's address lookup, `GET /ip`, which answers `{"ip":"…"}` with the address it sees.
     static let endpoint: URL = {
-        guard let url = URL(string: "https://sp-dir.uwn.com/api/v1/ip") else {
+        guard let url = URL(string: "https://iperf.silverden.cz/ip") else {
             preconditionFailure("The lookup URL is a constant")
         }
         return url

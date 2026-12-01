@@ -59,7 +59,6 @@ extension SpeedTest.State {
     static var pingingFixture: Self {
         var state = Self()
         state.phase = .pinging
-        state.location = .located(Fixtures.prague)
         state.candidates = IdentifiedArray(uniqueElements: Fixtures.candidates)
         for id in state.candidates.ids.prefix(2) {
             if let result = Fixtures.pingResults[id] {
@@ -73,7 +72,6 @@ extension SpeedTest.State {
     static var downloadingFixture: Self {
         var state = Self()
         state.phase = .downloading
-        state.location = .located(Fixtures.prague)
         state.candidates = pingedCandidates
         state.selection = winnerSelection
         state.downloadSamples = Array(downloadSeries.prefix(30))

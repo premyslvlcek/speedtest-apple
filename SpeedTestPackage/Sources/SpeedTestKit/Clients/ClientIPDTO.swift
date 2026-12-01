@@ -5,8 +5,8 @@
 //  Created by Premysl Vlcek on 02.10.2026.
 //
 
-/// The answer of the address lookup, `GET /api/v1/ip`. It also carries the country, an approximate coordinate and the time zone,
-/// which the app doesn't use.
+/// The answer of the address lookup, `GET /ip`: the address, and the provider when the server knows it (ours doesn't
+/// yet, so the line shows the address alone).
 struct ClientIPDTO: Decodable, Sendable {
     let ip: String
     let isp: String?

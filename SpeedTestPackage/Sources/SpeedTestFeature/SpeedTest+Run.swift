@@ -13,9 +13,17 @@ import SwiftUI
 
 /// The steps of a run. Each handler updates the state and starts the next step's effect.
 extension SpeedTest {
-    /// Start and Retry: a clean screen, then locate.
+    /// Start and Retry: a clean screen, then locate when the run does, or load the servers.
     func start(state: inout State) -> Effect<Action> {
         state.reset()
+        let lookUpIP = Effect<Action>.run { send in
+            await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
+        }
+        .cancellable(id: ClientIPId(), cancelInFlight: true)
+        guard locatesDevice else {
+            return .merge(loadServers(state: &state), lookUpIP)
+        }
+
         state.phase = .locating
         let timeout = Self.configuration.locationTimeout
 
@@ -24,21 +32,23 @@ extension SpeedTest {
                 await send(.located(locator.locate(timeout)))
             }
             .cancellable(id: SpeedTestId(), cancelInFlight: true),
-            .run { send in
-                await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
-            }
-            .cancellable(id: ClientIPId(), cancelInFlight: true)
+            lookUpIP
         )
     }
 
     func located(_ outcome: LocationOutcome, state: inout State) -> Effect<Action> {
         state.location = outcome
+
+        return loadServers(state: &state)
+    }
+
+    func loadServers(state: inout State) -> Effect<Action> {
         state.phase = .fetchingServers
 
         return .run { send in
             await send(.serversLoaded(serverCatalog.servers()))
         }
-        .cancellable(id: SpeedTestId())
+        .cancellable(id: SpeedTestId(), cancelInFlight: true)
     }
 
     /// Picks the candidates and pings every distinct host once, all at the same time.

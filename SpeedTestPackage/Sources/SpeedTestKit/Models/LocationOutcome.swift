@@ -5,7 +5,7 @@
 //  Created by Premysl Vlcek on 01.10.2026.
 //
 
-/// What locating produced. Anything but `.located` puts the run in approximate mode; it never fails.
+/// What locating produced, for a run that locates the device (`SpeedTest.locatesDevice`). It never fails a run.
 public enum LocationOutcome: Sendable, Equatable {
     case located(Coordinate)
     /// Denied or restricted.
