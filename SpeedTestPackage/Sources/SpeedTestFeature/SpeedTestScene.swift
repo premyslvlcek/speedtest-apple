@@ -29,6 +29,11 @@ public struct SpeedTestScene: Scene {
                 $0.serverDirectory = .scripted
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
+            } else if let host = LaunchOptions.iperf3Server {
+                // One iperf3 server typed at launch, measured over iperf3.
+                $0.locator = Locator(locate: { _ in .unavailable })
+                $0.serverDirectory = .iperf3(host: host)
+                $0.transferService = .iperf3
             }
         }
         return Store(initialState: SpeedTest.State()) {

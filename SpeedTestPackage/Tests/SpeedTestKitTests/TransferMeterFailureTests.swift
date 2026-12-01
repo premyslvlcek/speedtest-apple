@@ -82,6 +82,8 @@ import TestSupport
 
         #expect(measurement.speedTestError == .connectionLost)
         #expect(measurement.samples.count == 8)
+        // A failed transfer isn't ended politely: there's no test left to end.
+        #expect(transfers.transfers.map(\.endings) == [[.cancel]])
     }
 
     /// Upload bytes count as they're sent, so a server that refuses the upload (401, 413, 5xx) does so after the

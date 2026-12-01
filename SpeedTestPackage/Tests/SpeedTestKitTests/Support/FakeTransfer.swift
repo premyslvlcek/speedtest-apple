@@ -24,13 +24,28 @@ final class FakeTransfer: Sendable {
         case whenCancelled(Result<Void, any Error>)
     }
 
+    enum Finish: Sendable {
+        /// Returns at once.
+        case immediate
+        /// Never answers: suspends until the calling task is cancelled.
+        case never
+    }
+
+    /// The calls that end a transfer, in order.
+    enum Ending: Sendable, Equatable {
+        case finish
+        case cancel
+    }
+
     private struct State {
         var reads = 0
         var isCancelled = false
         var waiter: CheckedContinuation<Void, any Error>?
+        var endings: [Ending] = []
     }
 
     let firstByteBehavior: FirstByte
+    let finishBehavior: Finish
     let bytesPerRead: Int64
     /// `isAlive()` returns false once `totalBytes()` has been read this many times. nil means always alive.
     let aliveForReads: Int?
@@ -48,6 +63,7 @@ final class FakeTransfer: Sendable {
 
     init(
         firstByte: FirstByte = .immediate,
+        finish: Finish = .immediate,
         // 1.25 MB per read: at the standard sample interval, a steady 40 Mbps.
         bytesPerRead: Int64 = 1_250_000,
         aliveForReads: Int? = nil,
@@ -58,6 +74,7 @@ final class FakeTransfer: Sendable {
         self.bytesAtFirstByte = bytesAtFirstByte
         self.headStart = headStart
         self.firstByteBehavior = firstByte
+        finishBehavior = finish
         self.bytesPerRead = bytesPerRead
         self.aliveForReads = aliveForReads
         self.endsRefused = endsRefused
@@ -70,8 +87,13 @@ final class FakeTransfer: Sendable {
             totalBytes: { self.read() },
             isAlive: { self.isAlive },
             wasRefused: { self.endsRefused && !self.isAlive },
+            finish: { await self.finish() },
             cancel: { self.cancel() }
         )
+    }
+
+    var endings: [Ending] {
+        state.value.endings
     }
 
     /// Matches the handle's contract: false once every connection has failed or been cancelled.
@@ -128,7 +150,20 @@ final class FakeTransfer: Sendable {
         }
     }
 
+    private func finish() async {
+        state.withValue { $0.endings.append(.finish) }
+        guard finishBehavior == .never else {
+            return
+        }
+
+        // A stream nobody yields to: iterating it ends only when the task is cancelled.
+        let (never, continuation) = AsyncStream<Void>.makeStream()
+        for await _ in never {}
+        continuation.finish()
+    }
+
     private func cancel() {
+        state.withValue { $0.endings.append(.cancel) }
         cancellations.yield()
         resumeWaiter()
     }
