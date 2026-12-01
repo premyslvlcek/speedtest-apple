@@ -42,17 +42,17 @@ xcodebuild test -scheme SpeedTestPackage-Package -destination 'platform=macOS' -
 
 # Package tests on the iOS simulator (run inside SpeedTestPackage/)
 xcodebuild test -scheme SpeedTestPackage-Package \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -skipMacroValidation
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -skipMacroValidation
 
 # The app
 xcodebuild build -project SpeedTest.xcodeproj -scheme SpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -skipMacroValidation
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -skipMacroValidation
 xcodebuild build -project SpeedTest.xcodeproj -scheme SpeedTest -destination 'platform=macOS' \
   -skipMacroValidation CODE_SIGNING_ALLOWED=NO
 
 # The UI test (iOS simulator, scripted run)
 xcodebuild test -project SpeedTest.xcodeproj -scheme SpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' -only-testing:SpeedTestUITests -skipMacroValidation
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -only-testing:SpeedTestUITests -skipMacroValidation
 
 # Format and lint (both must be clean before a commit)
 ./swiftformat.sh && ./swiftlint.sh
@@ -63,8 +63,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 ## Toolchain
 
 - Swift 6.3 tools version, Swift 6 language mode, iOS 17 and macOS 14 minimum.
-- Developed with Xcode 26.6. CI also builds with Xcode 27.0, so nothing may need Swift 6.4
-  (no `await` inside `defer`, no `some P?` without parentheses, no `@diagnose`).
+- Developed with the latest Xcode (27). CI runs one job on the newest Xcode its runner has, and the committed
+  `Package.resolved` files are what that Xcode resolves.
 - Every package target enables `NonisolatedNonsendingByDefault` and `InferIsolatedConformances`.
   The package does not use default main-actor isolation: the dependency macros don't allow it.
 - No warnings-as-errors in `Package.swift`. CI fails on warnings in this repo's own sources instead.

@@ -64,7 +64,7 @@ the task asks.
 
 ## Running it
 
-- **Xcode 26.6 or newer;** iOS 17 or macOS 14. CI builds and tests with Xcode 26.6 and Xcode 27.0.
+- **Xcode 27 or newer;** iOS 17 or macOS 14. CI builds and tests with the newest Xcode on its runner.
 - Open `SpeedTest.xcodeproj`, pick your own team under Signing & Capabilities, and run the `SpeedTest` scheme on an
   iPhone, an iPad, a simulator or "My Mac".
 - **ICMP works on a device, in the Simulator and in the sandboxed Mac app;** unprivileged ICMP sockets need no
@@ -157,8 +157,8 @@ The reducer, the dependency clients, concurrency, the ICMP details and the small
 | History tests | Saving puts a run first, deleting, Clear with its confirmation, against in-memory file storage. |
 | UI test | One smoke test of the real app on a scripted run (no network, location or ICMP): the three fields fill, the address shows, the run lands in the history. |
 
-CI runs lint, then on **Xcode 26.6** (iOS 26.5, macOS) and **Xcode 27.0** (iOS 27.0, macOS 27) the package tests on
-macOS and the iOS simulator, both app builds and the UI test, whose screenshot shows how iOS 27 draws the screen. Any
+CI runs lint, then on the **newest Xcode** its runner has (the newest iOS simulator, macOS) the package tests on macOS
+and the iOS simulator, both app builds and the UI test, whose screenshot shows how the newest iOS draws the screen. Any
 compiler warning in this repository's sources fails CI.
 
 Checked by hand on an iPhone 14 Pro and an Intel Mac: ICMP over Wi-Fi and mobile data, ICMP from the sandboxed Mac
