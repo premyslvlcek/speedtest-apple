@@ -115,9 +115,6 @@ extension SpeedTestError {
         case .connectionLost:
             .errorConnectionLost
 
-        case .directoryUnavailable:
-            .errorDirectoryUnavailable
-
         case .networkChanged:
             .errorNetworkChanged
 
@@ -127,8 +124,8 @@ extension SpeedTestError {
         case .offline:
             .errorOffline
 
-        case .rateLimited:
-            .errorRateLimited
+        case .serverBusy:
+            .errorServerBusy
 
         case .transferFailed:
             .errorTransferFailed

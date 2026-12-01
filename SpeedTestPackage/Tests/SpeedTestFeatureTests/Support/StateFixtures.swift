@@ -21,7 +21,7 @@ extension SpeedTest.State {
         peakMbps: 92, duration: .seconds(10), interval: .milliseconds(250)
     )
 
-    /// Every candidate with its ping result, nearest first.
+    /// Every candidate with its ping result, in the catalog's order.
     static var pingedCandidates: IdentifiedArrayOf<Candidate> {
         var candidates = IdentifiedArray(uniqueElements: Fixtures.candidates)
         for id in candidates.ids {
@@ -42,7 +42,12 @@ extension SpeedTest.State {
             return nil
         }
 
-        return SpeedTest.Selection(server: winner.server, ping: result, reason: .lowestPing)
+        return SpeedTest.Selection(
+            server: winner.server,
+            port: winner.server.ports.lowerBound,
+            ping: result,
+            reason: .lowestPing
+        )
     }
 
     /// Idle, first launch.
@@ -50,7 +55,7 @@ extension SpeedTest.State {
         Self()
     }
 
-    /// Pinging: two servers have answered, three are pending.
+    /// Pinging: two servers have answered, four are pending.
     static var pingingFixture: Self {
         var state = Self()
         state.phase = .pinging
@@ -93,17 +98,22 @@ extension SpeedTest.State {
         return state
     }
 
-    /// Degraded: location off (servers by IP, no distances), ICMP blocked, still downloading.
+    /// Degraded: location off, ICMP blocked, still downloading.
     static var degradedFixture: Self {
         var state = Self()
         state.phase = .downloading
         state.location = .notAuthorized
         let approximate = Fixtures.candidates.map {
-            Candidate(server: $0.server, distance: nil, ping: .finished(.noReply(sent: 5)))
+            Candidate(server: $0.server, ping: .finished(.noReply(sent: 5)))
         }
         state.candidates = IdentifiedArray(uniqueElements: approximate)
         if let first = approximate.first {
-            state.selection = SpeedTest.Selection(server: first.server, ping: nil, reason: .icmpBlocked)
+            state.selection = SpeedTest.Selection(
+                server: first.server,
+                port: first.server.ports.lowerBound,
+                ping: nil,
+                reason: .icmpBlocked
+            )
         }
         state.downloadSamples = Array(downloadSeries.prefix(12))
         return state

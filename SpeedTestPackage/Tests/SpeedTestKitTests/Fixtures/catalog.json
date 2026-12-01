@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "servers": [
+    {"name": "Demo Frankfurt", "host": "frankfurt.example.invalid", "ports": [5201, 5210], "region": "eu-central"},
+    {"name": "Single port", "host": "single.example.invalid", "ports": [5201, 5201]},
+    {"name": "No host", "ports": [5201, 5210]},
+    {"name": " ", "host": "blank-name.example.invalid", "ports": [5201, 5210]},
+    {"name": "Backwards", "host": "backwards.example.invalid", "ports": [5210, 5201]},
+    {"name": "Too high", "host": "too-high.example.invalid", "ports": [5201, 70000]},
+    {"name": "Port zero", "host": "zero.example.invalid", "ports": [0, 5]},
+    {"name": "Three ports", "host": "three.example.invalid", "ports": [5201, 5202, 5203]},
+    {"name": "Demo Frankfurt again", "host": "frankfurt.example.invalid", "ports": [5201, 5210]}
+  ]
+}

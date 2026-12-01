@@ -76,8 +76,8 @@ import TestSupport
     nonisolated static func entry(_ date: Date) -> HistoryEntry {
         HistoryEntry(
             recordedAt: date,
-            serverProvider: "jablonka.cz",
-            serverCity: "Prague",
+            serverName: "Homelab",
+            serverHost: "homelab.example.invalid",
             pingMilliseconds: 6,
             downloadMbps: 248,
             uploadMbps: nil,

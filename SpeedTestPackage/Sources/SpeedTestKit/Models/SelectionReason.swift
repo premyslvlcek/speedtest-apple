@@ -9,8 +9,8 @@
 public enum SelectionReason: Sendable, Equatable {
     /// It had the best ping.
     case lowestPing
-    /// No server answered ICMP, so the nearest one is used. Never an HTTP ping instead.
+    /// No server answered ICMP, so the first in the catalog's order is used.
     case icmpBlocked
-    /// The first choice failed before its first byte.
+    /// The first choice failed before its first byte, and this is another host.
     case failover
 }

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import IPerf3
 
 public extension SpeedTestError {
     /// The mapping for a run. Every error that ends a run goes through it, in the transfer meter and in the
@@ -20,28 +21,10 @@ public extension SpeedTestError {
         if let error = error as? URLError, error.isOffline {
             return .offline
         }
+        if error as? IPerf3Error == .serverBusy {
+            return .serverBusy
+        }
         return .transferFailed
-    }
-
-    /// The mapping for the directory and token endpoints: the device is offline, the service is busy, or it's
-    /// unavailable for any other reason. Nothing here is retried automatically. `nil` means the request was
-    /// cancelled (Stop), exactly as in `mapping`.
-    static func directoryMapping(_ error: any Error) -> SpeedTestError? {
-        if let error = error as? SpeedTestError {
-            return error
-        }
-        if isCancellation(error) {
-            return nil
-        }
-        // The directory is a single request, so a connection dropped mid-request most likely means the network
-        // went away. (During a run, `mapping` treats it as a transfer failure: there, failover applies.)
-        if let error = error as? URLError, error.isOffline || error.code == .networkConnectionLost {
-            return .offline
-        }
-        if let error = error as? HTTPStatusError, error.statusCode == HTTPStatusError.tooManyRequests {
-            return .rateLimited
-        }
-        return .directoryUnavailable
     }
 }
 

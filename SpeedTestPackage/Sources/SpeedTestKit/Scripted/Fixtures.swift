@@ -8,39 +8,37 @@
 import Foundation
 import ICMP
 
-/// Sample data for previews, the scripted clients and tests. The hosts are fake (`.example.invalid`); the providers
-/// and cities are ones the directory lists near Prague, and the ping pattern mirrors what was measured there:
-/// one server never answers ICMP, and one host is listed twice on different ports.
+/// Sample data for previews, the scripted clients and tests. The hosts are fake (`.example.invalid`); the ping
+/// pattern mirrors real servers: one never answers ICMP, and one host serves two port ranges.
 public enum Fixtures {
     public static let prague = Coordinate(latitude: 50.0755, longitude: 14.4378)
 
     /// An address from the documentation range (RFC 5737), never a real device's.
     public static let clientIP = ClientIP(address: "203.0.113.7", provider: "Example Networks")
 
-    /// In the directory's order, which is not by distance.
+    /// In the catalog's order, which is not by latency.
     public static let servers: [Server] = [
-        skylanVeseli,
-        ubiquitiPrague,
-        jablonkaPrague,
-        elektroPrague81,
-        elektroPrague88,
-        elektroZbozicko
+        frankfurt,
+        amsterdam,
+        homelab,
+        pragueLow,
+        pragueHigh,
+        vienna
     ]
 
-    /// The 5 nearest to `prague`, chosen by the real selection rules, ping pending.
+    /// The servers a run pings, ping pending.
     public static let candidates = ServerSelector.candidates(
         from: servers,
-        location: prague,
-        nearestCount: SpeedTestConfiguration.standard.nearestCount,
-        approximateCount: SpeedTestConfiguration.standard.approximateCount
+        maximum: SpeedTestConfiguration.standard.maximumCandidates
     )
 
+    /// Frankfurt has none: its ping never answers in the scripted run.
     public static let pingResults: [Server.ID: PingResult] = [
-        ubiquitiPrague.id: PingResult(rtts: milliseconds(6.4, 5.9, 6.1, 6.3, 6.0), sent: 5),
-        jablonkaPrague.id: PingResult(rtts: milliseconds(5.8, 6.2, 5.9), sent: 5),
-        elektroPrague81.id: sharedHostResult,
-        elektroPrague88.id: sharedHostResult,
-        elektroZbozicko.id: .noReply(sent: 5)
+        amsterdam.id: PingResult(rtts: milliseconds(6.4, 5.9, 6.1, 6.3, 6.0), sent: 5),
+        homelab.id: PingResult(rtts: milliseconds(5.8, 6.2, 5.9), sent: 5),
+        pragueLow.id: sharedHostResult,
+        pragueHigh.id: sharedHostResult,
+        vienna.id: .noReply(sent: 5)
     ]
 
     /// A TCP-slow-start-like ramp that levels off at `peakMbps`, with a small repeatable wobble.
@@ -70,56 +68,29 @@ public enum Fixtures {
 }
 
 private extension Fixtures {
-    static let skylanVeseli = server(
-        "skylan-veseli.example.invalid", port: 80, latitude: 49.1843, longitude: 14.6973,
-        provider: "SKYLAN", city: "Veselí"
+    static let frankfurt = Server(
+        name: "Demo Frankfurt", host: "frankfurt.example.invalid", ports: 5201 ... 5210, source: .hosted
     )
-    static let ubiquitiPrague = server(
-        "ubiquiti-prague.example.invalid", port: 80, latitude: 50.0802, longitude: 14.4652,
-        provider: "Ubiquiti", city: "Prague"
+    static let amsterdam = Server(
+        name: "Demo Amsterdam", host: "amsterdam.example.invalid", ports: 5201 ... 5210, source: .hosted
     )
-    static let jablonkaPrague = server(
-        "jablonka-prague.example.invalid", port: 80, latitude: 50.0839, longitude: 14.4287,
-        provider: "jablonka.cz", city: "Prague"
+    static let homelab = Server(
+        name: "Homelab", host: "homelab.example.invalid", ports: 5201 ... 5201, source: .saved
     )
-    static let elektroPrague81 = server(
-        "elektro-solution.example.invalid", port: 81, latitude: 50.0710, longitude: 14.4580,
-        provider: "Elektro Solution", city: "Prague"
+    static let pragueLow = Server(
+        name: "Demo Prague", host: "prague.example.invalid", ports: 5201 ... 5205, source: .hosted
     )
-    static let elektroPrague88 = server(
-        "elektro-solution.example.invalid", port: 88, latitude: 50.0710, longitude: 14.4580,
-        provider: "Elektro Solution", city: "Prague"
+    static let pragueHigh = Server(
+        name: "Demo Prague 2", host: "prague.example.invalid", ports: 5206 ... 5210, source: .hosted
     )
-    static let elektroZbozicko = server(
-        "elektro-zbozicko.example.invalid", port: 80, latitude: 50.2073, longitude: 15.2977,
-        provider: "Elektro Solution", city: "Zbožíčko"
+    static let vienna = Server(
+        name: "Demo Vienna", host: "vienna.example.invalid", ports: 5201 ... 5210, source: .hosted
     )
 
-    /// Ports 81 and 88 are one host, pinged once, so they share one result.
+    /// The two Prague ranges are one host, pinged once, so they share one result.
     static let sharedHostResult = PingResult(rtts: milliseconds(5.2, 5.0, 5.4, 5.1, 5.3), sent: 5)
 
     static func milliseconds(_ values: Double...) -> [Duration] {
         values.map { .microseconds(Int64(($0 * 1000).rounded())) }
-    }
-
-    static func server(
-        _ host: String,
-        port: Int,
-        latitude: Double,
-        longitude: Double,
-        provider: String,
-        city: String
-    ) -> Server {
-        guard let url = URL(string: "https://\(host):\(port)") else {
-            preconditionFailure("Invalid fixture host \(host)")
-        }
-
-        return Server(
-            url: url,
-            host: host,
-            coordinate: Coordinate(latitude: latitude, longitude: longitude),
-            provider: provider,
-            city: city
-        )
     }
 }

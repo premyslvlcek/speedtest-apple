@@ -9,16 +9,15 @@
 /// Cancellation isn't one of them: Stop ends a run quietly.
 public enum SpeedTestError: Error, Sendable, Equatable {
     case offline
-    case directoryUnavailable
-    /// The directory answered 429. Never retried automatically.
-    case rateLimited
     case noServers
+    /// Every port the run tried was running someone else's test.
+    case serverBusy
     /// A transfer couldn't run: the download's first choice and its failover never got a first byte, or the upload
-    /// couldn't start or was refused.
+    /// couldn't start.
     case transferFailed
     /// After the first byte, the network went away or its primary interface changed.
     case networkChanged
-    /// Every connection failed after the first byte.
+    /// A data connection failed after the first byte.
     case connectionLost
 
     /// Interruptions end a run that already has a partial result.
@@ -27,7 +26,7 @@ public enum SpeedTestError: Error, Sendable, Equatable {
         case .connectionLost, .networkChanged:
             true
 
-        case .directoryUnavailable, .noServers, .offline, .rateLimited, .transferFailed:
+        case .noServers, .offline, .serverBusy, .transferFailed:
             false
         }
     }

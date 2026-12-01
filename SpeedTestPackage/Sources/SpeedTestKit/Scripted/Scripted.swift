@@ -23,22 +23,21 @@ public extension Locator {
     }
 }
 
-public extension ServerDirectory {
-    /// Lists the fixture servers, hands out a token and reports a documentation address.
-    static var scripted: ServerDirectory {
+public extension ServerCatalog {
+    /// Lists the fixture servers after a short moment.
+    static var scripted: ServerCatalog {
         @Dependency(\.continuousClock) var clock
-        return ServerDirectory(
-            fetch: { _ in
-                try await clock.sleep(for: .milliseconds(150))
-                return Fixtures.servers
-            },
-            token: {
-                TransferToken(value: "scripted")
-            },
-            clientIP: {
-                Fixtures.clientIP
-            }
-        )
+        return ServerCatalog(servers: {
+            try? await clock.sleep(for: .milliseconds(150))
+            return Fixtures.servers
+        })
+    }
+}
+
+public extension ClientIPLookup {
+    /// Reports a documentation address.
+    static var scripted: ClientIPLookup {
+        ClientIPLookup(lookUp: { Fixtures.clientIP })
     }
 }
 
@@ -59,7 +58,7 @@ public extension TransferMeter {
     /// (3 s on screen), upload samples 25 ms apart.
     static var scripted: TransferMeter {
         @Dependency(\.continuousClock) var clock
-        return TransferMeter(measure: { _, direction, _ in
+        return TransferMeter(measure: { _, _, direction in
             let (peakMbps, duration, step): (Double, Duration, Duration) = switch direction {
             case .download:
                 (486, .seconds(15), .milliseconds(50))

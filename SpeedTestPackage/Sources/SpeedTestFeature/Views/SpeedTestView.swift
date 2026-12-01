@@ -167,8 +167,7 @@ struct SpeedTestView: View {
     private var serversSection: some View {
         ServersSection(
             candidates: store.candidates,
-            selectedID: store.selection?.server.id,
-            isApproximate: store.isApproximate
+            selectedID: store.selection?.server.id
         )
     }
 

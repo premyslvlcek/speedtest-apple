@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import IPerf3
+import Network
 import Testing
 
 @testable import SpeedTestKit
@@ -16,50 +18,26 @@ import Testing
         URLError(.dataNotAllowed),
         URLError(.internationalRoamingOff)
     ])
-    func aDeviceWithoutANetworkIsOfflineEverywhere(error: URLError) {
+    func aDeviceWithoutANetworkIsOffline(error: URLError) {
         #expect(SpeedTestError.mapping(error) == .offline)
-        #expect(SpeedTestError.directoryMapping(error) == .offline)
-    }
-
-    @Test func aDroppedConnectionIsOfflineOnlyForTheDirectory() {
-        // The directory is one request: if its connection drops, the network is the likely cause. During a run
-        // a dropped connection is often the test server's doing, so it's a transfer failure and failover applies.
-        let dropped = URLError(.networkConnectionLost)
-
-        #expect(SpeedTestError.directoryMapping(dropped) == .offline)
-        #expect(SpeedTestError.mapping(dropped) == .transferFailed)
     }
 
     @Test func cancellationEndsTheRunQuietly() {
         #expect(SpeedTestError.mapping(CancellationError()) == nil)
         #expect(SpeedTestError.mapping(URLError(.cancelled)) == nil)
-        #expect(SpeedTestError.directoryMapping(CancellationError()) == nil)
-        #expect(SpeedTestError.directoryMapping(URLError(.cancelled)) == nil)
     }
 
     @Test func aSpeedTestErrorPassesThroughUnchanged() {
-        // Neither function's fallback, so only the pass-through can produce it.
+        // Not the fallback, so only the pass-through can produce it.
         #expect(SpeedTestError.mapping(SpeedTestError.connectionLost) == .connectionLost)
-        #expect(SpeedTestError.directoryMapping(SpeedTestError.connectionLost) == .connectionLost)
     }
 
-    @Test func anythingElseThatEndsATransferIsATransferFailure() {
-        // During a run a 429 is a failed connection (failover applies), unlike for the directory.
-        #expect(SpeedTestError.mapping(HTTPStatusError(statusCode: 429)) == .transferFailed)
+    @Test func aServerRunningAnotherTestIsBusy() {
+        #expect(SpeedTestError.mapping(IPerf3Error.serverBusy) == .serverBusy)
     }
 
-    @Test func aDirectory429IsRateLimited() {
-        #expect(SpeedTestError.directoryMapping(HTTPStatusError(statusCode: 429)) == .rateLimited)
-    }
-
-    @Test func anyOtherDirectoryFailureMeansTheDirectoryIsUnavailable() {
-        let errors: [any Error] = [
-            URLError(.timedOut),
-            HTTPStatusError(statusCode: 401),
-            DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "not JSON"))
-        ]
-        for error in errors {
-            #expect(SpeedTestError.directoryMapping(error) == .directoryUnavailable, "\(error)")
-        }
+    @Test func anythingElseIsATransferFailure() {
+        #expect(SpeedTestError.mapping(IPerf3Error.serverTerminated) == .transferFailed)
+        #expect(SpeedTestError.mapping(NWError.posix(.ECONNREFUSED)) == .transferFailed)
     }
 }

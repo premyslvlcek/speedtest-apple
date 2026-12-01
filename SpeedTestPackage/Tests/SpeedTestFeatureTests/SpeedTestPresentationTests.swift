@@ -27,12 +27,11 @@ import Testing
         #expect(state.notes.isEmpty)
         #expect(state.failure == nil)
         #expect(state.buttonTitle == .start)
-        #expect(!state.isApproximate)
     }
 
     @Test func pinging() {
         let state = SpeedTest.State.pingingFixture
-        #expect(state.phaseLabel == .pinging(serverCount: 5))
+        #expect(state.phaseLabel == .pinging(serverCount: 6))
         #expect(state.serverValue == .choosing)
         #expect(state.pingValue == .none)
         #expect(state.bigNumber == nil)
@@ -143,7 +142,6 @@ import Testing
 
         #expect(state.notes == [.locationOff, .icmpBlocked])
         #expect(state.pingValue == .noReply)
-        #expect(state.isApproximate)
     }
 
     @Test func locationUnavailableHasItsOwnNote() {
@@ -151,7 +149,6 @@ import Testing
         state.location = .unavailable
 
         #expect(state.notes == [.locationUnavailable])
-        #expect(state.isApproximate)
     }
 
     /// Offline, the location times out and then the server list fails: no servers were picked, so no note says how.

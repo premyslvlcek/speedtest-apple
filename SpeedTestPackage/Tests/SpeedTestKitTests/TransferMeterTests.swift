@@ -22,7 +22,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(bytesPerRead: bytesPerRead)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
 
         #expect(measurement.error == nil)
         // Every interval from the first byte to exactly 15 s: 60 samples, no drift.
@@ -36,7 +36,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(bytesPerRead: bytesPerRead, bytesAtFirstByte: 5_000_000)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
 
         #expect(measurement.samples.first?.totalBytes == bytesPerRead)
     }
@@ -47,7 +47,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(bytesPerRead: bytesPerRead, headStart: 8_000_000)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.server, .upload, MeterFixtures.token).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .upload).collect()
 
         #expect(measurement.samples.map(\.elapsed) == (5 ... 40).map { interval * $0 })
         // The window then starts at 0.25 s, after the head start: the line's own 40 Mbps.
@@ -62,20 +62,20 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(bytesPerRead: bytesPerRead, headStart: 8_000_000)])
         let meter = makeMeter(transfer: transfers.service, clock: LateClock())
 
-        let measurement = await meter.measure(MeterFixtures.server, .upload, MeterFixtures.token).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .upload).collect()
 
         #expect(measurement.samples.count == 36)
         #expect(measurement.samples.allSatisfy { $0.currentMbps == 40 })
     }
 
-    @Test func theTransferStartsWithTheGivenServerDirectionAndToken() async {
+    @Test func theTransferStartsWithTheGivenHostPortAndDirection() async {
         let transfers = FakeTransferService()
         let meter = makeMeter(transfer: transfers.service)
 
-        _ = await meter.measure(MeterFixtures.server, .upload, MeterFixtures.token).collect()
+        _ = await meter.measure(MeterFixtures.host, MeterFixtures.port, .upload).collect()
 
         #expect(transfers.starts == [
-            FakeTransferService.Start(server: MeterFixtures.server.id, direction: .upload, token: "token-1")
+            FakeTransferService.Start(host: MeterFixtures.host, port: MeterFixtures.port, direction: .upload)
         ])
     }
 
@@ -85,7 +85,7 @@ import TestSupport
         let transfers = FakeTransferService()
         let meter = makeMeter(transfer: transfers.service)
 
-        _ = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+        _ = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
 
         #expect(transfers.transfers.map(\.endings) == [[.finish, .cancel]])
     }
@@ -96,7 +96,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(finish: .never)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
 
         #expect(measurement.error == nil)
         #expect(measurement.samples.count == 60)

@@ -15,8 +15,9 @@ import TestSupport
 import HistoryFeature
 @testable import SpeedTestFeature
 
-/// From the token to the end of the run: download, upload, failover and interruptions. Each test starts with the
-/// server chosen; how the meter decides that a transfer failed or was interrupted is TransferMeter's (its tests).
+/// From the chosen server to the end of the run: download, upload, failover and interruptions. Each test starts with
+/// the last ping, which chooses the server; how the meter decides that a transfer failed or was interrupted is
+/// TransferMeter's (its tests).
 @MainActor
 @Suite(.mainSerialExecutor) struct SpeedTestTransferTests {
     typealias Start = RunFakes.Meter.Start
@@ -24,20 +25,15 @@ import HistoryFeature
     let download1 = RunFakes.download1
     let download2 = RunFakes.download2
     let upload1 = RunFakes.upload1
-    let token = RunFakes.token
 
-    @Test func aRunMeasuresDownloadThenUploadOnTheSameServerWithTheSameToken() async throws {
+    @Test func aRunMeasuresDownloadThenUploadOnTheSamePort() async throws {
         let meter = RunFakes.Meter([.samples([download1, download2]), .samples([upload1])])
-        var state = try Self.serverChosen()
-        state.selection?.ping = PingResult(rtts: [.milliseconds(6), .milliseconds(7), .milliseconds(5)], sent: 5)
+        var state = try Self.beforeTheLastPing()
         state.clientIP = Fixtures.clientIP
-        let server = try #require(state.selection?.server)
         let history = RunFakes.History()
         let store = Self.store(state, meter, history: history)
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1]
             $0.phase = .downloading
@@ -59,15 +55,15 @@ import HistoryFeature
         }
 
         #expect(meter.starts.value == [
-            Start(server: server.id, direction: .download, token: token.value),
-            Start(server: server.id, direction: .upload, token: token.value)
+            Start(host: Self.prague, port: 5201, direction: .download),
+            Start(host: Self.prague, port: 5201, direction: .upload)
         ])
         #expect(await history.saved(store) == [
             HistoryEntry(
                 recordedAt: Self.now,
-                serverProvider: server.provider,
-                serverCity: server.city,
-                pingMilliseconds: 6,
+                serverName: "Demo Prague",
+                serverHost: Self.prague,
+                pingMilliseconds: Fixtures.pingResult(forHost: Self.prague)?.median?.inMilliseconds,
                 downloadMbps: download2.averageMbps,
                 uploadMbps: upload1.averageMbps,
                 ipAddress: Fixtures.clientIP.address,
@@ -80,11 +76,9 @@ import HistoryFeature
     @Test func withUploadOffTheRunEndsAfterTheDownload() async throws {
         let meter = RunFakes.Meter([.samples([download1])])
         let history = RunFakes.History()
-        let store = try Self.store(Self.serverChosen(measuresUpload: false), meter, history: history)
+        let store = try Self.store(Self.beforeTheLastPing(measuresUpload: false), meter, history: history)
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1]
             $0.phase = .downloading
@@ -98,19 +92,22 @@ import HistoryFeature
         #expect(await history.saved(store).map(\.uploadMbps) == [nil])
     }
 
-    /// The chosen server sends nothing: the run moves to the failover target, another host, and carries on there.
-    @Test func aServerThatNeverStartsIsReplacedByTheFailoverTarget() async throws {
+    /// The chosen server sends nothing: the run moves to the next host in the order, the homelab, and carries on
+    /// there. Prague's second range is passed over: it's the host that just failed.
+    @Test func aServerThatNeverStartsIsReplacedByAnotherHost() async throws {
         let meter = RunFakes.Meter([.samples([], then: .transferFailed), .samples([download1]), .samples([upload1])])
-        let state = try Self.serverChosen()
-        let target = try #require(ServerSelector.failoverTarget(after: state.order[0], in: state.order))
-        let store = Self.store(state, meter)
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
+        let homelab = try #require(Self.order.first { $0.server.name == "Homelab" })
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.transferResponse) {
-            $0.selection = SpeedTest.Selection(server: target.server, ping: target.pingResult, reason: .failover)
-            $0.hasFailedOver = true
+            $0.selection = SpeedTest.Selection(
+                server: homelab.server,
+                port: 5201,
+                ping: homelab.pingResult,
+                reason: .failover
+            )
+            $0.hasChangedHost = true
         }
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1]
@@ -129,20 +126,44 @@ import HistoryFeature
             $0.phase = .finished
         }
 
-        #expect(meter.starts.value.map(\.server) == [state.order[0].id, target.id, target.id])
+        #expect(meter.starts.value.map(\.host) == [Self.prague, homelab.server.host, homelab.server.host])
     }
 
-    @Test func failoverHappensOnlyOnce() async throws {
+    /// iperf3 runs one test per port: a busy port moves on to the next one of the same server, and the run keeps its
+    /// one change of host.
+    @Test func aBusyPortMovesToTheNextPort() async throws {
+        let meter = RunFakes.Meter([.samples([], then: .serverBusy), .samples([download1])])
+        let store = try Self.store(Self.beforeTheLastPing(measuresUpload: false), meter)
+        let prague = try #require(Self.order.first)
+
+        try await Self.lastPing(store)
+        await store.receive(\.transferResponse) {
+            $0.selection = SpeedTest.Selection(
+                server: prague.server,
+                port: 5202,
+                ping: prague.pingResult,
+                reason: .lowestPing
+            )
+        }
+        await store.receive(\.sampled) {
+            $0.downloadSamples = [download1]
+            $0.phase = .downloading
+        }
+        await store.receive(\.transferResponse) {
+            $0.download = TransferResult(lastSample: download1, wasPartial: false)
+            $0.phase = .finished
+        }
+
+        #expect(meter.starts.value.map(\.port) == [5201, 5202])
+    }
+
+    @Test func theHostChangesOnlyOnce() async throws {
         let meter = RunFakes.Meter([.samples([], then: .transferFailed), .samples([], then: .transferFailed)])
-        // One more host after the failover target, so a second failover would have somewhere to go.
-        var state = try Self.serverChosen()
-        let another = try #require(Fixtures.candidates.first { $0.server.provider == "Ubiquiti" })
-        state.candidates.append(another)
-        state.order.append(another)
-        let store = Self.store(state, meter)
+        // Amsterdam comes after the homelab, so a second change of host would have somewhere to go.
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
         store.exhaustivity = .off(showSkippedAssertions: false)
 
-        await store.send(.tokenResponse(.success(token)))
+        try await store.send(Self.lastPingAction)
         await store.receive(\.transferResponse)
         await store.receive(\.transferResponse)
 
@@ -150,13 +171,28 @@ import HistoryFeature
         #expect(meter.starts.value.count == 2)
     }
 
+    /// A server with one port and no other host to go to: the run ends saying the server is busy, not that it failed.
+    @Test func aBusyServerWithNowhereElseToGoEndsBusy() async throws {
+        let homelab = try #require(Fixtures.candidates.first { $0.server.name == "Homelab" })
+        var state = SpeedTest.State()
+        state.candidates = [homelab]
+        state.phase = .pinging
+        let meter = RunFakes.Meter([.samples([], then: .serverBusy)])
+        let store = Self.store(state, meter)
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(.pinged(host: homelab.server.host, .noReply(sent: 5)))
+        await store.receive(\.transferResponse)
+
+        #expect(store.state.phase == .failed(.serverBusy))
+        #expect(meter.starts.value.count == 1)
+    }
+
     @Test func anOfflineDeviceFailsWithoutFailover() async throws {
         let meter = RunFakes.Meter([.samples([], then: .offline)])
-        let store = try Self.store(Self.serverChosen(), meter)
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.transferResponse) {
             $0.phase = .failed(.offline)
         }
@@ -173,11 +209,9 @@ import HistoryFeature
         reason: SpeedTest.Interruption
     ) async throws {
         let meter = RunFakes.Meter([.samples([download1], then: error)])
-        let store = try Self.store(Self.serverChosen(), meter)
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1]
             $0.phase = .downloading
@@ -190,10 +224,10 @@ import HistoryFeature
 
     @Test func anInterruptedUploadKeepsTheDownload() async throws {
         let meter = RunFakes.Meter([.samples([download1]), .samples([upload1], then: .connectionLost)])
-        let store = try Self.store(Self.serverChosen(), meter)
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
         store.exhaustivity = .off(showSkippedAssertions: false)
 
-        await store.send(.tokenResponse(.success(token)))
+        try await store.send(Self.lastPingAction)
         await store.receive(\.transferResponse)
         await store.receive(\.sampled)
         await store.receive(\.transferResponse)
@@ -206,10 +240,10 @@ import HistoryFeature
     @Test func anUploadThatCannotStartStillFinishes() async throws {
         let meter = RunFakes.Meter([.samples([download1]), .samples([], then: .transferFailed)])
         let history = RunFakes.History()
-        let store = try Self.store(Self.serverChosen(), meter, history: history)
+        let store = try Self.store(Self.beforeTheLastPing(), meter, history: history)
         store.exhaustivity = .off(showSkippedAssertions: false)
 
-        await store.send(.tokenResponse(.success(token)))
+        try await store.send(Self.lastPingAction)
         await store.receive(\.transferResponse)
         await store.receive(\.transferResponse)
 
@@ -222,11 +256,9 @@ import HistoryFeature
     @Test func stopDuringTheDownloadKeepsAPartialAverage() async throws {
         let meter = RunFakes.Meter([.samplesThenWait([download1])])
         let history = RunFakes.History()
-        let store = try Self.store(Self.serverChosen(), meter, history: history)
+        let store = try Self.store(Self.beforeTheLastPing(), meter, history: history)
 
-        await store.send(.tokenResponse(.success(token))) {
-            $0.token = token
-        }
+        try await Self.lastPing(store)
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1]
             $0.phase = .downloading
@@ -242,10 +274,10 @@ import HistoryFeature
 
     @Test func stopDuringTheUploadKeepsTheDownloadAndAPartialUpload() async throws {
         let meter = RunFakes.Meter([.samples([download1]), .samplesThenWait([upload1])])
-        let store = try Self.store(Self.serverChosen(), meter)
+        let store = try Self.store(Self.beforeTheLastPing(), meter)
         store.exhaustivity = .off(showSkippedAssertions: false)
 
-        await store.send(.tokenResponse(.success(token)))
+        try await store.send(Self.lastPingAction)
         await store.receive(\.transferResponse)
         await store.receive(\.sampled)
         await store.send(\.view.startStopTapped)
@@ -258,12 +290,13 @@ import HistoryFeature
     /// Stop, then Start straight away, starts a clean new run.
     @Test func stopThenStartRunsAgainFromAClearScreen() async throws {
         let meter = RunFakes.Meter([.samplesThenWait([download1])])
-        let store = try Self.store(Self.serverChosen(), meter) {
+        let store = try Self.store(Self.beforeTheLastPing(), meter) {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = RunFakes.Directory(servers: .success([])).client
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
         }
         store.exhaustivity = .off(showSkippedAssertions: false)
-        await store.send(.tokenResponse(.success(token)))
+        try await store.send(Self.lastPingAction)
         await store.receive(\.sampled)
         await store.send(\.view.startStopTapped)
 
@@ -279,30 +312,64 @@ import HistoryFeature
         await store.receive(\.clientIPResponse.success) {
             $0.clientIP = Fixtures.clientIP
         }
-        await store.receive(\.serversResponse.success) {
+        await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
         }
     }
 
     // MARK: - Support
 
-    /// Elektro Solution Prague on ports 81 and 88 (one host), then jablonka.cz; the first one is chosen. The
-    /// failover target is jablonka.cz: the other port is on the host that just failed.
-    private static func serverChosen(measuresUpload: Bool = true) throws -> SpeedTest.State {
-        let candidates = Fixtures.candidates
-        let order = try [
-            #require(candidates.first { $0.server.provider == "Elektro Solution" && $0.server.url.port == 81 }),
-            #require(candidates.first { $0.server.provider == "Elektro Solution" && $0.server.url.port == 88 }),
-            #require(candidates.first { $0.server.provider == "jablonka.cz" })
-        ]
+    static let prague = "prague.example.invalid"
+
+    /// Prague's two ranges (one host), the homelab and Amsterdam, in the order the run will rank them. The homelab and
+    /// Amsterdam have answered; Prague's answer is the last ping, which `lastPing` sends.
+    private static var order: [Candidate] {
+        get throws {
+            let pinged = IdentifiedArray(uniqueElements: Fixtures.candidates.map { candidate in
+                var candidate = candidate
+                candidate.ping = .finished(Fixtures.pingResult(forHost: candidate.server.host) ?? .noReply(sent: 5))
+                return candidate
+            })
+            return try ["Demo Prague", "Demo Prague 2", "Homelab", "Demo Amsterdam"].map { name in
+                try #require(pinged.first { $0.server.name == name })
+            }
+        }
+    }
+
+    private static var lastPingAction: SpeedTest.Action {
+        get throws {
+            try .pinged(host: prague, #require(Fixtures.pingResult(forHost: prague)))
+        }
+    }
+
+    /// Pinging, with every host but Prague answered.
+    private static func beforeTheLastPing(measuresUpload: Bool = true) throws -> SpeedTest.State {
+        var candidates = try IdentifiedArray(uniqueElements: order)
+        for candidate in candidates where candidate.server.host == prague {
+            candidates[id: candidate.id]?.ping = .pending
+        }
         var state = SpeedTest.State()
         state.location = .located(Fixtures.prague)
-        state.candidates = IdentifiedArray(uniqueElements: order)
-        state.order = order
-        state.selection = SpeedTest.Selection(server: order[0].server, ping: nil, reason: .lowestPing)
-        state.phase = .connecting(.download)
+        state.candidates = candidates
+        state.phase = .pinging
         state.$measuresUpload.withLock { $0 = measuresUpload }
         return state
+    }
+
+    /// Sends Prague's ping: the run ranks the servers, chooses Prague's first range and starts on its first port.
+    private static func lastPing(_ store: TestStoreOf<SpeedTest>) async throws {
+        let order = try order
+        try await store.send(lastPingAction) {
+            $0.candidates = IdentifiedArray(uniqueElements: order)
+            $0.order = order
+            $0.selection = SpeedTest.Selection(
+                server: order[0].server,
+                port: 5201,
+                ping: order[0].pingResult,
+                reason: .lowestPing
+            )
+            $0.phase = .connecting(.download)
+        }
     }
 
     static let now = Date(timeIntervalSince1970: 1_790_900_000)

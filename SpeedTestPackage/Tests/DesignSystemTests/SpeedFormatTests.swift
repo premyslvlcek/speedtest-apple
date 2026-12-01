@@ -73,25 +73,10 @@ import Testing
         #expect(SpeedFormat.elapsed(seconds: seconds, locale: Self.english) == expected)
     }
 
-    static let distanceCases: [(Double?, String)] = [
-        (nil, ""),
-        (-5, ""),
-        (40, "<0.1\u{00A0}km"),
-        (400, "0.4\u{00A0}km"),
-        // Rounds to 10.0 km at one decimal, so it's shown whole.
-        (9960, "10\u{00A0}km")
-    ]
-
-    @Test(arguments: distanceCases)
-    func distance(meters: Double?, expected: String) {
-        #expect(SpeedFormat.distance(meters: meters, locale: Self.english) == expected)
-    }
-
     @Test func numbersFollowTheLocale() {
         let czech = Locale(identifier: "cs_CZ")
 
         #expect(SpeedFormat.mbps(12.35, locale: czech) == "12,4")
-        #expect(SpeedFormat.distance(meters: 400, locale: czech) == "0,4\u{00A0}km")
     }
 
     @Test func noReplyIsTranslated() {

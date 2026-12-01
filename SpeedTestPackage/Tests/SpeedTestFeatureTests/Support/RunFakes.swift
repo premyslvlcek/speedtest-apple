@@ -18,45 +18,29 @@ import SpeedTestKit
 /// Dependency clients for a run, built per test. Each answers at once, so with `TestStore`'s serial executor
 /// the actions arrive in a fixed order: one `pinged` per distinct host, in candidate order.
 enum RunFakes {
-    static let token = TransferToken(value: "token-1")
-
     static func locator(_ outcome: LocationOutcome = .located(Fixtures.prague)) -> Locator {
         Locator(locate: { _ in outcome })
     }
 
-    /// Records what each request asked for.
-    final class Directory: Sendable {
-        let fetchedNear = LockIsolated<[Coordinate?]>([])
-        let tokenCalls = LockIsolated(0)
-        private let servers: Result<[Server], any Error>
-        private let tokenResult: Result<TransferToken, any Error>
-        private let clientIPResult: Result<ClientIP, any Error>
+    /// Lists the given servers and counts how often it was asked.
+    final class Catalog: Sendable {
+        let loads = LockIsolated(0)
+        private let servers: [Server]
 
-        init(
-            servers: Result<[Server], any Error> = .success(Fixtures.servers),
-            token: Result<TransferToken, any Error> = .success(RunFakes.token),
-            clientIP: Result<ClientIP, any Error> = .success(Fixtures.clientIP)
-        ) {
+        init(_ servers: [Server] = Fixtures.servers) {
             self.servers = servers
-            tokenResult = token
-            clientIPResult = clientIP
         }
 
-        var client: ServerDirectory {
-            ServerDirectory(
-                fetch: { near in
-                    self.fetchedNear.withValue { $0.append(near) }
-                    return try self.servers.get()
-                },
-                token: {
-                    self.tokenCalls.withValue { $0 += 1 }
-                    return try self.tokenResult.get()
-                },
-                clientIP: {
-                    try self.clientIPResult.get()
-                }
-            )
+        var client: ServerCatalog {
+            ServerCatalog(servers: {
+                self.loads.withValue { $0 += 1 }
+                return self.servers
+            })
         }
+    }
+
+    static func clientIPLookup(_ result: Result<ClientIP, any Error> = .success(Fixtures.clientIP)) -> ClientIPLookup {
+        ClientIPLookup(lookUp: { try result.get() })
     }
 
     /// Records every entry a finished run saves.
@@ -111,9 +95,9 @@ enum RunFakes {
         }
 
         struct Start: Equatable {
-            let server: Server.ID
+            let host: String
+            let port: UInt16
             let direction: TransferDirection
-            let token: String
         }
 
         let starts = LockIsolated<[Start]>([])
@@ -126,9 +110,9 @@ enum RunFakes {
         }
 
         var client: TransferMeter {
-            TransferMeter(measure: { server, direction, token in
+            TransferMeter(measure: { host, port, direction in
                 self.starts.withValue {
-                    $0.append(Start(server: server.id, direction: direction, token: token.value))
+                    $0.append(Start(host: host, port: port, direction: direction))
                 }
                 let measurement = self.measurements.withValue { $0.isEmpty ? .samples([]) : $0.removeFirst() }
                 let (stream, continuation) = AsyncThrowingStream.makeStream(
