@@ -53,7 +53,7 @@ let package = Package(
         ),
         .target(
             name: "SpeedTestKit",
-            dependencies: ["ICMP", dependencies, dependenciesMacros],
+            dependencies: ["ICMP", "IPerf3", dependencies, dependenciesMacros],
             swiftSettings: swiftSettings
         ),
         .target(

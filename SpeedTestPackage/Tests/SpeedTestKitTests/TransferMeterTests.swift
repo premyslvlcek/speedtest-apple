@@ -78,6 +78,30 @@ import TestSupport
             FakeTransferService.Start(server: MeterFixtures.server.id, direction: .upload, token: "token-1")
         ])
     }
+
+    /// iperf3 takes one client at a time: a transfer that ran its course ends as the protocol does before its
+    /// connections close, so the server is free again for the upload.
+    @Test func aTransferThatRanItsCourseIsFinishedBeforeItIsCancelled() async {
+        let transfers = FakeTransferService()
+        let meter = makeMeter(transfer: transfers.service)
+
+        _ = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+
+        #expect(transfers.transfers.map(\.endings) == [[.finish, .cancel]])
+    }
+
+    /// The measurement is complete before the ending: a server that doesn't answer it costs at most the stall
+    /// timeout, and the result stands.
+    @Test func aServerThatNeverAnswersTheEndingKeepsTheResult() async {
+        let transfers = FakeTransferService([FakeTransfer(finish: .never)])
+        let meter = makeMeter(transfer: transfers.service)
+
+        let measurement = await meter.measure(MeterFixtures.server, .download, MeterFixtures.token).collect()
+
+        #expect(measurement.error == nil)
+        #expect(measurement.samples.count == 60)
+        #expect(transfers.transfers.map(\.endings) == [[.finish, .cancel]])
+    }
 }
 
 @Suite struct SampleScheduleTests {

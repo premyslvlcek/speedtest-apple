@@ -108,6 +108,25 @@ struct TransferMeasurement: Sendable {
             // byte. That's an upload that couldn't run, not a lost connection: the run still finishes.
             throw SpeedTestError.transferFailed
         }
+        await finish(handle)
+    }
+
+    /// Lets a transfer that ran its course end as its protocol does, so a server that takes one client at a time is
+    /// free again for the upload. The measurement is already complete: a server that doesn't answer within the stall
+    /// timeout only loses the polite ending, and the handle is cancelled after this either way.
+    private func finish(_ handle: TransferHandle) async {
+        let clock = self.clock
+        let timeout = configuration.stallTimeout
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await handle.finish()
+            }
+            group.addTask {
+                try? await clock.sleep(for: timeout)
+            }
+            await group.next()
+            group.cancelAll()
+        }
     }
 
     /// Samples from t0 while watching the network. The watch starts here, at the first byte, so only a change

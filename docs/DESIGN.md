@@ -26,6 +26,7 @@ The technical design behind Speed Test: how the app is structured, the rules the
 ```
 App target (iOS universal + macOS)
   └─▶ SpeedTestFeature ──▶ SpeedTestKit ──▶ ICMP
+          │                            └──▶ IPerf3
           ├─▶ HistoryFeature
           └─▶ DesignSystem   (also used by HistoryFeature)
 ```
@@ -33,13 +34,16 @@ App target (iOS universal + macOS)
 | Module | Depends on | Purpose |
 |---|---|---|
 | `ICMP` | Darwin, Foundation | Sending and parsing ICMP echo requests, usable by any app. |
-| `SpeedTestKit` | ICMP, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
+| `IPerf3` | Foundation, Network | An iperf3 client: the protocol's messages, pinned by captures from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework. |
+| `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart. It takes plain values. |
 | `HistoryFeature` | DesignSystem, TCA | The history, a JSON file through `@Shared(.fileStorage)`; `HistoryClient` (save a run), the reducer and the sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
-prepares the dependencies right before it: for the UI test, the scripted clients and an in-memory history. One
+prepares the dependencies right before it: for the UI test, the scripted clients and an in-memory history; with
+`-iperf3Server <host>` (Debug builds only), no location, a directory of that one iperf3 server on port 5201, and the
+iperf3 transfer service. One
 multiplatform SwiftUI target covers iPhone, iPad and native macOS (not Mac Catalyst). The Mac uses a single `Window`,
 and the iPad has multiple scenes off, so one window going to the background can't stop a test running in another.
 
@@ -93,9 +97,10 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 | Piece | Job |
 |---|---|
 | `TransferSession` (the `URLSession` delegate) | Starts the parallel connections and adds up bytes behind a lock. Nothing else. |
-| `TransferService` | The dependency that starts a session for a server and a direction, and returns a handle. No clock. |
+| `IPerf3Transfer` | One transfer as an iperf3 test (`ClientSession`): connects inside `firstByte()`, starting over while the server turns it away. |
+| `TransferService` | The dependency that starts a transfer for a server and a direction, and returns a handle: HTTPS (`live`) or iperf3 (`iperf3`). No clock of its own; the iperf3 retries wait on the injected one. |
 | `ThroughputSampler` | Pure code: turns (time, total bytes) readings into samples. |
-| `TransferMeter` | Waits for the first byte against the stall timeout, then owns the 250 ms tick on its injected clock, reads the counter, runs the sampler, and yields samples as an `AsyncThrowingStream`. |
+| `TransferMeter` | Waits for the first byte against the stall timeout, then owns the 250 ms tick on its injected clock, reads the counter, runs the sampler, and yields samples as an `AsyncThrowingStream`. At the end it lets the transfer finish as its protocol does, for at most the stall timeout. |
 
 - **Time and bytes start at the first byte.** The 15 s (10 s for upload) and every elapsed value count from there,
   and so do the bytes: what was counted before the clock started (the first chunk, and anything that arrived while the
@@ -125,6 +130,14 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   means `.networkChanged`. Both are interruptions with a partial result.
 - **Honest `URLSession` settings:** an ephemeral configuration with no cache, `Accept-Encoding: identity`, a per-host
   connection limit equal to the connection count, and one session per transfer, invalidated at the end.
+- **iperf3 transfers** (Debug, `-iperf3Server`): 4 data connections, the server told a 30 s test that the meter ends
+  itself. Connecting, the parameters and the data connections all happen inside `firstByte()`, so the stall timeout
+  covers them, and a firewall that drops the connect is a stall like any other. A run that ran its course ends with
+  iperf3's `testEnd` exchange, so a server that takes one client at a time is free at once; Stop and failures send
+  `clientTerminate` instead. iperf3 still closes its port after every test and opens it again, so the upload that
+  follows the download is turned away for a moment: refused, or accepted by the closing port and then reset or
+  closed. Its start is tried up to 5 times, 250 ms apart on the injected clock; any other error (a busy server, a
+  timeout) is not retried. iperf3's errors map to `.transferFailed` for now.
 - **A non-2xx answer** (401, 429, 5xx) from a test server fails that connection, and the bytes it had counted are
   taken back out (upload bytes count as they're sent, before the status arrives). An upload whose failed connections
   were all refused this way ends as "unavailable", not as a lost connection.
@@ -216,8 +229,12 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   mode, ranking, the failover target); decoding the real directory JSON and the error mapping through a stubbed
   `URLProtocol`; the sampler; the transfer meter's sampling, the bytes before t0, failures, a refused upload,
   interruptions, and both rules of the first-byte race (a real error beats a coinciding timeout; a byte after the
-  timeout cancelled the connections is a stall), against a test clock; and the upload's warm-up on a clock that wakes
-  late, as a real one does.
+  timeout cancelled the connections is a stall), against a test clock; the upload's warm-up on a clock that wakes
+  late, as a real one does; the ending (finished before it's cancelled, a server that never answers it, none after a
+  failure); and which errors the iperf3 connect retries.
+- **IPerf3:** the codec against captures from iperf 3.22.1, and `ClientSession` against a fake server on loopback.
+  Two opt-in suites run against a real `iperf3 -s` when `IPERF3_SERVER` names its host: the whole conversation in
+  each direction, and a download then an upload at once on one port, which has to retry.
 - **SpeedTestFeature:** exhaustive `TestStore` tests for the run from Start to the chosen server, the transfers,
   failover, Stop while connecting, downloading and uploading, background, retry and the upload switch, with fakes
   for every dependency. A dependency a test didn't provide fails the test if the reducer calls it. The screen's text
