@@ -22,6 +22,10 @@ public enum IPerf3Error: Error, Sendable, Equatable {
     case malformedFrame
     /// A JSON frame longer than `JSONFrame.maximumBodyLength`.
     case frameTooLarge(Int)
+    /// The server closed a connection in the middle of a message.
+    case connectionClosed
+    /// `finish()` was called on a session whose test isn't running: not started, failed or already ended.
+    case testNotRunning
 }
 
 public extension IPerf3Error {
