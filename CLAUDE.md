@@ -4,8 +4,8 @@ Guidance for Claude Code, and for anyone else, working in this repository.
 
 ## What this is
 
-Speed Test is an iOS, iPadOS and macOS app. It fetches the list of public speed-test servers, picks the five
-closest to the device, pings them over real ICMP, and measures download and upload speed on the one with the
+Speed Test is an iOS, iPadOS and macOS app, on its way to becoming an iperf3-compatible speed test. It loads its list
+of iperf3 servers, pings them over real ICMP, and measures download and upload speed over iperf3 on the one with the
 lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small local Swift package.
 
 ## Layout
@@ -108,8 +108,9 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 
 **Errors**
 - Plain `throws`, not typed throws. `any Error` is written out.
-- Every error is mapped to a `SpeedTestError` in one place: `SpeedTestError.mapping` for a run,
-  `SpeedTestError.directoryMapping` for the directory and token requests. Both return `nil` for cancellation.
+- Every error that ends a run is mapped to a `SpeedTestError` in one place, `SpeedTestError.mapping`, which returns
+  `nil` for cancellation. The server list and the address lookup never fail a run: the list falls back to the
+  built-in one, and a failed lookup only hides the address.
 
 **Views**
 - `@Bindable var store` with `@ViewAction(for:)` and `send(…)`. Views are `public` only when another module uses them

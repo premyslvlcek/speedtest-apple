@@ -49,8 +49,6 @@ final class FakeTransfer: Sendable {
     let bytesPerRead: Int64
     /// `isAlive()` returns false once `totalBytes()` has been read this many times. nil means always alive.
     let aliveForReads: Int?
-    /// When every connection has gone, whether the server refused them (a non-2xx answer).
-    let endsRefused: Bool
     /// Already counted when the first byte arrives, on top of `bytesPerRead × n`.
     let bytesAtFirstByte: Int64
     /// Counted all at once by the first sample after t0 and kept from then on, like the chunk per connection the
@@ -67,7 +65,6 @@ final class FakeTransfer: Sendable {
         // 1.25 MB per read: at the standard sample interval, a steady 40 Mbps.
         bytesPerRead: Int64 = 1_250_000,
         aliveForReads: Int? = nil,
-        endsRefused: Bool = false,
         bytesAtFirstByte: Int64 = 0,
         headStart: Int64 = 0
     ) {
@@ -77,7 +74,6 @@ final class FakeTransfer: Sendable {
         finishBehavior = finish
         self.bytesPerRead = bytesPerRead
         self.aliveForReads = aliveForReads
-        self.endsRefused = endsRefused
         (cancelled, cancellations) = AsyncStream.makeStream()
     }
 
@@ -86,7 +82,6 @@ final class FakeTransfer: Sendable {
             firstByte: { try await self.waitForFirstByte() },
             totalBytes: { self.read() },
             isAlive: { self.isAlive },
-            wasRefused: { self.endsRefused && !self.isAlive },
             finish: { await self.finish() },
             cancel: { self.cancel() }
         )
@@ -185,9 +180,9 @@ final class FakeTransfer: Sendable {
 /// Hands out prepared transfers in order, one per `start` call, and records every call.
 final class FakeTransferService: Sendable {
     struct Start: Equatable, Sendable {
-        let server: Server.ID
+        let host: String
+        let port: UInt16
         let direction: TransferDirection
-        let token: String
     }
 
     private let queue: LockIsolated<[FakeTransfer]>
@@ -207,10 +202,10 @@ final class FakeTransferService: Sendable {
     }
 
     var service: TransferService {
-        TransferService(start: { server, direction, token, _ in
+        TransferService(start: { host, port, direction, _ in
             let transfer = self.queue.withValue { $0.isEmpty ? FakeTransfer() : $0.removeFirst() }
             self.log.withValue {
-                $0.append((Start(server: server.id, direction: direction, token: token.value), transfer))
+                $0.append((Start(host: host, port: port, direction: direction), transfer))
             }
             return transfer.handle
         })

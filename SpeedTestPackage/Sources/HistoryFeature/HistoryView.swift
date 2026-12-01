@@ -89,7 +89,7 @@ struct HistoryRow: View {
         VStack(alignment: .leading, spacing: 4) {
             // At accessibility text sizes everything stacks: side by side, the date and the numbers break apart.
             header {
-                Text(verbatim: "\(entry.serverProvider)\u{00A0}· \(entry.serverCity)")
+                Text(verbatim: "\(entry.serverName)\u{00A0}· \(entry.serverHost)")
                     .font(.headline)
                 if !isStacked {
                     Spacer()

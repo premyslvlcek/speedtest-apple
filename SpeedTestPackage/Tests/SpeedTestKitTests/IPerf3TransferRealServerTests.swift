@@ -27,13 +27,6 @@ private let realServerHost = ProcessInfo.processInfo.environment["IPERF3_SERVER"
 struct IPerf3TransferRealServerTests {
     @Test func anUploadRightAfterADownloadGetsThrough() async throws {
         let host = try #require(realServerHost)
-        let server = try Server(
-            url: #require(URL(string: "iperf3://\(host):5201")),
-            host: host,
-            coordinate: Coordinate(latitude: 0, longitude: 0),
-            provider: "iperf3",
-            city: host
-        )
         let service = withDependencies {
             $0.continuousClock = ContinuousClock()
         } operation: {
@@ -41,7 +34,7 @@ struct IPerf3TransferRealServerTests {
         }
 
         for direction in [TransferDirection.download, .upload] {
-            let handle = service.start(server, direction, TransferToken(value: ""), TransferConfiguration())
+            let handle = service.start(host, 5201, direction, TransferConfiguration())
             try await handle.firstByte()
             #expect(handle.totalBytes() > 0, "\(direction)")
             await handle.finish()

@@ -25,7 +25,7 @@ extension SpeedTest {
             }
             .cancellable(id: SpeedTestId(), cancelInFlight: true),
             .run { send in
-                await send(.clientIPResponse(Result { try await serverDirectory.clientIP() }))
+                await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
             }
             .cancellable(id: ClientIPId(), cancelInFlight: true)
         )
@@ -36,19 +36,14 @@ extension SpeedTest {
         state.phase = .fetchingServers
 
         return .run { send in
-            await send(.serversResponse(Result { try await serverDirectory.fetch(outcome.coordinate) }))
+            await send(.serversLoaded(serverCatalog.servers()))
         }
         .cancellable(id: SpeedTestId())
     }
 
     /// Picks the candidates and pings every distinct host once, all at the same time.
     func serversFound(_ servers: [Server], state: inout State) -> Effect<Action> {
-        let candidates = ServerSelector.candidates(
-            from: servers,
-            location: state.location?.coordinate,
-            nearestCount: Self.configuration.nearestCount,
-            approximateCount: Self.configuration.approximateCount
-        )
+        let candidates = ServerSelector.candidates(from: servers, maximum: Self.configuration.maximumCandidates)
         guard !candidates.isEmpty else {
             state.phase = .failed(.noServers)
 
@@ -76,8 +71,8 @@ extension SpeedTest {
         .cancellable(id: SpeedTestId())
     }
 
-    /// Shows the result on every entry of the host. Once every host has answered, chooses the server and asks
-    /// for the token.
+    /// Shows the result on every entry of the host. Once every host has answered, chooses the server and starts the
+    /// download on the first port of its range.
     func pinged(_ host: String, _ result: PingResult, state: inout State) -> Effect<Action> {
         for candidate in state.candidates where candidate.server.host == host {
             state.candidates[id: candidate.id]?.ping = .finished(result)
@@ -91,30 +86,30 @@ extension SpeedTest {
             minimumReplies: Self.configuration.minimumReplies
         )
         let fastest = state.order[0]
-        state.select(fastest, reason: fastest.pingResult?.isReachable == true ? .lowestPing : .icmpBlocked)
+        state.select(
+            fastest,
+            port: fastest.server.ports.lowerBound,
+            reason: fastest.pingResult?.isReachable == true ? .lowestPing : .icmpBlocked
+        )
         state.phase = .connecting(.download)
 
-        return .run { send in
-            await send(.tokenResponse(Result { try await serverDirectory.token() }))
-        }
-        .cancellable(id: SpeedTestId())
+        return measureDownload(state: &state)
     }
 
     func measureDownload(state: inout State) -> Effect<Action> {
-        guard let server = state.selection?.server, let token = state.token else {
-            // Can't happen: a server is chosen and the token fetched before this. Fail rather than wait forever.
+        guard let selection = state.selection else {
+            // Can't happen: a server is chosen before this. Fail rather than wait forever.
             state.phase = .failed(.transferFailed)
 
             return .none
         }
 
-        return measure(.download, on: server, token: token)
+        return measure(.download, on: selection.server.host, port: selection.port)
     }
 
-    /// The download finished: the upload follows on the same server, with the same token.
+    /// The download finished: the upload follows on the same server and port.
     func downloadFinished(state: inout State) -> Effect<Action> {
-        guard let last = state.downloadSamples.last, let server = state.selection?.server, let token = state.token
-        else {
+        guard let last = state.downloadSamples.last, let selection = state.selection else {
             state.phase = .failed(.transferFailed)
 
             return .none
@@ -129,26 +124,33 @@ extension SpeedTest {
 
         state.phase = .connecting(.upload)
 
-        return measure(.upload, on: server, token: token)
+        return measure(.upload, on: selection.server.host, port: selection.port)
     }
 
-    /// A download that never started fails over once, to another host if there is one. An offline device, a second
-    /// failure or an interruption ends the run.
+    /// A download that never started moves on: a busy port to the next port of the same server, anything else to
+    /// another host, once per run (`ServerSelector.failover`). An offline device, an interruption, or nowhere left to
+    /// go ends the run with the last error.
     func downloadFailed(_ error: any Error, state: inout State) -> Effect<Action> {
         guard let error = SpeedTestError.mapping(error) else {
             return .none
         }
-        guard error == .transferFailed, !state.hasFailedOver,
-              let failed = state.order.first(where: { $0.server == state.selection?.server }),
-              let target = ServerSelector.failoverTarget(after: failed, in: state.order)
+        guard error == .transferFailed || error == .serverBusy, let selection = state.selection,
+              let failed = state.order.first(where: { $0.server == selection.server }),
+              let target = ServerSelector.failover(
+                  after: failed,
+                  port: selection.port,
+                  wasBusy: error == .serverBusy,
+                  in: state.order,
+                  hasChangedHost: state.hasChangedHost
+              )
         else {
             state.end(with: error)
 
             return .none
         }
 
-        state.select(target, reason: .failover)
-        state.hasFailedOver = true
+        state.select(target.candidate, port: target.port, reason: target.changesHost ? .failover : selection.reason)
+        state.hasChangedHost = state.hasChangedHost || target.changesHost
 
         return measureDownload(state: &state)
     }
@@ -164,9 +166,9 @@ extension SpeedTest {
     }
 
     /// One measurement: a `sampled` action per sample, then `transferResponse` when the stream ends.
-    private func measure(_ direction: TransferDirection, on server: Server, token: TransferToken) -> Effect<Action> {
+    private func measure(_ direction: TransferDirection, on host: String, port: UInt16) -> Effect<Action> {
         .run { send in
-            for try await sample in transferMeter.measure(server, direction, token) {
+            for try await sample in transferMeter.measure(host, port, direction) {
                 await send(.sampled(direction, sample))
             }
             await send(.transferResponse(direction, .success(())))

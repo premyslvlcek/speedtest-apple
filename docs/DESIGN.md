@@ -9,14 +9,14 @@ The technical design behind Speed Test: how the app is structured, the rules the
   reducer decides what happens next. Every decision is in one place and every step is visible in an exhaustive
   `TestStore` test.
 - **A dependency wraps one piece of I/O, or one piece of concurrency that can't live in `State`.** The locator, the
-  server directory, the ping service and the history client are plain I/O. The transfer meter is the one exception:
+  server catalog, the address lookup, the ping service and the history client are plain I/O. The transfer meter is the one exception:
   it holds the live connections, races the first byte against the stall timeout and owns the 250 ms tick, none of
   which is a value.
 - **Take dependencies for broad, well-maintained infrastructure; write small, domain-critical code yourself when the
   options are unmaintained.** Hence our own ICMP, and TCA and swift-dependencies for the rest.
 - **Typed throws pay off in closed, synchronous code where the caller handles every case.** At an async boundary built
-  on `URLSession` and streams they add conversions and no safety. The code uses plain `throws` and maps every error to
-  `SpeedTestError` in one place.
+  on `URLSession`, Network.framework and streams they add conversions and no safety. The code uses plain `throws` and
+  maps every error to `SpeedTestError` in one place.
 - **The newest released versions, and each library's current idioms.** Swift 6 language mode, TCA with its 2.0
   deprecations switched on, `@DependencyClient` and `@DependencyEntry`, the Swift 6.2 concurrency features
   `NonisolatedNonsendingByDefault` and `InferIsolatedConformances`.
@@ -42,8 +42,7 @@ App target (iOS universal + macOS)
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
 prepares the dependencies right before it: for the UI test, the scripted clients and an in-memory history; with
-`-iperf3Server <host>` (Debug builds only), no location, a directory of that one iperf3 server on port 5201, and the
-iperf3 transfer service. One
+`-iperf3Server <host>` (Debug builds only), a catalog of that one iperf3 server on port 5201. One
 multiplatform SwiftUI target covers iPhone, iPad and native macOS (not Mac Catalyst). The Mac uses a single `Window`,
 and the iPad has multiple scenes off, so one window going to the background can't stop a test running in another.
 
@@ -52,35 +51,34 @@ and the iPad has multiple scenes off, so one window going to the background can'
 Each numbered step is one effect and one action back into the reducer.
 
 1. **Locate.** Permission is requested on the first Start, not at launch. The locator waits for the user's answer
-   with no timeout; a 10 s timeout starts only once authorization is resolved, so reading the system dialog never
-   drops the test into approximate mode. The outcome is `.located`, `.notAuthorized` or `.unavailable`; anything but
-   `.located` means approximate mode, not a failure. At the same time, `GET /api/v1/ip` looks up the public address
-   and provider for the line under the card; it has its own effect, so a failed lookup only hides the line, and
-   Stop doesn't cancel it.
-2. **Fetch servers.** `GET /api/v2/servers?secured=only&latitude=…&longitude=…`, or only `secured=only` in approximate
-   mode. The coordinates are rounded to two decimals (about 1 km), the accuracy the locator asks for. Entries with a
-   duplicate URL, a non-`https` URL or a host outside `wifiman.me` are dropped while decoding: the app sends a token
-   and 25 s of traffic to the server it picks, so it only goes to Ubiquiti's.
-3. **Pick the candidates.** With a location: the 5 closest by great-circle distance, computed on the device (the
-   directory's order isn't trusted). In approximate mode: up to 10 servers in the directory's order, with no
-   distances. No servers at all is `.noServers`.
+   with no timeout; a 10 s timeout starts only once authorization is resolved. The outcome is `.located`,
+   `.notAuthorized` or `.unavailable`, never a failure. Since servers are chosen by ping alone, the location no longer
+   affects the choice; it goes in a later change. At the same time, `ClientIPLookup` looks up the public address and
+   provider for the line under the card (still Ubiquiti's `GET /api/v1/ip`, until our own server answers it); it has
+   its own effect, so a failed lookup only hides the line, and Stop doesn't cancel it.
+2. **Load the servers.** `ServerCatalog` reads `https://silverden.cz/lopecast/servers.json` with a 3 s timeout, so the
+   hosted servers change without an app update. Anything else (offline, a timeout, a non-2xx answer, a file it can't
+   read, or one with no usable server) means the list built into the app. Entries that don't decode, have an empty
+   name or host, or ports that aren't a valid range are skipped, and so are repeats. It never fails.
+3. **Pick the candidates.** Up to 10 servers in the catalog's order. A server is a name, a host and a range of ports
+   (iperf3 runs one test per port, so a host that serves many clients runs a process on each). No servers at all is
+   `.noServers`.
 4. **Ping.** Each distinct host once, all hosts at once, 5 echo requests 100 ms apart with a 1 s timeout each. The
    result is the median round-trip time and the number of replies. Each host's result is an action, so the list fills
    in as replies arrive.
 5. **Choose.** Once every host has answered: servers with at least 3 replies by lowest median, then servers with at
-   least 1 reply, then the rest, nearest first. Ties go to the closer server (in approximate mode, the earlier one).
-   If nothing replied, the nearest server is used, with the reason "ICMP blocked". The full order is kept for
-   failover.
-6. **Token.** `POST /api/v1/tokens` right before the download. A fresh token for every run; it lives 80 s and a run
-   needs at most about 40 s, so there is no refresh logic.
-7. **Download, 15 s** (section 4). Every sample is an action; the stream's end is another.
-8. **Upload, 10 s**, only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
-   server, same token. If the upload can't start, or the server refuses it (upload bytes count as they're sent, so a
-   refusal comes after the first byte), the run still finishes, with upload marked unavailable.
-9. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server, the
-   median ping, both averages and the address. A stopped, interrupted or failed run isn't saved. The history is a
-   JSON array in Application Support: it's small and never queried, so a file does what a database
-   would, without the dependency. If it ever needs queries or sync, SQLiteData is the next step.
+   least 1 reply, then the rest. Ties keep the catalog's order. If nothing replied, the first server is used, with the
+   reason "ICMP blocked". The full order is kept for failover. The download starts at once on the first port of the
+   chosen server's range.
+6. **Download, 15 s** (section 4). Every sample is an action; the stream's end is another.
+7. **Upload, 10 s**, only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
+   server, same port. If the upload can't start (another client took the port in between, say), the run still
+   finishes, with upload marked unavailable.
+8. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
+   and host, the median ping, both averages and the address. A stopped, interrupted or failed run isn't saved. The
+   history is a JSON array in Application Support: it's small and never queried, so a file does what a database
+   would, without the dependency. If it ever needs queries or sync, SQLiteData is the next step. The file keeps the
+   keys from before iperf3 (`serverProvider`, `serverCity`), so older entries still read.
 
 **Stop** cancels every effect of the run at once (one cancel ID); ending the meter's stream cancels the transfer, its
 connections and the network watch. The partial result is the last sample of whichever transfer was running. Start
@@ -96,9 +94,9 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 
 | Piece | Job |
 |---|---|
-| `TransferSession` (the `URLSession` delegate) | Starts the parallel connections and adds up bytes behind a lock. Nothing else. |
-| `IPerf3Transfer` | One transfer as an iperf3 test (`ClientSession`): connects inside `firstByte()`, starting over while the server turns it away. |
-| `TransferService` | The dependency that starts a transfer for a server and a direction, and returns a handle: HTTPS (`live`) or iperf3 (`iperf3`). No clock of its own; the iperf3 retries wait on the injected one. |
+| `ClientSession` (IPerf3) | One iperf3 test: the control conversation, the data connections, and the bytes they moved behind a lock. |
+| `IPerf3Transfer` | One transfer as an iperf3 test: connects inside `firstByte()`, starting over while the server turns it away. |
+| `TransferService` | The dependency that starts a transfer for a host, a port and a direction, and returns a handle. No clock of its own; the retries wait on the injected one. |
 | `ThroughputSampler` | Pure code: turns (time, total bytes) readings into samples. |
 | `TransferMeter` | Waits for the first byte against the stall timeout, then owns the 250 ms tick on its injected clock, reads the counter, runs the sampler, and yields samples as an `AsyncThrowingStream`. At the end it lets the transfer finish as its protocol does, for at most the stall timeout. |
 
@@ -110,41 +108,39 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   first byte. Ticks are multiples of the interval from the first byte, so they don't drift; a late wake-up skips the
   ticks it missed instead of reporting them at once. The speeds use the time the bytes were read at, so a late last
   wake-up doesn't count extra bytes over the shorter time.
-- **The upload's average leaves out its first second.** Upload bytes count when they're handed to the network stack,
-  and `URLSession` reports them in 2 MiB steps per connection, ahead of what has actually left. Measured against the
-  server's own `{"size": N}` replies, that head start made a 10 s upload read up to about 5 % high at 140 Mbps, and
-  would be far more on a slow uplink. It stays about the same all along, so averaging from 1 s to 10 s cancels it.
+- **The upload's average leaves out its first second.** Upload bytes count when the network stack takes them (each
+  connection keeps four 128 KiB writes in flight, on top of its socket buffer), ahead of what has actually left.
+  Measured with the earlier HTTPS client, that head start made a 10 s upload read up to about 5 % high at 140 Mbps,
+  and would be far more on a slow uplink. It stays about the same all along, so averaging from 1 s to 10 s cancels it.
   The meter reads during that second but sends no samples, so the screen says "Connecting…" a second longer instead
   of showing the head start as a spike (a 40 Mbps line read 296 Mbps in its first sample).
   The download needs none of this: its bytes are counted as they arrive, in chunks of tens of kilobytes.
 - **The result** is the last sample, at exactly the duration. A partial result (Stop, an interruption) is defined the
   same way: the last sample's average.
-- **Connections:** 4 in parallel. Download requests `GET /download?size=50000000&nc=<random>`; a connection that
-  finishes a body asks again at once. Upload posts one 8 MB random buffer, reused. A connection that fails after the
-  first byte isn't retried.
-- **Failover, once, before the first byte:** when every connection fails or is refused, or after 5 s with no data.
-  The reducer switches to the next server in the order, on another host when there is one (a second port of a host
-  that just failed would most likely fail the same way). If that fails too, the run fails with `.transferFailed`, or
-  `.offline` when the device is offline.
-- **After the first byte:** all connections failed means `.connectionLost`; a change of the primary network interface
+- **Connections:** iperf3 with 4 data connections (`-P 4`), the server told a 30 s test that the meter ends itself.
+  Connecting, the parameters and the data connections all happen inside `firstByte()`, so the stall timeout covers
+  them, and a firewall that drops the connect is a stall like any other. A connection that fails after the first byte
+  isn't retried.
+- **The stall timeout is 10 s:** an iperf3 start takes about ten round trips (DNS, the control connection, the
+  parameters, the data connections one after another, the test's start), about 6 s on a satellite link.
+- **The end:** a transfer that ran its course ends with iperf3's `testEnd` exchange, so a server that takes one
+  client at a time is free at once; the meter gives it at most the stall timeout. Stop and failures send
+  `clientTerminate` instead.
+- **A port between two tests:** iperf3 closes its port after every test and opens it again, so the upload that
+  follows the download is turned away for a moment: refused, or accepted by the closing port and then reset or closed.
+  Its start is tried up to 5 times, 250 ms apart on the injected clock; any other error (a busy server, a timeout) is
+  not retried.
+- **Failover, before the first byte:** a busy port (iperf3's "access denied": another client's test is running) moves
+  to the next port of the same server, as many times as the range allows. Anything else, or a busy last port, moves
+  to the next server in the order on another host, once per run (a second range of a host that just failed would
+  most likely fail the same way). When there's nowhere left to go, the run fails with the last error: `.serverBusy`,
+  `.transferFailed`, or `.offline` when the device is offline.
+- **After the first byte:** a lost data connection means `.connectionLost`; a change of the primary network interface
   means `.networkChanged`. Both are interruptions with a partial result.
-- **Honest `URLSession` settings:** an ephemeral configuration with no cache, `Accept-Encoding: identity`, a per-host
-  connection limit equal to the connection count, and one session per transfer, invalidated at the end.
-- **iperf3 transfers** (Debug, `-iperf3Server`): 4 data connections, the server told a 30 s test that the meter ends
-  itself. Connecting, the parameters and the data connections all happen inside `firstByte()`, so the stall timeout
-  covers them, and a firewall that drops the connect is a stall like any other. A run that ran its course ends with
-  iperf3's `testEnd` exchange, so a server that takes one client at a time is free at once; Stop and failures send
-  `clientTerminate` instead. iperf3 still closes its port after every test and opens it again, so the upload that
-  follows the download is turned away for a moment: refused, or accepted by the closing port and then reset or
-  closed. Its start is tried up to 5 times, 250 ms apart on the injected clock; any other error (a busy server, a
-  timeout) is not retried. iperf3's errors map to `.transferFailed` for now.
-- **A non-2xx answer** (401, 429, 5xx) from a test server fails that connection, and the bytes it had counted are
-  taken back out (upload bytes count as they're sent, before the status arrives). An upload whose failed connections
-  were all refused this way ends as "unavailable", not as a lost connection.
 
 ## 5. Concurrency
 
-- The hot path never goes through the reducer. Delegate callbacks add to a counter behind `OSAllocatedUnfairLock`;
+- The hot path never goes through the reducer. `NWConnection` callbacks add to a counter behind `OSAllocatedUnfairLock`;
   the transfer meter reads it every 250 ms and the reducer gets one action per sample.
 - The pinger and the transfer meter take a clock, so tests use a test clock and never wait for real time.
 - The first-byte race is decided by what happened, not by which task finished first: a real connection error always
@@ -190,7 +186,7 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes them all. Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
-- Below: the pinged servers, filling in live with their distance and ping; the chosen one is marked.
+- Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
 - **States:** idle; locating and pinging; finished; interrupted, with the partial average and the reason; degraded,
   with inline notes (location off, location unavailable, ICMP blocked); failed, with an inline message and Try Again.
   No modal alerts.
@@ -209,26 +205,26 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 |---|---|---|
 | Degraded (the test goes on) | no location; some pings time out; no ping replies at all | an inline note |
 | Interrupted (partial result) | Stop; background on iOS; network changed; connection lost | the partial average and the reason |
-| Failed | offline, directory unavailable, rate limited, no servers, transfer failed | an inline message and Try Again |
+| Failed | offline, no servers, server busy, transfer failed | an inline message and Try Again |
 
 | Phase | What happened | Result |
 |---|---|---|
-| Directory or token | no internet, data not allowed, roaming off, connection lost | offline |
-| Directory or token | HTTP 429 | rate limited, no automatic retry |
-| Directory or token | timeout, DNS failure, any other non-2xx, undecodable body | directory unavailable |
-| Transfer, before the first byte | every connection fails, or 5 s without data | fail over once, then transfer failed |
-| Transfer, after the first byte | one connection fails | the others continue |
-| Transfer, after the first byte | every connection failed | connection lost |
+| Server list | anything | the built-in list |
+| Address lookup | anything | the address line stays hidden |
+| Transfer, before the first byte | the port is busy | the next port, then another host once, then server busy |
+| Transfer, before the first byte | refused, reset or closed while iperf3 reopens its port | retried up to 5 times, 250 ms apart |
+| Transfer, before the first byte | any other error, or 10 s without data | another host once, then transfer failed |
+| Transfer, after the first byte | a data connection fails | connection lost |
 | Transfer, after the first byte | the primary interface changed | network changed |
 
 ## 9. Testing
 
 - **ICMP:** packets against bytes captured from real replies; the matching logic as a pure type; the pinger against
   a fake socket and the real loopback, including three pingers running at once.
-- **SpeedTestKit:** server selection tables (haversine against known distances, ties, duplicate hosts, approximate
-  mode, ranking, the failover target); decoding the real directory JSON and the error mapping through a stubbed
-  `URLProtocol`; the sampler; the transfer meter's sampling, the bytes before t0, failures, a refused upload,
-  interruptions, and both rules of the first-byte race (a real error beats a coinciding timeout; a byte after the
+- **SpeedTestKit:** server selection tables (the candidates, ranking, ties, and failover: the next port of a busy
+  server, another host once); the catalog file, and the catalog and address lookup through a stubbed `URLProtocol`,
+  including every way the catalog falls back to the built-in list; the error mapping; the sampler; the transfer
+  meter's sampling, the bytes before t0, failures, interruptions, and both rules of the first-byte race (a real error beats a coinciding timeout; a byte after the
   timeout cancelled the connections is a stall), against a test clock; the upload's warm-up on a clock that wakes
   late, as a real one does; the ending (finished before it's cancelled, a server that never answers it, none after a
   failure); and which errors the iperf3 connect retries.
@@ -236,14 +232,14 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   Two opt-in suites run against a real `iperf3 -s` when `IPERF3_SERVER` names its host: the whole conversation in
   each direction, and a download then an upload at once on one port, which has to retry.
 - **SpeedTestFeature:** exhaustive `TestStore` tests for the run from Start to the chosen server, the transfers,
-  failover, Stop while connecting, downloading and uploading, background, retry and the upload switch, with fakes
+  failover to the next port and to another host, Stop while connecting, downloading and uploading, background, retry and the upload switch, with fakes
   for every dependency. A dependency a test didn't provide fails the test if the reducer calls it. The screen's text
   and the graph's data are tested as plain functions of the state. Which runs are saved, and what an entry holds, is
   recorded by a fake `HistoryClient`.
 - **HistoryFeature:** the live client putting a new run first, deleting a row, Clear with its confirmation, and
-  Done, against the in-memory file storage every test gets.
+  Done, against the in-memory file storage every test gets; and an entry saved before iperf3 still reading.
 - **UI test:** one smoke test of the real app, launched with `-scriptedRun` (Debug builds only): the four dependency
-  clients are swapped for their scripted versions and the history is kept in memory, so a run takes a few seconds
+  clients (location, servers, address, ping and the meter) are swapped for their scripted versions and the history is kept in memory, so a run takes a few seconds
   with no network, location or ICMP, and never touches the saved history. It checks only the wiring no package test
   can: a run fills the three fields and the address, and the run lands in the history. What a run
   does, Stop included, is pinned in the reducer tests.
@@ -256,17 +252,13 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 ## 10. Smaller decisions
 
 - **NAT64.** Addresses come from `getaddrinfo` with `PF_UNSPEC` and `AI_DEFAULT`, which synthesizes IPv6 addresses on
-  IPv6-only networks; ICMPv6 is handled throughout. Ubiquiti's directory and test servers are IPv4-only today, so on
-  such a network everything goes through NAT64. If a carrier's NAT64 doesn't pass ICMPv6, no server answers and the
-  app uses the nearest one, saying why.
-- **HTTPS throughout.** With `secured=only` the directory returns `https://…wifiman.me` addresses with valid
-  certificates, on the same unusual ports. No App Transport Security exception.
-- **Honest counters.** Requests send `Accept-Encoding: identity`, so a compressing server can't inflate the number;
-  every session is ephemeral with no cache. A non-2xx answer takes its bytes back out; the current speed is never
-  shown below zero.
-- **What the app doesn't do.** It doesn't send results anywhere (the web client posts them to Ubiquiti), keeps no
-  cookies or cache, and makes one server-list request, one token request and one IP lookup per run, with no automatic
-  retries. A 429 from the directory shows "busy, try again in a minute".
+  IPv6-only networks; ICMPv6 is handled throughout, and `NWConnection` resolves iperf3 hosts the same way. If a
+  carrier's NAT64 doesn't pass ICMPv6, no server answers and the app uses the first one, saying why.
+- **HTTPS for everything but the test itself.** The server list and the address lookup go over HTTPS with no App
+  Transport Security exception. iperf3 is plain TCP, as every iperf3 server speaks it.
+- **Honest counters.** iperf3 sends random bytes that nothing compresses; the current speed is never shown below zero.
+- **What the app doesn't do.** It doesn't send results anywhere, keeps no cookies or cache, and makes one server-list
+  request and one IP lookup per run, with no automatic retries of either.
 - **Upload is opt-in.** The brief's test is the 15 s download, so that's what Start runs; "Measure upload too" adds a
   10 s upload on the same server and is remembered (`@Shared(.appStorage)`).
 

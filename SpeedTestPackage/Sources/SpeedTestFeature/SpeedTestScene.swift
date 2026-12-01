@@ -26,14 +26,14 @@ public struct SpeedTestScene: Scene {
                 // A run of a few seconds with no network, location or ICMP, and a history that isn't saved.
                 $0.defaultFileStorage = .inMemory
                 $0.locator = .scripted
-                $0.serverDirectory = .scripted
+                $0.serverCatalog = .scripted
+                $0.clientIPLookup = .scripted
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
             } else if let host = LaunchOptions.iperf3Server {
-                // One iperf3 server typed at launch, measured over iperf3.
-                $0.locator = Locator(locate: { _ in .unavailable })
-                $0.serverDirectory = .iperf3(host: host)
-                $0.transferService = .iperf3
+                // One iperf3 server typed at launch instead of the catalog's.
+                let server = Server(name: host, host: host, ports: 5201 ... 5201, source: .saved)
+                $0.serverCatalog = ServerCatalog(servers: { [server] })
             }
         }
         return Store(initialState: SpeedTest.State()) {

@@ -12,8 +12,8 @@ import Foundation
 /// changes, a past result doesn't.
 public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     public var date: Date
-    public var serverProvider: String
-    public var serverCity: String
+    public var serverName: String
+    public var serverHost: String
     /// The chosen server's median ping; `nil` when it didn't answer ICMP.
     public var pingMilliseconds: Double?
     public var downloadMbps: Double
@@ -24,8 +24,8 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(
         recordedAt date: Date,
-        serverProvider: String,
-        serverCity: String,
+        serverName: String,
+        serverHost: String,
         pingMilliseconds: Double?,
         downloadMbps: Double,
         uploadMbps: Double?,
@@ -33,13 +33,26 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
         ipProvider: String?
     ) {
         self.date = date
-        self.serverProvider = serverProvider
-        self.serverCity = serverCity
+        self.serverName = serverName
+        self.serverHost = serverHost
         self.pingMilliseconds = pingMilliseconds
         self.downloadMbps = downloadMbps
         self.uploadMbps = uploadMbps
         self.ipAddress = ipAddress
         self.ipProvider = ipProvider
+    }
+
+    /// The file keeps the keys from before iperf3, when a server was a provider and a city, so older entries still
+    /// read: the provider becomes the name and the city the host line.
+    private enum CodingKeys: String, CodingKey {
+        case date
+        case serverName = "serverProvider"
+        case serverHost = "serverCity"
+        case pingMilliseconds
+        case downloadMbps
+        case uploadMbps
+        case ipAddress
+        case ipProvider
     }
 
     /// Two runs never finish at the same instant.

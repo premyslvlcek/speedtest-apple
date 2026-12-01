@@ -238,10 +238,6 @@ extension SpeedTest.State {
         phase == .idle
     }
 
-    var isApproximate: Bool {
-        location == .notAuthorized || location == .unavailable
-    }
-
     private func interruptionLabel(_ reason: SpeedTest.Interruption) -> PhaseLabel {
         guard reason == .stopped else {
             return .interrupted(reason, average: download.map { $0.wasPartial ? .partialDownload : .download })

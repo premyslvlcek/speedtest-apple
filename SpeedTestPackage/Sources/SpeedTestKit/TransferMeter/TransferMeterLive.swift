@@ -23,8 +23,8 @@ public extension TransferMeter {
             clock: clock,
             configuration: .standard
         )
-        return TransferMeter(measure: { server, direction, token in
-            measurement.run(on: server, direction, token: token)
+        return TransferMeter(measure: { host, port, direction in
+            measurement.run(on: host, port: port, direction)
         })
     }
 }
@@ -33,7 +33,7 @@ public extension TransferMeter {
 enum TransferStartFailure: Error {
     /// Nothing arrived within the stall timeout.
     case stalled
-    /// Every connection failed first; this is the last connection's error.
+    /// The transfer couldn't start; this is why.
     case failed(any Error)
 }
 
@@ -47,9 +47,9 @@ struct TransferMeasurement: Sendable {
 
     /// Starts the transfer. Ending the stream's iteration cancels it.
     func run(
-        on server: Server,
-        _ direction: TransferDirection,
-        token: TransferToken
+        on host: String,
+        port: UInt16,
+        _ direction: TransferDirection
     ) -> AsyncThrowingStream<ThroughputSample, any Error> {
         let (stream, continuation) = AsyncThrowingStream.makeStream(
             of: ThroughputSample.self,
@@ -57,7 +57,7 @@ struct TransferMeasurement: Sendable {
         )
         let measurement = Task {
             do {
-                try await measure(on: server, direction, token: token) { continuation.yield($0) }
+                try await measure(on: host, port: port, direction) { continuation.yield($0) }
                 continuation.finish()
             } catch {
                 // Only our own cancellation ends quietly; a cancellation from under the meter is a failure.
@@ -70,9 +70,8 @@ struct TransferMeasurement: Sendable {
         return stream
     }
 
-    /// A failed start is mapped by its connection's error, so an offline device is `.offline` and any other failure
-    /// `.transferFailed`. A stall, like every error that isn't a `URLError`, maps to `.transferFailed`; after t0 the
-    /// error is already a `SpeedTestError`.
+    /// A failed start is mapped by its own error, so a busy server is `.serverBusy` and an offline device `.offline`.
+    /// A stall maps to `.transferFailed`; after t0 the error is already a `SpeedTestError`.
     static func mapping(_ error: any Error) -> SpeedTestError? {
         if case let TransferStartFailure.failed(connectionError) = error {
             return SpeedTestError.mapping(connectionError)
@@ -82,12 +81,12 @@ struct TransferMeasurement: Sendable {
 
     /// t0 is the first byte; a sample every `sampleInterval` after it, the last one at exactly t0 + the duration.
     private func measure(
-        on server: Server,
+        on host: String,
+        port: UInt16,
         _ direction: TransferDirection,
-        token: TransferToken,
         onSample: @escaping @Sendable (ThroughputSample) -> Void
     ) async throws {
-        let handle = transfer.start(server, direction, token, configuration.transfer)
+        let handle = transfer.start(host, port, direction, configuration.transfer)
         defer { handle.cancel() }
 
         try await waitForFirstByte(handle)
@@ -96,18 +95,12 @@ struct TransferMeasurement: Sendable {
             (configuration.downloadDuration, Duration.zero)
 
         case .upload:
-            // Upload bytes count when handed to the network stack, which takes up to 2 MiB per connection ahead of
-            // the line. The head start stays about the same all along, so leaving the first second out (no samples,
-            // and an average from its end) cancels it.
+            // Upload bytes count when handed to the network stack, which takes a buffer per connection ahead of the
+            // line. The head start stays about the same all along, so leaving the first second out (no samples, and
+            // an average from its end) cancels it.
             (configuration.uploadDuration, configuration.uploadWarmUp)
         }
-        do {
-            try await sample(handle, for: duration, averageFrom: averageFrom, onSample: onSample)
-        } catch SpeedTestError.connectionLost where direction == .upload && handle.wasRefused() {
-            // Upload bytes count as they're sent, so a server that refuses the upload does so after the first
-            // byte. That's an upload that couldn't run, not a lost connection: the run still finishes.
-            throw SpeedTestError.transferFailed
-        }
+        try await sample(handle, for: duration, averageFrom: averageFrom, onSample: onSample)
         await finish(handle)
     }
 

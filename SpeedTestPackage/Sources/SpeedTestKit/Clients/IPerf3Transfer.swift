@@ -24,9 +24,15 @@ final class IPerf3Transfer: Sendable {
     private let clock: any Clock<Duration>
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    init(server: Server, direction: TransferDirection, configuration: TransferConfiguration, clock: any Clock<Duration>) {
-        host = server.host
-        port = server.url.port.flatMap { UInt16(exactly: $0) } ?? configuration.iperf3Port
+    init(
+        host: String,
+        port: UInt16,
+        direction: TransferDirection,
+        configuration: TransferConfiguration,
+        clock: any Clock<Duration>
+    ) {
+        self.host = host
+        self.port = port
         parameters = TestParameters(
             direction: direction == .download ? .download : .upload,
             parallelStreams: configuration.connections,

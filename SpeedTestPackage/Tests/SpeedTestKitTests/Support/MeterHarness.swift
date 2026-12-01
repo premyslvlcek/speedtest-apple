@@ -25,8 +25,8 @@ func makeMeter(
 }
 
 enum MeterFixtures {
-    static let server = Server.fixture("vinohrady")
-    static let token = TransferToken(value: "token-1")
+    static let host = "vinohrady.example.invalid"
+    static let port: UInt16 = 5203
 }
 
 /// Everything one measurement produced.

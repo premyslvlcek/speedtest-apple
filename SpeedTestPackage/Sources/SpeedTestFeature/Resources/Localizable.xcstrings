@@ -217,24 +217,6 @@
         }
       }
     },
-    "error.directoryUnavailable" : {
-      "comment" : "Error message: the server directory didn't answer.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seznam testovacích serverů není dostupný. Zkuste to za chvíli znovu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't reach the list of speed test servers. Try again in a moment."
-          }
-        }
-      }
-    },
     "error.networkChanged" : {
       "comment" : "Error message: the network changed during a transfer.",
       "extractionState" : "manual",
@@ -254,7 +236,7 @@
       }
     },
     "error.noServers" : {
-      "comment" : "Error message: the directory returned no usable server.",
+      "comment" : "Error message: the server list has no usable server.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -289,20 +271,20 @@
         }
       }
     },
-    "error.rateLimited" : {
-      "comment" : "Error message: the directory answered 429 Too Many Requests.",
+    "error.serverBusy" : {
+      "comment" : "Error message: every port the run tried was running another client's test.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Služba měření rychlosti je přetížená. Zkuste to za minutu znovu."
+            "value" : "Server právě měří někoho jiného. Zkuste to za minutu znovu."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The speed test service is busy. Try again in a minute."
+            "value" : "The server is busy with another test. Try again in a minute."
           }
         }
       }
@@ -314,13 +296,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test se nepodařilo spustit na žádném z blízkých serverů. Zkuste to znovu."
+            "value" : "Test se nepodařilo spustit na žádném ze serverů. Zkuste to znovu."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The test couldn't start on any of the nearby servers. Try again."
+            "value" : "The test couldn't start on any of the servers. Try again."
           }
         }
       }
@@ -626,13 +608,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Žádný ze serverů neodpověděl na ICMP. Síť nejspíš blokuje ping, proto se použije nejbližší server."
+            "value" : "Žádný ze serverů neodpověděl na ICMP. Síť nejspíš blokuje ping, proto se použije první server v seznamu."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "None of the servers answered ICMP. This network probably blocks ping, so the nearest server is used instead."
+            "value" : "None of the servers answered ICMP. This network probably blocks ping, so the first server in the list is used instead."
           }
         }
       }
@@ -1009,38 +991,20 @@
         }
       }
     },
-    "servers.byIP" : {
-      "comment" : "Header of the server list when the location is unknown and the servers were chosen by IP.",
+    "servers.title" : {
+      "comment" : "Header of the list of servers the run pings, with each one's ping.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Servery poblíž (podle IP)"
+            "value" : "Servery"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nearby servers (by IP)"
-          }
-        }
-      }
-    },
-    "servers.closest" : {
-      "comment" : "Header of the list of the five closest servers.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nejbližší servery"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Closest servers"
+            "value" : "Servers"
           }
         }
       }

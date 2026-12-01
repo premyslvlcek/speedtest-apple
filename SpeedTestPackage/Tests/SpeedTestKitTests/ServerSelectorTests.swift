@@ -11,175 +11,118 @@ import Testing
 @testable import SpeedTestKit
 
 @Suite struct ServerSelectorTests {
-    static let prague = Coordinate(latitude: 50.0755, longitude: 14.4378)
-
     // MARK: Candidates
 
-    @Test func picksTheFiveNearestByDistanceNotByDirectoryOrder() {
-        // The directory's order isn't trusted to be by distance. 0.01° of latitude ≈ 1.1 km.
-        let servers = [
-            Server.fixture("far", latitude: 51.0755),
-            Server.fixture("d3", latitude: 50.1055),
-            Server.fixture("d1", latitude: 50.0855),
-            Server.fixture("d6", latitude: 50.1355),
-            Server.fixture("d2", latitude: 50.0955),
-            Server.fixture("d4", latitude: 50.1155),
-            Server.fixture("d5", latitude: 50.1255)
-        ]
+    @Test func takesTheFirstServersInTheCatalogsOrder() {
+        let servers = (1 ... 12).map { Server.fixture("s\($0)") }
 
-        let candidates = ServerSelector.candidates(
-            from: servers,
-            location: Self.prague,
-            nearestCount: 5,
-            approximateCount: 10
-        )
+        let candidates = ServerSelector.candidates(from: servers, maximum: 10)
 
-        #expect(candidates.map(\.server.provider) == ["d1", "d2", "d3", "d4", "d5"])
-    }
-
-    @Test func equalDistancesKeepDirectoryOrder() {
-        // Two real servers share one coordinate (jablonka.cz and Cznet.cz in Prague).
-        let servers = [
-            Server.fixture("first", latitude: 50.08, longitude: 14.42),
-            Server.fixture("second", latitude: 50.08, longitude: 14.42),
-            Server.fixture("nearer", latitude: 50.0756)
-        ]
-
-        let candidates = ServerSelector.candidates(
-            from: servers,
-            location: Self.prague,
-            nearestCount: 5,
-            approximateCount: 10
-        )
-
-        #expect(candidates.map(\.server.provider) == ["nearer", "first", "second"])
-    }
-
-    @Test func theNearestCountIsConfigurable() {
-        let servers = (1 ... 4).map { Server.fixture("s\($0)", latitude: 50.0755 + Double($0) / 100) }
-
-        let candidates = ServerSelector.candidates(
-            from: servers,
-            location: Self.prague,
-            nearestCount: 2,
-            approximateCount: 10
-        )
-
-        #expect(candidates.map(\.server.provider) == ["s1", "s2"])
-    }
-
-    @Test func approximateModeTakesTheFirstTenInDirectoryOrderWithoutDistances() {
-        let servers = (1 ... 12).map { Server.fixture("s\($0)", latitude: 50 + Double(13 - $0) / 10) }
-
-        let candidates = ServerSelector.candidates(from: servers, location: nil, nearestCount: 5, approximateCount: 10)
-
-        #expect(candidates.map(\.server.provider) == (1 ... 10).map { "s\($0)" })
-        #expect(candidates.allSatisfy { $0.distance == nil })
+        #expect(candidates.map(\.server.name) == (1 ... 10).map { "s\($0)" })
     }
 
     // MARK: Order
 
     @Test func threeRepliesBeatALowerMedianWithFewerReplies() {
-        let steady = Candidate(server: .fixture("steady"), distance: 2000, ping: replies([10, 11, 10, 12, 10]))
-        let lossy = Candidate(server: .fixture("lossy"), distance: 1000, ping: replies([4, 5]))
+        let steady = Candidate(server: .fixture("steady"), ping: replies([10, 11, 10, 12, 10]))
+        let lossy = Candidate(server: .fixture("lossy"), ping: replies([4, 5]))
 
-        #expect(ServerSelector.order([lossy, steady], minimumReplies: 3).map(\.server.provider) == ["steady", "lossy"])
+        #expect(ServerSelector.order([lossy, steady], minimumReplies: 3).map(\.server.name) == ["steady", "lossy"])
     }
 
     @Test func withinATierTheLowestMedianWins() {
-        let slow = Candidate(server: .fixture("slow"), distance: 1000, ping: replies([8, 8, 8, 8, 8]))
-        let fast = Candidate(server: .fixture("fast"), distance: 3000, ping: replies([5, 6, 5, 7, 5]))
-        let justEnough = Candidate(server: .fixture("justEnough"), distance: 500, ping: replies([9, 9, 9]))
+        let slow = Candidate(server: .fixture("slow"), ping: replies([8, 8, 8, 8, 8]))
+        let fast = Candidate(server: .fixture("fast"), ping: replies([5, 6, 5, 7, 5]))
+        let justEnough = Candidate(server: .fixture("justEnough"), ping: replies([9, 9, 9]))
 
         let order = ServerSelector.order([slow, justEnough, fast], minimumReplies: 3)
 
-        #expect(order.map(\.server.provider) == ["fast", "slow", "justEnough"])
+        #expect(order.map(\.server.name) == ["fast", "slow", "justEnough"])
     }
 
     @Test func withoutThreeRepliesAnywhereOneOrTwoRepliesStillRank() {
-        let two = Candidate(server: .fixture("two"), distance: 1000, ping: replies([8, 9]))
-        let one = Candidate(server: .fixture("one"), distance: 2000, ping: replies([5]))
-        let silent = Candidate(server: .fixture("silent"), distance: 500, ping: noReply)
+        let two = Candidate(server: .fixture("two"), ping: replies([8, 9]))
+        let one = Candidate(server: .fixture("one"), ping: replies([5]))
+        let silent = Candidate(server: .fixture("silent"), ping: noReply)
 
         let order = ServerSelector.order([silent, two, one], minimumReplies: 3)
 
-        #expect(order.map(\.server.provider) == ["one", "two", "silent"])
+        #expect(order.map(\.server.name) == ["one", "two", "silent"])
     }
 
-    @Test func noRepliesAtAllPutTheNearestFirst() {
-        // The ICMP-blocked fallback: the reducer reports it as .icmpBlocked.
-        let far = Candidate(server: .fixture("far"), distance: 3000, ping: noReply)
-        let near = Candidate(server: .fixture("near"), distance: 1000, ping: noReply)
-        let middle = Candidate(server: .fixture("middle"), distance: 2000, ping: noReply)
+    /// The ICMP-blocked fallback (the reducer reports it as `.icmpBlocked`), and the tie-break for equal medians.
+    @Test(arguments: [noReply, replies([6, 6, 6, 6, 6])])
+    func equalRanksKeepTheCatalogsOrder(ping: PingState) {
+        let first = Candidate(server: .fixture("first"), ping: ping)
+        let second = Candidate(server: .fixture("second"), ping: ping)
+        let third = Candidate(server: .fixture("third"), ping: ping)
 
-        #expect(ServerSelector.order([far, near, middle], minimumReplies: 3).map(\.server.provider) == [
-            "near",
-            "middle",
-            "far"
-        ])
-    }
-
-    @Test func noRepliesInApproximateModeKeepDirectoryOrder() {
-        let first = Candidate(server: .fixture("first"), distance: nil, ping: noReply)
-        let second = Candidate(server: .fixture("second"), distance: nil, ping: noReply)
-        let third = Candidate(server: .fixture("third"), distance: nil, ping: noReply)
-
-        #expect(ServerSelector.order([first, second, third], minimumReplies: 3).map(\.server.provider) == [
+        #expect(ServerSelector.order([first, second, third], minimumReplies: 3).map(\.server.name) == [
             "first",
             "second",
             "third"
         ])
     }
 
-    @Test func equalMediansGoToTheCloserServer() {
-        let farther = Candidate(server: .fixture("farther"), distance: 2000, ping: replies([6, 6, 6, 6, 6]))
-        let closer = Candidate(server: .fixture("closer"), distance: 1000, ping: replies([6, 6, 6, 6, 6]))
-
-        #expect(ServerSelector.order([farther, closer], minimumReplies: 3).map(\.server.provider) == [
-            "closer",
-            "farther"
-        ])
-    }
-
     @Test func aPendingPingCountsAsNoReply() {
-        let pending = Candidate(server: .fixture("pending"), distance: 500)
-        let replied = Candidate(server: .fixture("replied"), distance: 2000, ping: replies([9, 9, 9, 9, 9]))
+        let pending = Candidate(server: .fixture("pending"))
+        let replied = Candidate(server: .fixture("replied"), ping: replies([9, 9, 9, 9, 9]))
 
-        #expect(ServerSelector.order([pending, replied], minimumReplies: 3).map(\.server.provider) == [
+        #expect(ServerSelector.order([pending, replied], minimumReplies: 3).map(\.server.name) == [
             "replied",
             "pending"
         ])
     }
 
     @Test func theReplyThresholdIsConfigurable() {
-        let two = Candidate(server: .fixture("two"), distance: 1000, ping: replies([8, 8]))
-        let five = Candidate(server: .fixture("five"), distance: 1000, ping: replies([9, 9, 9, 9, 9]))
+        let two = Candidate(server: .fixture("two"), ping: replies([8, 8]))
+        let five = Candidate(server: .fixture("five"), ping: replies([9, 9, 9, 9, 9]))
 
-        #expect(ServerSelector.order([five, two], minimumReplies: 2).map(\.server.provider) == ["two", "five"])
+        #expect(ServerSelector.order([five, two], minimumReplies: 2).map(\.server.name) == ["two", "five"])
     }
 }
 
-@Suite struct FailoverTargetTests {
-    let first = Candidate(server: .fixture("vinohrady", port: 80), distance: 900)
-    let otherPort = Candidate(server: .fixture("vinohrady", port: 88), distance: 1100)
-    let otherHost = Candidate(server: .fixture("karlin"), distance: 2000)
+@Suite struct FailoverTests {
+    let first = Candidate(server: .fixture("prague", ports: 5201 ... 5205))
+    let sameHost = Candidate(server: .fixture("prague 2", host: "prague", ports: 5206 ... 5210))
+    let otherHost = Candidate(server: .fixture("vienna"))
 
-    @Test func prefersTheNextEntryOnAnotherHost() {
-        let target = ServerSelector.failoverTarget(after: first, in: [first, otherPort, otherHost])
-
-        #expect(target == otherHost)
+    var order: [Candidate] {
+        [first, sameHost, otherHost]
     }
 
-    @Test func takesAnotherPortOfTheSameHostWhenNothingElseIsLeft() {
-        let target = ServerSelector.failoverTarget(after: first, in: [first, otherPort])
+    /// iperf3 runs one test per port: a busy port says nothing about the next one. Moving on doesn't use up the
+    /// run's one change of host, even after it.
+    @Test func aBusyPortMovesToTheNextPortOfTheSameServer() {
+        let target = ServerSelector.failover(after: first, port: 5203, wasBusy: true, in: order, hasChangedHost: true)
 
-        #expect(target == otherPort)
+        #expect(target == FailoverTarget(candidate: first, port: 5204, changesHost: false))
     }
 
-    @Test func hasNoTargetAfterTheLastEntry() {
-        #expect(ServerSelector.failoverTarget(after: first, in: [first]) == nil)
-        // Only what comes after the failed server counts: the order is best first.
-        #expect(ServerSelector.failoverTarget(after: first, in: [otherHost, first]) == nil)
+    /// Another range of the same host would most likely fail the same way.
+    @Test(arguments: [(UInt16(5205), true), (5201, false)])
+    func aBusyLastPortOrAnyOtherFailureMovesToTheNextHost(port: UInt16, wasBusy: Bool) {
+        let target = ServerSelector.failover(
+            after: first,
+            port: port,
+            wasBusy: wasBusy,
+            in: order,
+            hasChangedHost: false
+        )
+
+        #expect(target == FailoverTarget(candidate: otherHost, port: 5201, changesHost: true))
+    }
+
+    @Test func theHostChangesOnlyOncePerRun() {
+        let target = ServerSelector.failover(after: first, port: 5201, wasBusy: false, in: order, hasChangedHost: true)
+
+        #expect(target == nil)
+    }
+
+    @Test func onlyAnotherHostLaterInTheOrderCounts() {
+        // The order is best first: what comes before the failed server was already passed over.
+        #expect(ServerSelector.failover(after: first, port: 5201, wasBusy: false, in: [otherHost, first, sameHost],
+                                        hasChangedHost: false) == nil)
     }
 }
 

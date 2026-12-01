@@ -12,7 +12,7 @@ import ICMP
 import SpeedTestKit
 import SwiftUI
 
-/// The one screen: Start/Stop, the live measurement and the closest servers. The reducer drives the run itself,
+/// The one screen: Start/Stop, the live measurement and the servers. The reducer drives the run itself,
 /// one action per step; the dependency clients only do the I/O.
 @Reducer
 public struct SpeedTest: Sendable {
@@ -35,10 +35,8 @@ public struct SpeedTest: Sendable {
         @Shared(.appStorage("measuresUpload")) public var measuresUpload = false
         /// The fallback order, set once every host has answered.
         var order: [Candidate] = []
-        /// Fetched once per run, right before the download.
-        var token: TransferToken?
-        /// Failover happens once per run.
-        var hasFailedOver = false
+        /// A run moves to another host once at most; moving to another port of the same server doesn't count.
+        var hasChangedHost = false
 
         public init() {}
     }
@@ -65,11 +63,14 @@ public struct SpeedTest: Sendable {
 
     public struct Selection: Sendable, Equatable {
         public var server: Server
+        /// The port of the server's range the transfers use.
+        public var port: UInt16
         public var ping: PingResult?
         public var reason: SelectionReason
 
-        public init(server: Server, ping: PingResult?, reason: SelectionReason) {
+        public init(server: Server, port: UInt16, ping: PingResult?, reason: SelectionReason) {
             self.server = server
+            self.port = port
             self.ping = ping
             self.reason = reason
         }
@@ -79,9 +80,8 @@ public struct SpeedTest: Sendable {
         case clientIPResponse(Result<ClientIP, any Error>)
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
-        case serversResponse(Result<[Server], any Error>)
+        case serversLoaded([Server])
         case pinged(host: String, PingResult)
-        case tokenResponse(Result<TransferToken, any Error>)
         case sampled(TransferDirection, ThroughputSample)
         /// A measurement's stream finished (`.success`) or failed.
         case transferResponse(TransferDirection, Result<Void, any Error>)
@@ -100,12 +100,13 @@ public struct SpeedTest: Sendable {
 
     static let configuration = SpeedTestConfiguration.standard
 
+    @Dependency(\.clientIPLookup) var clientIPLookup
     @Dependency(\.date.now) var now
     @Dependency(\.historyClient) var historyClient
     @Dependency(\.locator) var locator
     @Dependency(\.openURL) var openURL
     @Dependency(\.pingService) var pingService
-    @Dependency(\.serverDirectory) var serverDirectory
+    @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
 
     public init() {}
@@ -128,25 +129,11 @@ public struct SpeedTest: Sendable {
             case let .located(outcome):
                 return located(outcome, state: &state)
 
-            case let .serversResponse(.success(servers)):
+            case let .serversLoaded(servers):
                 return serversFound(servers, state: &state)
-
-            case let .serversResponse(.failure(error)), let .tokenResponse(.failure(error)):
-                guard let error = SpeedTestError.directoryMapping(error) else {
-                    return .none
-                }
-
-                state.phase = .failed(error)
-
-                return .none
 
             case let .pinged(host, result):
                 return pinged(host, result, state: &state)
-
-            case let .tokenResponse(.success(token)):
-                state.token = token
-
-                return measureDownload(state: &state)
 
             case let .sampled(direction, sample):
                 state.record(sample, direction)

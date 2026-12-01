@@ -85,22 +85,6 @@ public enum SpeedFormat {
         "\(max(0, seconds).formatted(number(1, locale)))\u{00A0}s"
     }
 
-    /// Kilometres: one decimal below 10 km, whole above. Empty when there is no distance (approximate mode).
-    public static func distance(meters: Double?, locale: Locale = .current) -> String {
-        guard let meters, meters.isFinite, meters >= 0 else {
-            return ""
-        }
-
-        let kilometers = meters / 1000
-        let tenths = (kilometers * 10).rounded() / 10
-        if tenths < 0.1 {
-            return "<\(0.1.formatted(number(1, locale)))\u{00A0}km"
-        }
-
-        let fractionDigits = tenths < 10 ? 1 : 0
-        return "\(kilometers.formatted(number(fractionDigits, locale)))\u{00A0}km"
-    }
-
     /// A locale-aware number with a fixed number of decimals, rounded half away from zero (486.5 → 487), not
     /// half to even as the default would.
     private static func number(_ fractionDigits: Int, _ locale: Locale) -> FloatingPointFormatStyle<Double> {

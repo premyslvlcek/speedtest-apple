@@ -11,12 +11,11 @@ import ICMP
 import SpeedTestKit
 import SwiftUI
 
-/// "Closest servers", filling in live as each ICMP result arrives. The visible proof of real ICMP.
+/// "Servers", filling in live as each ICMP result arrives. The visible proof of real ICMP.
 /// A `Section`, so it sits in a `List` under the upload switch.
 struct ServersSection: View {
     let candidates: IdentifiedArrayOf<Candidate>
     let selectedID: Server.ID?
-    let isApproximate: Bool
 
     var body: some View {
         if !candidates.isEmpty {
@@ -25,15 +24,13 @@ struct ServersSection: View {
                     ServerRow(candidate: candidate, isSelected: candidate.id == selectedID)
                 }
             } header: {
-                isApproximate
-                    ? Text(.serversByIP)
-                    : Text(.serversClosest)
+                Text(.serversTitle)
             }
         }
     }
 }
 
-/// The name and distance on the left and the ping on the right; at accessibility text sizes the ping goes under
+/// The name and address on the left and the ping on the right; at accessibility text sizes the ping goes under
 /// the name, which then wraps in full.
 private struct ServerRow: View {
     let candidate: Candidate
@@ -77,12 +74,9 @@ private struct ServerRow: View {
                 .lineLimit(isStacked ? nil : 2)
                 .fixedSize(horizontal: false, vertical: isStacked)
 
-            let distance = SpeedFormat.distance(meters: candidate.distance)
-            if !distance.isEmpty {
-                Text(verbatim: distance)
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-            }
+            Text(verbatim: candidate.server.address)
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 

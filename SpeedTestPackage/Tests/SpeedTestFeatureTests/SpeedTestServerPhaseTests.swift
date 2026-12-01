@@ -15,21 +15,24 @@ import TestSupport
 
 @testable import SpeedTestFeature
 
-/// From Start to the chosen server: locate, fetch, ping each host once, choose, get the token. The selection rules
-/// themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives the steps.
+/// From Start to the chosen server: locate, load the catalog, ping each host once, choose, start the download. The
+/// selection rules themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives
+/// the steps.
 @MainActor
 @Suite(.mainSerialExecutor) struct SpeedTestServerPhaseTests {
-    @Test func startLocatesFetchesPingsAndChoosesTheFastest() async {
-        let directory = RunFakes.Directory()
+    @Test func startLocatesLoadsPingsChoosesTheFastestAndStartsOnItsFirstPort() async {
+        let catalog = RunFakes.Catalog()
         let pings = RunFakes.Pings()
+        let meter = RunFakes.Meter([.samplesThenWait([])])
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = directory.client
+            $0.serverCatalog = catalog.client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = pings.client
             // The run goes on to measure; these tests stop it there.
-            $0.transferMeter = RunFakes.Meter([.samplesThenWait([])]).client
+            $0.transferMeter = meter.client
         }
         let candidates = Fixtures.candidates
         var pinged = IdentifiedArray(uniqueElements: candidates)
@@ -44,18 +47,19 @@ import TestSupport
         await store.receive(\.clientIPResponse.success) {
             $0.clientIP = Fixtures.clientIP
         }
-        await store.receive(\.serversResponse.success) {
+        await store.receive(\.serversLoaded) {
             $0.candidates = IdentifiedArray(uniqueElements: candidates)
             $0.phase = .pinging
         }
 
-        // One ping per distinct host, nearest first, applied to every entry of that host: the two Elektro Solution
-        // Prague ports share one.
+        // One ping per distinct host, in the catalog's order, applied to every entry of that host: the two Prague
+        // ranges share one.
         let hosts = [
-            "jablonka-prague.example.invalid",
-            "elektro-solution.example.invalid",
-            "ubiquiti-prague.example.invalid",
-            "elektro-zbozicko.example.invalid"
+            "frankfurt.example.invalid",
+            "amsterdam.example.invalid",
+            "homelab.example.invalid",
+            "prague.example.invalid",
+            "vienna.example.invalid"
         ]
         for (index, host) in hosts.enumerated() {
             let result = Fixtures.pingResult(forHost: host) ?? .noReply(sent: 5)
@@ -70,6 +74,7 @@ import TestSupport
                     let fastest = $0.order[0]
                     $0.selection = SpeedTest.Selection(
                         server: fastest.server,
+                        port: fastest.server.ports.lowerBound,
                         ping: fastest.pingResult,
                         reason: .lowestPing
                     )
@@ -77,72 +82,26 @@ import TestSupport
                 }
             }
         }
-        await store.receive(\.tokenResponse.success) {
-            $0.token = RunFakes.token
-        }
         await store.send(\.view.startStopTapped) {
             $0.phase = .interrupted(.stopped)
         }
 
-        #expect(store.state.selection?.server.provider == "Elektro Solution")
-        #expect(store.state.selection?.server.url.port == 81)
+        #expect(store.state.selection?.server.name == "Demo Prague")
         #expect(pings.hosts.value == hosts)
-        #expect(directory.fetchedNear.value == [Fixtures.prague])
-        #expect(directory.tokenCalls.value == 1)
-    }
-
-    @Test func withoutALocationItFetchesByIP() async throws {
-        let server = try #require(Fixtures.servers.first { $0.provider == "Ubiquiti" })
-        let directory = RunFakes.Directory(servers: .success([server]))
-        let store = TestStore(initialState: SpeedTest.State()) {
-            SpeedTest()
-        } withDependencies: {
-            $0.locator = RunFakes.locator(.notAuthorized)
-            $0.serverDirectory = directory.client
-            $0.pingService = RunFakes.Pings().client
-            // The run goes on to measure; these tests stop it there.
-            $0.transferMeter = RunFakes.Meter([.samplesThenWait([])]).client
-        }
-
-        await store.send(\.view.startStopTapped) {
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .notAuthorized
-            $0.phase = .fetchingServers
-        }
-        await store.receive(\.clientIPResponse.success) {
-            $0.clientIP = Fixtures.clientIP
-        }
-        await store.receive(\.serversResponse.success) {
-            $0.candidates = [Candidate(server: server, distance: nil)]
-            $0.phase = .pinging
-        }
-        let result = try #require(Fixtures.pingResults[server.id])
-        let replied = Candidate(server: server, distance: nil, ping: .finished(result))
-        await store.receive(\.pinged) {
-            $0.candidates = [replied]
-            $0.order = [replied]
-            $0.selection = SpeedTest.Selection(server: server, ping: replied.pingResult, reason: .lowestPing)
-            $0.phase = .connecting(.download)
-        }
-        await store.receive(\.tokenResponse.success) {
-            $0.token = RunFakes.token
-        }
-        await store.send(\.view.startStopTapped) {
-            $0.phase = .interrupted(.stopped)
-        }
-
-        #expect(directory.fetchedNear.value == [nil])
+        #expect(catalog.loads.value == 1)
+        #expect(meter.starts.value == [
+            RunFakes.Meter.Start(host: "prague.example.invalid", port: 5201, direction: .download)
+        ])
     }
 
     @Test func whenNoHostRepliesTheChoiceIsMarkedICMPBlocked() async throws {
-        let server = try #require(Fixtures.servers.first { $0.city == "Zbožíčko" })
+        let server = try #require(Fixtures.servers.first { $0.name == "Demo Vienna" })
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = RunFakes.Directory(servers: .success([server])).client
+            $0.serverCatalog = RunFakes.Catalog([server]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = RunFakes.Pings().client
             // The run goes on to measure; these tests stop it there.
             $0.transferMeter = RunFakes.Meter([.samplesThenWait([])]).client
@@ -150,19 +109,20 @@ import TestSupport
         store.exhaustivity = .off
 
         await store.send(\.view.startStopTapped)
-        await store.receive(\.tokenResponse.success)
+        await store.receive(\.pinged)
 
         #expect(store.state.selection?.reason == .icmpBlocked)
         #expect(store.state.selection?.ping == .noReply(sent: 5))
         await store.send(\.view.startStopTapped)
     }
 
-    @Test func anEmptyDirectoryFails() async {
+    @Test func anEmptyCatalogFails() async {
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = RunFakes.Directory(servers: .success([])).client
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
         }
 
         await store.send(\.view.startStopTapped) {
@@ -175,7 +135,7 @@ import TestSupport
         await store.receive(\.clientIPResponse.success) {
             $0.clientIP = Fixtures.clientIP
         }
-        await store.receive(\.serversResponse.success) {
+        await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
         }
     }
@@ -186,10 +146,8 @@ import TestSupport
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = RunFakes.Directory(
-                servers: .success([]),
-                clientIP: .failure(SpeedTestError.directoryUnavailable)
-            ).client
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup(.failure(URLError(.timedOut)))
         }
 
         await store.send(\.view.startStopTapped) {
@@ -200,57 +158,9 @@ import TestSupport
             $0.phase = .fetchingServers
         }
         await store.receive(\.clientIPResponse.failure)
-        await store.receive(\.serversResponse.success) {
+        await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
         }
-    }
-
-    @Test func aBusyDirectoryFailsWithoutARetry() async {
-        let directory = RunFakes.Directory(servers: .failure(HTTPStatusError(statusCode: 429)))
-        let store = TestStore(initialState: SpeedTest.State()) {
-            SpeedTest()
-        } withDependencies: {
-            $0.locator = RunFakes.locator()
-            $0.serverDirectory = directory.client
-        }
-
-        await store.send(\.view.startStopTapped) {
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .located(Fixtures.prague)
-            $0.phase = .fetchingServers
-        }
-        await store.receive(\.clientIPResponse.success) {
-            $0.clientIP = Fixtures.clientIP
-        }
-        await store.receive(\.serversResponse.failure) {
-            $0.phase = .failed(.rateLimited)
-        }
-
-        #expect(directory.fetchedNear.value.count == 1)
-    }
-
-    @Test func aTokenRequestThatFailsEndsTheRunWithoutARetry() async throws {
-        let server = try #require(Fixtures.servers.first { $0.provider == "Ubiquiti" })
-        let directory = RunFakes.Directory(
-            servers: .success([server]),
-            token: .failure(URLError(.notConnectedToInternet))
-        )
-        let store = TestStore(initialState: SpeedTest.State()) {
-            SpeedTest()
-        } withDependencies: {
-            $0.locator = RunFakes.locator()
-            $0.serverDirectory = directory.client
-            $0.pingService = RunFakes.Pings().client
-        }
-        store.exhaustivity = .off
-
-        await store.send(\.view.startStopTapped)
-        await store.receive(\.tokenResponse.failure)
-
-        #expect(store.state.phase == .failed(.offline))
-        #expect(directory.tokenCalls.value == 1)
     }
 
     #if os(iOS)
@@ -259,13 +169,14 @@ import TestSupport
                 SpeedTest()
             } withDependencies: {
                 $0.locator = RunFakes.locator()
-                $0.serverDirectory = RunFakes.Directory().client
+                $0.serverCatalog = RunFakes.Catalog().client
+                $0.clientIPLookup = RunFakes.clientIPLookup()
                 $0.pingService = RunFakes.pingUntilCancelled
             }
             store.exhaustivity = .off(showSkippedAssertions: false)
 
             await store.send(\.view.startStopTapped)
-            await store.receive(\.serversResponse.success)
+            await store.receive(\.serversLoaded)
             await store.send(\.view.scenePhaseChanged, .background)
 
             #expect(store.state.phase == .interrupted(.background))
@@ -279,13 +190,14 @@ import TestSupport
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = RunFakes.Directory().client
+            $0.serverCatalog = RunFakes.Catalog().client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = RunFakes.pingUntilCancelled
         }
         store.exhaustivity = .off(showSkippedAssertions: false)
 
         await store.send(\.view.startStopTapped)
-        await store.receive(\.serversResponse.success)
+        await store.receive(\.serversLoaded)
         await store.send(\.view.scenePhaseChanged, .inactive)
         #if os(macOS)
             await store.send(\.view.scenePhaseChanged, .background)
@@ -296,25 +208,27 @@ import TestSupport
     }
 
     @Test func retryAfterAFailureRunsAgain() async {
-        let directory = RunFakes.Directory(servers: .failure(HTTPStatusError(statusCode: 500)))
+        let catalog = RunFakes.Catalog([])
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
             $0.locator = RunFakes.locator()
-            $0.serverDirectory = directory.client
+            $0.serverCatalog = catalog.client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
         }
         store.exhaustivity = .off(showSkippedAssertions: false)
         await store.send(\.view.startStopTapped)
-        await store.receive(\.serversResponse.failure)
+        await store.receive(\.serversLoaded)
 
         await store.send(\.view.retryTapped) {
             $0.phase = .locating
             $0.location = nil
+            $0.clientIP = nil
         }
-        await store.receive(\.serversResponse.failure)
+        await store.receive(\.serversLoaded)
 
-        #expect(store.state.phase == .failed(.directoryUnavailable))
-        #expect(directory.fetchedNear.value.count == 2)
+        #expect(store.state.phase == .failed(.noServers))
+        #expect(catalog.loads.value == 2)
     }
 
     @Test func theUploadSwitchChangesTheRememberedSetting() async {

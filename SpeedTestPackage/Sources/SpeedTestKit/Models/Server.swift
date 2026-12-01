@@ -5,38 +5,40 @@
 //  Created by Premysl Vlcek on 01.10.2026.
 //
 
-import Foundation
-
-/// One test server from the directory.
+/// One iperf3 server: a host and the ports it listens on. iperf3 runs one test at a time per port, so a host that
+/// serves many clients runs a process on each port of a range.
 public struct Server: Sendable, Hashable, Identifiable {
-    /// `https://<name>.wifiman.me:<port>`. Unique per entry; the same host can appear on two ports.
-    public let url: URL
+    /// Where the server came from.
+    public enum Source: Sendable, Hashable {
+        /// Ours, from the catalog.
+        case hosted
+        /// One the user added.
+        case saved
+    }
+
+    /// What the app shows, as the catalog or the user wrote it.
+    public let name: String
     public let host: String
-    public let coordinate: Coordinate
-    public let provider: String
-    public let city: String
+    /// The ports to try, in order: a busy one moves on to the next.
+    public let ports: ClosedRange<UInt16>
+    public let source: Source
 
-    public var id: URL {
-        url
-    }
-
-    /// The directory has no name field, so the app shows "provider · city". The space before "·" doesn't break, so
-    /// a wrapped name never starts a line with the separator.
-    public var name: String {
-        "\(provider)\u{00A0}· \(city)"
-    }
-
-    public init(
-        url: URL,
-        host: String,
-        coordinate: Coordinate,
-        provider: String,
-        city: String
-    ) {
-        self.url = url
+    public init(name: String, host: String, ports: ClosedRange<UInt16>, source: Source) {
+        self.name = name
         self.host = host
-        self.coordinate = coordinate
-        self.provider = provider
-        self.city = city
+        self.ports = ports
+        self.source = source
+    }
+
+    /// "host:5201", or "host:5201–5210" for a range; an IPv6 address in brackets.
+    public var address: String {
+        let host = host.contains(":") ? "[\(host)]" : host
+        let ports = ports.count == 1 ? "\(ports.lowerBound)" : "\(ports.lowerBound)–\(ports.upperBound)"
+        return "\(host):\(ports)"
+    }
+
+    /// The host and its port range: one entry per host and range, even if two share a name.
+    public var id: String {
+        "\(host):\(ports.lowerBound)-\(ports.upperBound)"
     }
 }

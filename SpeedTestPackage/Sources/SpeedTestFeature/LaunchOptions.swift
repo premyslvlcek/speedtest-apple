@@ -19,7 +19,7 @@ enum LaunchOptions {
     }()
 
     /// `-iperf3Server <host>`: runs against the iperf3 server on that host, port 5201 (`iperf3 -s`), instead of the
-    /// directory's servers. No location; ping and the device's address stay live.
+    /// catalog's servers.
     static let iperf3Server: String? = {
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments

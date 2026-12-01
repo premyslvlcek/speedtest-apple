@@ -26,8 +26,13 @@ extension SpeedTest.State {
         self = Self()
     }
 
-    mutating func select(_ candidate: Candidate, reason: SelectionReason) {
-        selection = SpeedTest.Selection(server: candidate.server, ping: candidate.pingResult, reason: reason)
+    mutating func select(_ candidate: Candidate, port: UInt16, reason: SelectionReason) {
+        selection = SpeedTest.Selection(
+            server: candidate.server,
+            port: port,
+            ping: candidate.pingResult,
+            reason: reason
+        )
     }
 
     /// The first sample of a transfer is its first byte: the phase moves from connecting to measuring.
@@ -74,7 +79,7 @@ extension SpeedTest.State {
         case .networkChanged:
             interrupt(.networkChanged)
 
-        case .directoryUnavailable, .noServers, .offline, .rateLimited, .transferFailed:
+        case .noServers, .offline, .serverBusy, .transferFailed:
             phase = .failed(error)
         }
     }
@@ -100,8 +105,8 @@ extension SpeedTest.State {
         }
         return HistoryEntry(
             recordedAt: date,
-            serverProvider: server.provider,
-            serverCity: server.city,
+            serverName: server.name,
+            serverHost: server.host,
             pingMilliseconds: selection?.ping?.median?.inMilliseconds,
             downloadMbps: download.averageMbps,
             uploadMbps: upload?.averageMbps,
