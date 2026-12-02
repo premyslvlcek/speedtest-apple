@@ -18,7 +18,7 @@ import SpeedTestKit
 /// Dependency clients for a run, built per test. Each answers at once, so with `TestStore`'s serial executor
 /// the actions arrive in a fixed order: one `pinged` per distinct host, in candidate order.
 enum RunFakes {
-    static func locator(_ outcome: LocationOutcome = .located(Fixtures.prague)) -> Locator {
+    static func locator(_ outcome: LocationOutcome) -> Locator {
         Locator(locate: { _ in outcome })
     }
 

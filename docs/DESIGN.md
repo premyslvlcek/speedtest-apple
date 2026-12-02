@@ -4,7 +4,7 @@ The technical design behind Speed Test: how the app is structured, the rules the
 
 ## 1. Principles
 
-- **The reducer owns the flow.** Locating, fetching servers, pinging, choosing, downloading and uploading are steps
+- **The reducer owns the flow.** Fetching servers, pinging, choosing, downloading and uploading are steps
   of the `SpeedTest` reducer. Each step's effect does one piece of I/O and sends the result back as an action; the
   reducer decides what happens next. Every decision is in one place and every step is visible in an exhaustive
   `TestStore` test.
@@ -50,12 +50,14 @@ and the iPad has multiple scenes off, so one window going to the background can'
 
 Each numbered step is one effect and one action back into the reducer.
 
-1. **Locate.** Permission is requested on the first Start, not at launch. The locator waits for the user's answer
-   with no timeout; a 10 s timeout starts only once authorization is resolved. The outcome is `.located`,
-   `.notAuthorized` or `.unavailable`, never a failure. Since servers are chosen by ping alone, the location no longer
-   affects the choice; it goes in a later change. At the same time, `ClientIPLookup` looks up the public address and
-   provider for the line under the card (still Ubiquiti's `GET /api/v1/ip`, until our own server answers it); it has
-   its own effect, so a failed lookup only hides the line, and Stop doesn't cancel it.
+1. **Locate (off).** Servers are chosen by ping alone, so a run doesn't locate the device and the app never asks for
+   location. The step stays behind `SpeedTest.locatesDevice` for a server list too long to ping every server (a
+   community list, later), where it would pick the nearest ones to ping. When on: permission is requested on the
+   first Start, not at launch; the locator waits for the user's answer with no timeout, and a 10 s timeout starts
+   only once authorization is resolved. The outcome is `.located`, `.notAuthorized` or `.unavailable`, never a
+   failure. At the same time as the first step, `ClientIPLookup` asks our demo server for the public address
+   (`GET https://iperf.silverden.cz/ip`, answering `{"ip":"…"}`) for the line under the card; it has its own effect,
+   so a failed lookup only hides the line, and Stop doesn't cancel it.
 2. **Load the servers.** `ServerCatalog` reads `https://silverden.cz/lopecast/servers.json` with a 3 s timeout, so the
    hosted servers change without an app update. Anything else (offline, a timeout, a non-2xx answer, a file it can't
    read, or one with no usable server) means the list built into the app. Entries that don't decode, have an empty
@@ -181,14 +183,14 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   horizontal size class, not the device type. On the Mac the button is a large prominent push button, and a Test menu
   mirrors it on ⌘R (Start Test, Stop Test, Run Test Again, Try Again) and opens History on ⌘Y. While the history sheet
   is open both are disabled, except that ⌘R still stops a run.
-- Under the card, one quiet line: "Your IP 203.0.113.7 · provider".
+- Under the card, one quiet line: "Your IP 203.0.113.7", with " · provider" when the lookup knows it (ours doesn't).
 - A History button in the toolbar opens a sheet with the finished runs, newest first: server, date, download (and
   upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes them all. Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
-- **States:** idle; locating and pinging; finished; interrupted, with the partial average and the reason; degraded,
-  with inline notes (location off, location unavailable, ICMP blocked); failed, with an inline message and Try Again.
+- **States:** idle; loading servers and pinging; finished; interrupted, with the partial average and the reason; degraded,
+  with inline notes (ICMP blocked; location off or unavailable, when a run locates); failed, with an inline message and Try Again.
   No modal alerts.
 - On iOS the screen stays awake during a test and a haptic marks the end. VoiceOver reads values with units ("6 ms,
   3 of 5 replies" rather than "3/5") and announces the end of a run once: the averages, the reason it stopped with what
@@ -203,7 +205,7 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 
 | Kind | Cases | What the user sees |
 |---|---|---|
-| Degraded (the test goes on) | no location; some pings time out; no ping replies at all | an inline note |
+| Degraded (the test goes on) | no location (when a run locates); some pings time out; no ping replies at all | an inline note |
 | Interrupted (partial result) | Stop; background on iOS; network changed; connection lost | the partial average and the reason |
 | Failed | offline, no servers, server busy, transfer failed | an inline message and Try Again |
 

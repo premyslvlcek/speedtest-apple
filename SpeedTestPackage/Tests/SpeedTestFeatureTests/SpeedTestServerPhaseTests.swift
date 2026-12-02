@@ -15,19 +15,19 @@ import TestSupport
 
 @testable import SpeedTestFeature
 
-/// From Start to the chosen server: locate, load the catalog, ping each host once, choose, start the download. The
+/// From Start to the chosen server: load the catalog (after locating, when the run does), ping each host once, choose, start the download. The
 /// selection rules themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives
 /// the steps.
 @MainActor
 @Suite(.mainSerialExecutor) struct SpeedTestServerPhaseTests {
-    @Test func startLocatesLoadsPingsChoosesTheFastestAndStartsOnItsFirstPort() async {
+    /// The locator is left unimplemented: a run that doesn't locate never asks.
+    @Test func startLoadsPingsChoosesTheFastestAndStartsOnItsFirstPort() async {
         let catalog = RunFakes.Catalog()
         let pings = RunFakes.Pings()
         let meter = RunFakes.Meter([.samplesThenWait([])])
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = catalog.client
             $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = pings.client
@@ -38,18 +38,14 @@ import TestSupport
         var pinged = IdentifiedArray(uniqueElements: candidates)
 
         await store.send(\.view.startStopTapped) {
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .located(Fixtures.prague)
             $0.phase = .fetchingServers
-        }
-        await store.receive(\.clientIPResponse.success) {
-            $0.clientIP = Fixtures.clientIP
         }
         await store.receive(\.serversLoaded) {
             $0.candidates = IdentifiedArray(uniqueElements: candidates)
             $0.phase = .pinging
+        }
+        await store.receive(\.clientIPResponse.success) {
+            $0.clientIP = Fixtures.clientIP
         }
 
         // One ping per distinct host, in the catalog's order, applied to every entry of that host: the two Prague
@@ -99,7 +95,6 @@ import TestSupport
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = RunFakes.Catalog([server]).client
             $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = RunFakes.Pings().client
@@ -120,7 +115,27 @@ import TestSupport
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
+        }
+
+        await store.send(\.view.startStopTapped) {
+            $0.phase = .fetchingServers
+        }
+        await store.receive(\.serversLoaded) {
+            $0.phase = .failed(.noServers)
+        }
+        await store.receive(\.clientIPResponse.success) {
+            $0.clientIP = Fixtures.clientIP
+        }
+    }
+
+    /// A run that locates the device does so first, and keeps the outcome for the notes.
+    @Test func aRunThatLocatesTheDeviceDoesSoBeforeLoadingTheServers() async {
+        let store = TestStore(initialState: SpeedTest.State()) {
+            SpeedTest(locatesDevice: true)
+        } withDependencies: {
+            $0.locator = RunFakes.locator(.notAuthorized)
             $0.serverCatalog = RunFakes.Catalog([]).client
             $0.clientIPLookup = RunFakes.clientIPLookup()
         }
@@ -129,7 +144,7 @@ import TestSupport
             $0.phase = .locating
         }
         await store.receive(\.located) {
-            $0.location = .located(Fixtures.prague)
+            $0.location = .notAuthorized
             $0.phase = .fetchingServers
         }
         await store.receive(\.clientIPResponse.success) {
@@ -145,22 +160,17 @@ import TestSupport
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = RunFakes.Catalog([]).client
             $0.clientIPLookup = RunFakes.clientIPLookup(.failure(URLError(.timedOut)))
         }
 
         await store.send(\.view.startStopTapped) {
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .located(Fixtures.prague)
             $0.phase = .fetchingServers
         }
-        await store.receive(\.clientIPResponse.failure)
         await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
         }
+        await store.receive(\.clientIPResponse.failure)
     }
 
     #if os(iOS)
@@ -168,7 +178,6 @@ import TestSupport
             let store = TestStore(initialState: SpeedTest.State()) {
                 SpeedTest()
             } withDependencies: {
-                $0.locator = RunFakes.locator()
                 $0.serverCatalog = RunFakes.Catalog().client
                 $0.clientIPLookup = RunFakes.clientIPLookup()
                 $0.pingService = RunFakes.pingUntilCancelled
@@ -189,7 +198,6 @@ import TestSupport
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = RunFakes.Catalog().client
             $0.clientIPLookup = RunFakes.clientIPLookup()
             $0.pingService = RunFakes.pingUntilCancelled
@@ -212,7 +220,6 @@ import TestSupport
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = catalog.client
             $0.clientIPLookup = RunFakes.clientIPLookup()
         }
@@ -221,8 +228,7 @@ import TestSupport
         await store.receive(\.serversLoaded)
 
         await store.send(\.view.retryTapped) {
-            $0.phase = .locating
-            $0.location = nil
+            $0.phase = .fetchingServers
             $0.clientIP = nil
         }
         await store.receive(\.serversLoaded)

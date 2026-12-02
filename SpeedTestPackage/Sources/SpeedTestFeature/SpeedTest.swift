@@ -100,6 +100,11 @@ public struct SpeedTest: Sendable {
 
     static let configuration = SpeedTestConfiguration.standard
 
+    /// Whether a run locates the device before it loads the servers. Off: servers are chosen by ping alone, so the
+    /// app never asks for location. A server list too long to ping every server (a community list, later) turns it
+    /// back on, to ping only the nearest ones.
+    let locatesDevice: Bool
+
     @Dependency(\.clientIPLookup) var clientIPLookup
     @Dependency(\.date.now) var now
     @Dependency(\.historyClient) var historyClient
@@ -109,7 +114,9 @@ public struct SpeedTest: Sendable {
     @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
 
-    public init() {}
+    public init(locatesDevice: Bool = false) {
+        self.locatesDevice = locatesDevice
+    }
 
     public var body: some Reducer<State, Action> {
         Reduce { state, action in

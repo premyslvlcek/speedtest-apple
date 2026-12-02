@@ -65,13 +65,14 @@ import Testing
 }
 
 @Suite struct ClientIPLookupLiveTests {
-    @Test func readsTheAddressAndTheProvider() async throws {
+    /// Our server answers with the address alone; the provider is then unknown.
+    @Test func readsTheAddress() async throws {
         let body = try Fixture.data("client-ip")
         let (session, baseURL) = StubURLProtocol.make { _ in .response(statusCode: 200, body: body) }
 
         let clientIP = try await ClientIPLookup.live(session: session, url: baseURL, timeout: .seconds(3)).lookUp()
 
-        #expect(clientIP == ClientIP(address: "203.0.113.7", provider: "Example Networks a.s."))
+        #expect(clientIP == ClientIP(address: "203.0.113.7", provider: nil))
     }
 
     @Test func anAnswerThatIsNotASuccessThrows() async {

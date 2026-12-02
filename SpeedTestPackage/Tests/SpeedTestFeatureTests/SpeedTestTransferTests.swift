@@ -291,7 +291,6 @@ import HistoryFeature
     @Test func stopThenStartRunsAgainFromAClearScreen() async throws {
         let meter = RunFakes.Meter([.samplesThenWait([download1])])
         let store = try Self.store(Self.beforeTheLastPing(), meter) {
-            $0.locator = RunFakes.locator()
             $0.serverCatalog = RunFakes.Catalog([]).client
             $0.clientIPLookup = RunFakes.clientIPLookup()
         }
@@ -303,17 +302,13 @@ import HistoryFeature
         store.exhaustivity = .on
         await store.send(\.view.startStopTapped) {
             $0 = SpeedTest.State()
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .located(Fixtures.prague)
             $0.phase = .fetchingServers
-        }
-        await store.receive(\.clientIPResponse.success) {
-            $0.clientIP = Fixtures.clientIP
         }
         await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
+        }
+        await store.receive(\.clientIPResponse.success) {
+            $0.clientIP = Fixtures.clientIP
         }
     }
 
@@ -349,7 +344,6 @@ import HistoryFeature
             candidates[id: candidate.id]?.ping = .pending
         }
         var state = SpeedTest.State()
-        state.location = .located(Fixtures.prague)
         state.candidates = candidates
         state.phase = .pinging
         state.$measuresUpload.withLock { $0 = measuresUpload }
