@@ -1,16 +1,19 @@
 //
 //  HistoryEntry.swift
-//  HistoryFeature
+//  Persistence
 //
 //  Created by Premysl Vlcek on 02.10.2026.
 //
 
-import ComposableArchitecture
 import Foundation
+import SQLiteData
 
 /// One finished run, as the history list shows it. The values are copied, not referenced: the server list
 /// changes, a past result doesn't.
-public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
+@Table("historyEntries")
+public struct HistoryEntry: Hashable, Identifiable, Sendable {
+    /// A UUID, not a row number, so iCloud sync can merge rows made on different devices.
+    public let id: UUID
     public var date: Date
     public var serverName: String
     public var serverHost: String
@@ -23,6 +26,7 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     public var ipProvider: String?
 
     public init(
+        id: UUID,
         recordedAt date: Date,
         serverName: String,
         serverHost: String,
@@ -32,6 +36,7 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
         ipAddress: String?,
         ipProvider: String?
     ) {
+        self.id = id
         self.date = date
         self.serverName = serverName
         self.serverHost = serverHost
@@ -40,31 +45,5 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
         self.uploadMbps = uploadMbps
         self.ipAddress = ipAddress
         self.ipProvider = ipProvider
-    }
-
-    /// The file keeps the keys from before iperf3, when a server was a provider and a city, so older entries still
-    /// read: the provider becomes the name and the city the host line.
-    private enum CodingKeys: String, CodingKey {
-        case date
-        case serverName = "serverProvider"
-        case serverHost = "serverCity"
-        case pingMilliseconds
-        case downloadMbps
-        case uploadMbps
-        case ipAddress
-        case ipProvider
-    }
-
-    /// Two runs never finish at the same instant.
-    public var id: Date {
-        date
-    }
-}
-
-public extension SharedKey where Self == FileStorageKey<[HistoryEntry]>.Default {
-    /// The finished runs, newest first, in a JSON file in Application Support. Tests and previews keep it in
-    /// memory (`defaultFileStorage`).
-    static var history: Self {
-        Self[.fileStorage(.applicationSupportDirectory.appending(component: "history.json")), default: []]
     }
 }

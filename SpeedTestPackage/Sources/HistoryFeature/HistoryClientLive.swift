@@ -6,14 +6,19 @@
 //
 
 import ComposableArchitecture
+import Persistence
+import SQLiteData
 
 public extension HistoryClient {
-    /// Puts the run first in the shared history, which writes it to its file. Runs are far more than a second
-    /// apart, so the file storage writes each one at once.
+    /// Inserts the run into the database; the history list, ordered by date, shows it first.
     static var live: HistoryClient {
         HistoryClient(save: { entry in
-            @Shared(.history) var entries
-            $entries.withLock { $0.insert(entry, at: 0) }
+            @Dependency(\.defaultDatabase) var database
+            withErrorReporting {
+                try database.write { db in
+                    try HistoryEntry.insert { entry }.execute(db)
+                }
+            }
         })
     }
 }

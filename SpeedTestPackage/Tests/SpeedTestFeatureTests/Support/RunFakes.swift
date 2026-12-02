@@ -11,6 +11,7 @@ import ConcurrencyExtras
 import Foundation
 import HistoryFeature
 import ICMP
+import Persistence
 import SpeedTestKit
 
 @testable import SpeedTestFeature

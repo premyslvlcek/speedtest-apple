@@ -63,6 +63,7 @@ import TestSupport
         ])
         #expect(await history.saved(store) == [
             HistoryEntry(
+                id: UUID(0),
                 recordedAt: Self.now,
                 serverName: "Demo Prague",
                 serverHost: Self.prague,
@@ -384,6 +385,7 @@ import TestSupport
             $0.transferMeter = meter.client
             $0.historyClient = history.client
             $0.date = .constant(now)
+            $0.uuid = .incrementing
             dependencies(&$0)
         }
     }

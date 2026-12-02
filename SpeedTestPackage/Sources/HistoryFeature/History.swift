@@ -7,14 +7,17 @@
 
 import ComposableArchitecture
 import Foundation
+import Persistence
+import SQLiteData
 
-/// Past results, newest first, from the shared history file. The speed-test feature adds to it; this one lists
-/// and deletes, and neither knows the other's state.
+/// Past results, newest first, from the database. The speed-test feature adds to it; this one lists and deletes,
+/// and neither knows the other's state.
 @Reducer
 public struct History: Sendable {
     @ObservableState
     public struct State: Equatable {
-        @Shared(.history) public var entries
+        @ObservationStateIgnored
+        @FetchAll(HistoryEntry.order { $0.date.desc() }) public var entries: [HistoryEntry]
         @Presents public var alert: AlertState<Action.Alert>?
 
         public init() {}
@@ -37,6 +40,7 @@ public struct History: Sendable {
         }
     }
 
+    @Dependency(\.defaultDatabase) var database
     @Dependency(\.dismiss) var dismiss
 
     public init() {}
@@ -45,9 +49,7 @@ public struct History: Sendable {
         Reduce { state, action in
             switch action {
             case .alert(.presented(.clearAll)):
-                state.$entries.withLock { $0.removeAll() }
-
-                return saveNow(state)
+                return delete(.all)
 
             case .alert:
                 return .none
@@ -58,13 +60,9 @@ public struct History: Sendable {
                 return .none
 
             case let .view(.deleteTapped(offsets)):
-                state.$entries.withLock { entries in
-                    for offset in offsets.reversed() {
-                        entries.remove(at: offset)
-                    }
-                }
+                let ids = offsets.map { state.entries[$0].id }
 
-                return saveNow(state)
+                return delete(.rows(ids))
 
             case .view(.doneTapped):
                 return .run { _ in
@@ -75,12 +73,24 @@ public struct History: Sendable {
         .ifLet(\.$alert, action: \.alert)
     }
 
-    /// Writes the history now. The file storage delays a change that follows another within a second, and drops it
-    /// if the history is released first: the sheet closing right after a delete.
-    private func saveNow(_ state: State) -> Effect<Action> {
-        .run { [entries = state.$entries] _ in
+    private enum Deletion: Sendable {
+        case all
+        case rows([HistoryEntry.ID])
+    }
+
+    /// The list follows the table, so a delete only writes.
+    private func delete(_ deletion: Deletion) -> Effect<Action> {
+        .run { _ in
             await withErrorReporting {
-                try await entries.save()
+                try await database.write { db in
+                    switch deletion {
+                    case .all:
+                        try HistoryEntry.delete().execute(db)
+
+                    case let .rows(ids):
+                        try HistoryEntry.where { $0.id.in(ids) }.delete().execute(db)
+                    }
+                }
             }
         }
     }

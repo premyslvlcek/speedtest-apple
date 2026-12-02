@@ -7,6 +7,7 @@
 
 import Dependencies
 import DependenciesMacros
+import Persistence
 
 /// Saving a finished run. The speed-test feature records runs through this, so it never sees where they're kept.
 @DependencyClient

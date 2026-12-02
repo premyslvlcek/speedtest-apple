@@ -171,7 +171,7 @@ extension SpeedTest {
 
     /// A finished run goes into the history. A stopped, interrupted or failed one doesn't.
     func saveIfFinished(state: State) -> Effect<Action> {
-        guard state.phase == .finished, let entry = state.historyEntry(date: now) else {
+        guard state.phase == .finished, let entry = state.historyEntry(id: uuid(), date: now) else {
             return .none
         }
         return .run { _ in

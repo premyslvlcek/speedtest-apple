@@ -5,32 +5,42 @@
 //  Created by Premysl Vlcek on 02.12.2026.
 //
 
+import ConcurrencyExtras
 import Foundation
+import OSLog
 import SQLiteData
 
 /// The app's SQLite database and its schema. Tables are created by migrations in plain SQL, which never change once
 /// shipped: a later change is a new migration.
 public enum AppDatabase {
     /// The database on disk in Application Support when live; a fresh temporary one in tests and previews.
-    public static func make() throws -> any DatabaseWriter {
+    ///
+    /// - Parameter legacyHistory: the history file from before the database. Its entries are imported once, by a
+    ///   migration, and the file is deleted once they're in. A file that can't be read is left where it is.
+    public static func make(importingHistoryFrom legacyHistory: URL? = nil) throws -> any DatabaseWriter {
         let database = try defaultDatabase()
-        try migrator.migrate(database)
+        let hasImported = LockIsolated(false)
+        try migrator(importingHistoryFrom: legacyHistory, hasImported: hasImported).migrate(database)
+        if hasImported.value, let legacyHistory {
+            // After the commit: a crash in between leaves a file nothing reads again, never a lost history.
+            try? FileManager.default.removeItem(at: legacyHistory)
+        }
         return database
     }
 
     /// A database in memory: for the scripted run, tests, and the app when the file can't be opened (saved servers
-    /// then last until the app quits).
+    /// and history then last until the app quits).
     public static func inMemory() -> any DatabaseWriter {
         do {
             let database = try DatabaseQueue()
-            try migrator.migrate(database)
+            try migrator(importingHistoryFrom: nil, hasImported: LockIsolated(false)).migrate(database)
             return database
         } catch {
             preconditionFailure("Migrating an empty in-memory database can't fail: \(error)")
         }
     }
 
-    static var migrator: DatabaseMigrator {
+    static func migrator(importingHistoryFrom legacyHistory: URL?, hasImported: LockIsolated<Bool>) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("Create savedServers") { db in
             try #sql(
@@ -45,6 +55,53 @@ public enum AppDatabase {
             )
             .execute(db)
         }
+        migrator.registerMigration("Create historyEntries") { db in
+            try #sql(
+                """
+                CREATE TABLE "historyEntries" (
+                  "id" TEXT PRIMARY KEY NOT NULL,
+                  "date" TEXT NOT NULL,
+                  "serverName" TEXT NOT NULL,
+                  "serverHost" TEXT NOT NULL,
+                  "pingMilliseconds" REAL,
+                  "downloadMbps" REAL NOT NULL,
+                  "uploadMbps" REAL,
+                  "ipAddress" TEXT,
+                  "ipProvider" TEXT
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX "historyEntries_date" ON "historyEntries"("date")
+                """
+            )
+            .execute(db)
+        }
+        migrator.registerMigration("Import history.json") { db in
+            guard let legacyHistory,
+                  FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))
+            else {
+                return
+            }
+
+            let entries: [HistoryEntry]
+            do {
+                entries = try LegacyHistory.entries(at: legacyHistory, id: UUID.init)
+            } catch {
+                // The run goes on without the old history; the file stays for a later version to try.
+                logger.error("Importing the history file failed: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+
+            for entry in entries {
+                try HistoryEntry.insert { entry }.execute(db)
+            }
+            hasImported.setValue(true)
+        }
         return migrator
     }
+
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Database")
 }

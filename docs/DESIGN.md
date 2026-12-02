@@ -28,7 +28,7 @@ App target (iOS universal + macOS)
   └─▶ SpeedTestFeature ──▶ SpeedTestKit ──▶ ICMP
           │                            └──▶ IPerf3
           ├─▶ ServersFeature ──▶ Persistence ──▶ sqlite-data (GRDB)
-          ├─▶ HistoryFeature
+          ├─▶ HistoryFeature ──▶ Persistence
           └─▶ DesignSystem   (also used by HistoryFeature and ServersFeature)
 ```
 
@@ -39,8 +39,8 @@ App target (iOS universal + macOS)
 | `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart. It takes plain values. |
-| `HistoryFeature` | DesignSystem, TCA | The history, a JSON file through `@Shared(.fileStorage)`; `HistoryClient` (save a run), the reducer and the sheet. |
-| `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`) and their migrations, in plain SQL that never changes once shipped. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `HistoryFeature` | Persistence, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first; `HistoryClient` (save a run), the reducer and the sheet. |
+| `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServersFeature` | Persistence, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
@@ -252,8 +252,10 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **ServersFeature:** the form's rules as a pure function; saving a new server and editing one, choosing, and
   deleting the chosen server, against an in-memory database each test gets; a choice whose server is gone. The run on
   a picked server, with the catalog unimplemented, is a SpeedTestFeature test.
-- **HistoryFeature:** the live client putting a new run first, deleting a row, Clear with its confirmation, and
-  Done, against the in-memory file storage every test gets; and an entry saved before iperf3 still reading.
+- **HistoryFeature:** the live client saving a run the list shows first, deleting a row, Clear with its
+  confirmation, and Done, against the in-memory database every test gets.
+- **Persistence:** the history file imported once, with the keys from before iperf3, and deleted; a file that
+  doesn't decode kept and nothing imported.
 - **UI test:** one smoke test of the real app, launched with `-scriptedRun` (Debug builds only): the four dependency
   clients (location, servers, address, ping and the meter) are swapped for their scripted versions and the history is kept in memory, so a run takes a few seconds
   with no network, location or ICMP, and never touches the saved history. It checks only the wiring no package test
