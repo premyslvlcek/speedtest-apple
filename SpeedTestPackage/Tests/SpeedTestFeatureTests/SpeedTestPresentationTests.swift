@@ -47,6 +47,25 @@ import Testing
         #expect(state.introduction == .savedServer(name: "Homelab"))
     }
 
+    /// A finished run shares its averages, ping, server and time; a run that hasn't finished has nothing to share.
+    @Test func onlyAFinishedRunHasAShareCard() throws {
+        var state = SpeedTest.State.finishedFixture
+        let finishedAt = Date(timeIntervalSince1970: 1_790_640_000)
+        state.finishedAt = finishedAt
+        let download = try #require(state.download)
+        let upload = try #require(state.upload)
+        let selection = try #require(state.selection)
+
+        #expect(state.shareCard == ShareCardContent(
+            downloadMbps: download.averageMbps,
+            uploadMbps: upload.averageMbps,
+            pingMilliseconds: selection.ping?.median?.inMilliseconds,
+            serverName: selection.server.name,
+            date: finishedAt
+        ))
+        #expect(SpeedTest.State.stoppedFixture.shareCard == nil)
+    }
+
     @Test func pinging() {
         let state = SpeedTest.State.pingingFixture
         #expect(state.phaseLabel == .pinging(serverCount: 6))

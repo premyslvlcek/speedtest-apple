@@ -133,7 +133,7 @@ extension SpeedTest {
         guard state.measuresUpload else {
             state.phase = .finished
 
-            return saveIfFinished(state: state)
+            return saveIfFinished(state: &state)
         }
 
         state.phase = .connecting(.upload)
@@ -169,11 +169,14 @@ extension SpeedTest {
         return measureDownload(state: &state)
     }
 
-    /// A finished run goes into the history. A stopped, interrupted or failed one doesn't.
-    func saveIfFinished(state: State) -> Effect<Action> {
+    /// A finished run goes into the history, and its time onto the share card. A stopped, interrupted or failed one
+    /// doesn't.
+    func saveIfFinished(state: inout State) -> Effect<Action> {
         guard state.phase == .finished, let entry = state.historyEntry(id: uuid(), date: now) else {
             return .none
         }
+
+        state.finishedAt = entry.date
         return .run { _ in
             historyClient.save(entry)
         }

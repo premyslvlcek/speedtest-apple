@@ -38,7 +38,7 @@ App target (iOS universal + macOS)
 | `IPerf3` | Foundation, Network | An iperf3 client: the protocol's messages, pinned by captures from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework. |
 | `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
-| `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart. It takes plain values. |
+| `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first; `HistoryClient` (save a run), the reducer and the sheet. |
 | `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServersFeature` | Persistence, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
@@ -195,6 +195,11 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   mirrors it on ⌘R (Start Test, Stop Test, Run Test Again, Try Again) and opens History on ⌘Y. While the history sheet
   is open both are disabled, except that ⌘R still stops a run.
 - Under the card, one quiet line: "Your IP 203.0.113.7", with " · provider" when the lookup knows it (ours doesn't).
+- **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
+  and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
+  (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the
+  server's name. Always dark, so it looks the same in every feed. No address or provider: a picture posted somewhere
+  shouldn't say where it was taken. Free.
 - A History button in the toolbar opens a sheet with the finished runs, newest first: server, date, download (and
   upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes them all. Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's

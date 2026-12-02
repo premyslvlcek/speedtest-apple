@@ -18,7 +18,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     against a fake server on loopback. No third-party dependencies.
   - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
     selection, throughput sampling, error mapping). No UI and no TCA.
-  - `DesignSystem`: formatting, colors, button and card styles, the speed chart. Takes plain values.
+  - `DesignSystem`: formatting, colors, button and card styles, the speed chart, the share card. Takes plain values.
   - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet.
   - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
     history) and their migrations, in plain SQL that never changes once shipped.
@@ -127,7 +127,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 - Strings: see **Localization** below. Numbers built in code use `Text(verbatim:)`.
 - Accessibility identifiers: `startStopButton`, `serverField`, `pingField`, `downloadField`, `uploadField`,
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `serverPicker`
-  (iPhone), `serverSidebar` (iPad and Mac).
+  (iPhone), `serverSidebar` (iPad and Mac), `shareButton`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

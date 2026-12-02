@@ -55,6 +55,7 @@ import TestSupport
         await store.receive(\.transferResponse) {
             $0.upload = TransferResult(lastSample: upload1, wasPartial: false)
             $0.phase = .finished
+            $0.finishedAt = Self.now
         }
 
         #expect(meter.starts.value == [
@@ -90,6 +91,7 @@ import TestSupport
         await store.receive(\.transferResponse) {
             $0.download = TransferResult(lastSample: download1, wasPartial: false)
             $0.phase = .finished
+            $0.finishedAt = Self.now
         }
 
         #expect(meter.starts.value.map(\.direction) == [.download])
@@ -128,6 +130,7 @@ import TestSupport
         await store.receive(\.transferResponse) {
             $0.upload = TransferResult(lastSample: upload1, wasPartial: false)
             $0.phase = .finished
+            $0.finishedAt = Self.now
         }
 
         #expect(meter.starts.value.map(\.host) == [Self.prague, homelab.server.host, homelab.server.host])
@@ -156,6 +159,7 @@ import TestSupport
         await store.receive(\.transferResponse) {
             $0.download = TransferResult(lastSample: download1, wasPartial: false)
             $0.phase = .finished
+            $0.finishedAt = Self.now
         }
 
         #expect(meter.starts.value.map(\.port) == [5201, 5202])

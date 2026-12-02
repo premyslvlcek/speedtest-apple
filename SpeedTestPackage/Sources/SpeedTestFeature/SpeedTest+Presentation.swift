@@ -5,6 +5,7 @@
 //  Created by Premysl Vlcek on 01.10.2026.
 //
 
+import DesignSystem
 import Foundation
 import ICMP
 import SpeedTestKit
@@ -232,6 +233,21 @@ extension SpeedTest.State {
         case .connecting, .downloading, .fetchingServers, .idle, .locating, .pinging, .uploading:
             return .start
         }
+    }
+
+    /// The picture a finished run shares; only a run that finished has one.
+    var shareCard: ShareCardContent? {
+        guard phase == .finished, let download, let server = selection?.server, let finishedAt else {
+            return nil
+        }
+
+        return ShareCardContent(
+            downloadMbps: download.averageMbps,
+            uploadMbps: upload?.averageMbps,
+            pingMilliseconds: selection?.ping?.median?.inMilliseconds,
+            serverName: server.name,
+            date: finishedAt
+        )
     }
 
     /// What a run will do, before the first one: it names the picked saved server.
