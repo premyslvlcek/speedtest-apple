@@ -56,8 +56,8 @@ struct MeasurementPanel: View {
                 MessageView(text: failure.message, systemImage: "exclamationmark.triangle", tint: Palette.error)
             }
 
-            if store.showsIntroduction {
-                Text(.intro)
+            if let introduction = store.introduction {
+                introduction.text
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)

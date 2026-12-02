@@ -35,6 +35,23 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Why the app asks for local network access (permission prompt), shown when it first connects to a server on the user's network.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test rychlosti měří rychlost k iperf3 serverům, které přidáte ve vaší místní síti."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed Test measures the speed to the iperf3 servers you add on your local network."
+          }
+        }
+      }
+    },
     "NSLocationUsageDescription" : {
       "comment" : "Why the app asks for location access (macOS permission prompt).",
       "localizations" : {

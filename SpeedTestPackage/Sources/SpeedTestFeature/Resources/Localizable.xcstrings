@@ -398,19 +398,37 @@
       }
     },
     "intro" : {
-      "comment" : "Introduction shown before the first run.",
+      "comment" : "Introduction shown before a run when the server is Automatic.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najde 5 nejbližších testovacích serverů, změří k nim ping přes ICMP a na nejrychlejším pak 15 s měří rychlost stahování."
+            "value" : "Změří ping k hostovaným serverům přes ICMP a na nejrychlejším pak 15 s měří rychlost stahování."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finds the 5 closest speed test servers, pings each one over ICMP, then measures the download speed on the fastest for 15 s."
+            "value" : "Pings the hosted servers over ICMP, then measures the download speed on the fastest for 15 s."
+          }
+        }
+      }
+    },
+    "intro.savedServer" : {
+      "comment" : "Introduction shown before a run when the user picked one of their saved servers; the argument is its name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změří ping k serveru %@ přes ICMP a pak 15 s měří rychlost stahování."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pings %@ over ICMP, then measures the download speed to it for 15 s."
           }
         }
       }

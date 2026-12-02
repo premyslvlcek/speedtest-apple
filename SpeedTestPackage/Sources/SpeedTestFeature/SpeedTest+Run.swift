@@ -13,13 +13,17 @@ import SwiftUI
 
 /// The steps of a run. Each handler updates the state and starts the next step's effect.
 extension SpeedTest {
-    /// Start and Retry: a clean screen, then locate when the run does, or load the servers.
+    /// Start and Retry: a clean screen, then the picked saved server straight away; for Automatic, locate when the
+    /// run does, or load the hosted servers.
     func start(state: inout State) -> Effect<Action> {
         state.reset()
         let lookUpIP = Effect<Action>.run { send in
             await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
         }
         .cancellable(id: ClientIPId(), cancelInFlight: true)
+        if let server = state.servers.chosenServer {
+            return .merge(serversFound([server], state: &state), lookUpIP)
+        }
         guard locatesDevice else {
             return .merge(loadServers(state: &state), lookUpIP)
         }

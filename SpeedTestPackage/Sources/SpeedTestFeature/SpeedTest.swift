@@ -9,6 +9,7 @@ import ComposableArchitecture
 import Foundation
 import HistoryFeature
 import ICMP
+import ServersFeature
 import SpeedTestKit
 import SwiftUI
 
@@ -30,6 +31,10 @@ public struct SpeedTest: Sendable {
         /// The public address this run started from, looked up on Start. `nil` until it answers, or if it can't.
         public var clientIP: ClientIP?
         @Presents public var history: History.State?
+        /// The saved servers and which server the next run measures.
+        public var servers = ServerList.State()
+        /// The iPhone's sheet of saved servers; iPad and Mac show them in the sidebar.
+        var isManagingServers = false
         /// Whether a run measures upload after the download. Off by default: the test is the 15 s download.
         /// Remembered across launches.
         @Shared(.appStorage("measuresUpload")) public var measuresUpload = false
@@ -80,6 +85,7 @@ public struct SpeedTest: Sendable {
         case clientIPResponse(Result<ClientIP, any Error>)
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
+        case servers(ServerList.Action)
         case serversLoaded([Server])
         case pinged(host: String, PingResult)
         case sampled(TransferDirection, ThroughputSample)
@@ -90,6 +96,7 @@ public struct SpeedTest: Sendable {
         @CasePathable
         public enum View: Sendable {
             case historyTapped
+            case manageServersChanged(Bool)
             case openSettingsTapped
             case retryTapped
             case scenePhaseChanged(ScenePhase)
@@ -119,6 +126,9 @@ public struct SpeedTest: Sendable {
     }
 
     public var body: some Reducer<State, Action> {
+        Scope(\.servers, action: \.servers) {
+            ServerList()
+        }
         Reduce { state, action in
             switch action {
             case let .clientIPResponse(.success(clientIP)):
@@ -135,6 +145,9 @@ public struct SpeedTest: Sendable {
 
             case let .located(outcome):
                 return located(outcome, state: &state)
+
+            case .servers:
+                return .none
 
             case let .serversLoaded(servers):
                 return serversFound(servers, state: &state)
@@ -165,6 +178,11 @@ public struct SpeedTest: Sendable {
 
             case .view(.historyTapped):
                 state.history = History.State()
+
+                return .none
+
+            case let .view(.manageServersChanged(isPresented)):
+                state.isManagingServers = isPresented
 
                 return .none
 

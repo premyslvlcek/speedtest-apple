@@ -27,8 +27,9 @@ The technical design behind Speed Test: how the app is structured, the rules the
 App target (iOS universal + macOS)
   └─▶ SpeedTestFeature ──▶ SpeedTestKit ──▶ ICMP
           │                            └──▶ IPerf3
+          ├─▶ ServersFeature ──▶ Persistence ──▶ sqlite-data (GRDB)
           ├─▶ HistoryFeature
-          └─▶ DesignSystem   (also used by HistoryFeature)
+          └─▶ DesignSystem   (also used by HistoryFeature and ServersFeature)
 ```
 
 | Module | Depends on | Purpose |
@@ -39,9 +40,12 @@ App target (iOS universal + macOS)
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart. It takes plain values. |
 | `HistoryFeature` | DesignSystem, TCA | The history, a JSON file through `@Shared(.fileStorage)`; `HistoryClient` (save a run), the reducer and the sheet. |
+| `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`) and their migrations, in plain SQL that never changes once shipped. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `ServersFeature` | Persistence, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
-prepares the dependencies right before it: for the UI test, the scripted clients and an in-memory history; with
+prepares the dependencies right before it: the database; for the UI test, the scripted clients and an in-memory
+history and database; with
 `-iperf3Server <host>` (Debug builds only), a catalog of that one iperf3 server on port 5201. One
 multiplatform SwiftUI target covers iPhone, iPad and native macOS (not Mac Catalyst). The Mac uses a single `Window`,
 and the iPad has multiple scenes off, so one window going to the background can't stop a test running in another.
@@ -177,9 +181,16 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - Start/Stop is pinned outside the scrolling content, so it's always in the same place. Its title follows the run:
   Start, Stop, then Run Again once a run has ended (finished or not), or Try Again after a failure. Button fills keep
   white text at 4.5:1 or more in light and dark mode.
-- **Layout:** one column in compact width (iPhone, iPad Split View); two panes in regular width (iPad, an open iPhone
-  Duo) and always on the Mac: the measurement and the button on the left, the upload switch and the servers on the
-  right. The measurement pane takes the space; the servers pane stays at most 320 pt wide. The rule reads the
+- **Servers:** the next run measures **Automatic** (the hosted servers, fastest by ping) or one **saved server** the
+  user picked; saved servers never join Automatic's ping race, where a server on the LAN would always win. A picked
+  server skips the catalog: the run pings it and measures it. The choice is remembered between launches, and a choice
+  whose server is gone counts as Automatic. A saved server is a name (the host when left empty), a host and one port
+  (5201 by default); the form refuses a URL, a path, spaces or a port after the host, and a port outside 1–65535.
+  Rows have UUID ids, ready for iCloud sync. The choice can't change during a run.
+- **Layout:** one column in compact width (iPhone, iPad Split View), with a Server menu (Automatic, the saved servers,
+  Manage Servers…) that opens a sheet to add, edit and delete; in regular width (iPad, an open iPhone Duo) and always
+  on the Mac, a servers sidebar (choose a row; + to add, context menu or swipe to edit and delete) next to two panes:
+  the measurement and the button on the left, the upload switch and the pinged servers on the right. The measurement pane takes the space; the servers pane stays at most 320 pt wide. The rule reads the
   horizontal size class, not the device type. On the Mac the button is a large prominent push button, and a Test menu
   mirrors it on ⌘R (Start Test, Stop Test, Run Test Again, Try Again) and opens History on ⌘Y. While the history sheet
   is open both are disabled, except that ⌘R still stops a run.
@@ -238,6 +249,9 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   for every dependency. A dependency a test didn't provide fails the test if the reducer calls it. The screen's text
   and the graph's data are tested as plain functions of the state. Which runs are saved, and what an entry holds, is
   recorded by a fake `HistoryClient`.
+- **ServersFeature:** the form's rules as a pure function; saving a new server and editing one, choosing, and
+  deleting the chosen server, against an in-memory database each test gets; a choice whose server is gone. The run on
+  a picked server, with the catalog unimplemented, is a SpeedTestFeature test.
 - **HistoryFeature:** the live client putting a new run first, deleting a row, Clear with its confirmation, and
   Done, against the in-memory file storage every test gets; and an entry saved before iperf3 still reading.
 - **UI test:** one smoke test of the real app, launched with `-scriptedRun` (Debug builds only): the four dependency

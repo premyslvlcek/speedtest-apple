@@ -234,8 +234,18 @@ extension SpeedTest.State {
         }
     }
 
-    var showsIntroduction: Bool {
-        phase == .idle
+    /// What a run will do, before the first one: it names the picked saved server.
+    enum Introduction: Equatable {
+        case automatic
+        case savedServer(name: String)
+    }
+
+    var introduction: Introduction? {
+        guard phase == .idle else {
+            return nil
+        }
+
+        return servers.choiceName.map(Introduction.savedServer) ?? .automatic
     }
 
     private func interruptionLabel(_ reason: SpeedTest.Interruption) -> PhaseLabel {
