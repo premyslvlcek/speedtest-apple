@@ -6,20 +6,23 @@
 //
 
 import ComposableArchitecture
+import DependenciesTestSupport
 import Foundation
+import HistoryFeature
 import ICMP
+import Persistence
 import SpeedTestKit
+import SQLiteData
 import Testing
 import TestSupport
 
-import HistoryFeature
 @testable import SpeedTestFeature
 
 /// From the chosen server to the end of the run: download, upload, failover and interruptions. Each test starts with
 /// the last ping, which chooses the server; how the meter decides that a transfer failed or was interrupted is
 /// TransferMeter's (its tests).
 @MainActor
-@Suite(.mainSerialExecutor) struct SpeedTestTransferTests {
+@Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory())) struct SpeedTestTransferTests {
     typealias Start = RunFakes.Meter.Start
 
     let download1 = RunFakes.download1

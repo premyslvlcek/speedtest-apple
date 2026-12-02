@@ -6,20 +6,24 @@
 //
 
 import ComposableArchitecture
+import DependenciesTestSupport
 import Foundation
 import ICMP
+import Persistence
 import SpeedTestKit
+import SQLiteData
 import SwiftUI
 import Testing
 import TestSupport
 
+@testable import ServersFeature
 @testable import SpeedTestFeature
 
 /// From Start to the chosen server: load the catalog (after locating, when the run does), ping each host once, choose, start the download. The
 /// selection rules themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives
 /// the steps.
 @MainActor
-@Suite(.mainSerialExecutor) struct SpeedTestServerPhaseTests {
+@Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory())) struct SpeedTestServerPhaseTests {
     /// The locator is left unimplemented: a run that doesn't locate never asks.
     @Test func startLoadsPingsChoosesTheFastestAndStartsOnItsFirstPort() async {
         let catalog = RunFakes.Catalog()
@@ -153,6 +157,36 @@ import TestSupport
         await store.receive(\.serversLoaded) {
             $0.phase = .failed(.noServers)
         }
+    }
+
+    /// A picked saved server is the only one the run pings and measures; the hosted list isn't loaded (the catalog
+    /// is left unimplemented).
+    @Test func aPickedSavedServerIsMeasuredWithoutTheCatalog() async throws {
+        @Dependency(\.defaultDatabase) var database
+        let homelab = SavedServer(id: UUID(1), name: "Homelab", host: "homelab.example.invalid", port: 5201)
+        try await database.write { db in
+            try SavedServer.insert { homelab }.execute(db)
+        }
+        let state = SpeedTest.State()
+        state.servers.$chosenServerID.withLock { $0 = homelab.id.uuidString }
+        let pings = RunFakes.Pings()
+        let meter = RunFakes.Meter([.samplesThenWait([])])
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        } withDependencies: {
+            $0.clientIPLookup = RunFakes.clientIPLookup()
+            $0.pingService = pings.client
+            $0.transferMeter = meter.client
+        }
+        store.exhaustivity = .off
+
+        await store.send(\.view.startStopTapped)
+        await store.receive(\.pinged)
+        await store.send(\.view.startStopTapped)
+
+        #expect(store.state.selection?.server == Server(saved: homelab))
+        #expect(pings.hosts.value == [homelab.host])
+        #expect(meter.starts.value == [RunFakes.Meter.Start(host: homelab.host, port: 5201, direction: .download)])
     }
 
     /// The address is extra information: a lookup that fails changes nothing and the run carries on.

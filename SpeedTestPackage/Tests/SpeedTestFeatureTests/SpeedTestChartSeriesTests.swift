@@ -5,15 +5,18 @@
 //  Created by Premysl Vlcek on 02.10.2026.
 //
 
+import DependenciesTestSupport
 import DesignSystem
+import Persistence
 import SpeedTestKit
+import SQLiteData
 import Testing
 
 @testable import SpeedTestFeature
 
 /// Which samples the chart draws: the running transfer's, then the download with its average.
 @MainActor
-@Suite struct SpeedTestChartSeriesTests {
+@Suite(.dependency(\.defaultDatabase, AppDatabase.inMemory())) struct SpeedTestChartSeriesTests {
     @Test func noChartBeforeATransfer() {
         #expect(SpeedTest.State.pingingFixture.chartSeries == nil)
     }

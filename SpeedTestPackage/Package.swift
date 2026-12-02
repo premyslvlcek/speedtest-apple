@@ -19,6 +19,7 @@ let dependenciesTestSupport = Target.Dependency.product(
 )
 let clocks = Target.Dependency.product(name: "Clocks", package: "swift-clocks")
 let concurrencyExtras = Target.Dependency.product(name: "ConcurrencyExtras", package: "swift-concurrency-extras")
+let sqliteData = Target.Dependency.product(name: "SQLiteData", package: "sqlite-data")
 
 let package = Package(
     name: "SpeedTestPackage",
@@ -30,6 +31,8 @@ let package = Package(
         .library(name: "SpeedTestKit", targets: ["SpeedTestKit"]),
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
         .library(name: "HistoryFeature", targets: ["HistoryFeature"]),
+        .library(name: "Persistence", targets: ["Persistence"]),
+        .library(name: "ServersFeature", targets: ["ServersFeature"]),
         .library(name: "SpeedTestFeature", targets: ["SpeedTestFeature"])
     ],
     dependencies: [
@@ -40,7 +43,8 @@ let package = Package(
         ),
         .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.17.1"),
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
-        .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.4.1")
+        .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.4.1"),
+        .package(url: "https://github.com/pointfreeco/sqlite-data", from: "1.13.0")
     ],
     targets: [
         .target(
@@ -68,9 +72,22 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "Persistence",
+            dependencies: [sqliteData, dependencies],
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "ServersFeature",
+            dependencies: ["Persistence", "DesignSystem", "SpeedTestKit", composableArchitecture, sqliteData],
+            resources: [.process("Resources")],
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "SpeedTestFeature",
             dependencies: [
                 "HistoryFeature",
+                "Persistence",
+                "ServersFeature",
                 "DesignSystem",
                 "SpeedTestKit",
                 "ICMP",
@@ -113,16 +130,32 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .testTarget(
+            name: "ServersFeatureTests",
+            dependencies: [
+                "ServersFeature",
+                "Persistence",
+                "SpeedTestKit",
+                "TestSupport",
+                composableArchitecture,
+                dependenciesTestSupport,
+                sqliteData
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
             name: "SpeedTestFeatureTests",
             dependencies: [
                 "SpeedTestFeature",
                 "HistoryFeature",
+                "Persistence",
+                "ServersFeature",
                 "SpeedTestKit",
                 "ICMP",
                 "TestSupport",
                 composableArchitecture,
                 dependenciesTestSupport,
-                clocks
+                clocks,
+                sqliteData
             ],
             swiftSettings: swiftSettings
         )

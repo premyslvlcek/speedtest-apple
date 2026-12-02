@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import DesignSystem
 import HistoryFeature
+import ServersFeature
 import SwiftUI
 
 #if os(iOS)
@@ -22,66 +23,103 @@ struct SpeedTestView: View {
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
+    /// Whether the detail beside the sidebar has room for two panes. Measured, not the size class: iPad portrait is
+    /// regular width, but the sidebar beside the test leaves room for one column only.
+    @State private var isDetailWide = true
     #if os(macOS)
         /// Held while a test runs, so App Nap doesn't delay the sample timer of a hidden window.
         @State private var activity: (any NSObjectProtocol)?
     #endif
 
     var body: some View {
-        NavigationStack {
-            layout
-                .navigationTitle(Text(.appTitle))
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-            #endif
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        historyButton
-                    }
-                }
-        }
-        .sheet(item: $store.scope(\.history, action: \.history)) { historyStore in
-            HistoryView(store: historyStore)
-        }
-        .onChange(of: scenePhase) { _, newValue in
-            send(.scenePhaseChanged(newValue))
-        }
-        .onChange(of: store.phase) {
-            announce()
-        }
-        .sensoryFeedback(.success, trigger: store.phase) { _, newValue in
-            newValue == .finished
-        }
+        layout
+            .sheet(item: $store.scope(\.history, action: \.history)) { historyStore in
+                HistoryView(store: historyStore)
+            }
+            .onChange(of: scenePhase) { _, newValue in
+                send(.scenePhaseChanged(newValue))
+            }
+            .onChange(of: store.phase) {
+                announce()
+            }
+            .sensoryFeedback(.success, trigger: store.phase) { _, newValue in
+                newValue == .finished
+            }
         #if os(iOS)
-        .onChange(of: store.isRunning) { _, isRunning in
-            // Keep the screen awake during a test. Not `initial: true`: at launch nothing is running anyway.
-            UIApplication.shared.isIdleTimerDisabled = isRunning
-        }
+            .onChange(of: store.isRunning) { _, isRunning in
+                // Keep the screen awake during a test. Not `initial: true`: at launch nothing is running anyway.
+                UIApplication.shared.isIdleTimerDisabled = isRunning
+            }
         #endif
         #if os(macOS)
-        .onChange(of: store.isRunning) { _, isRunning in
-            if isRunning {
-                activity = ProcessInfo.processInfo.beginActivity(
-                    options: .userInitiatedAllowingIdleSystemSleep,
-                    reason: "Speed test"
-                )
-            } else if let activity {
-                ProcessInfo.processInfo.endActivity(activity)
-                self.activity = nil
-            }
+            .onChange(of: store.isRunning) { _, isRunning in
+                if isRunning {
+                    activity = ProcessInfo.processInfo.beginActivity(
+                        options: .userInitiatedAllowingIdleSystemSleep,
+                        reason: "Speed test"
+                    )
+                } else if let activity {
+                    ProcessInfo.processInfo.endActivity(activity)
+                    self.activity = nil
+                }
         }
         #endif
     }
 
-    /// Two panes on the Mac and on any regular-width iOS screen (iPad, an open iPhone Duo); one column in compact
-    /// width. Driven by the size class, not the device, so iPad Split View and the iPhone Duo need no special case.
+    /// The servers sidebar on the Mac and on any regular-width iOS screen (iPad, an open iPhone Duo), beside the test
+    /// rather than over it; one column with a server menu in compact width. Driven by the size class, not the device,
+    /// so iPad Split View and the iPhone Duo need no special case.
     @ViewBuilder
     private var layout: some View {
         if usesTwoPanes {
-            twoPanes
+            NavigationSplitView {
+                ServerSidebar(store: store.scope(\.servers, action: \.servers), isLocked: store.isRunning)
+                    .navigationTitle(Text(.serversTitle))
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+            } detail: {
+                titled(detail)
+            }
+            .navigationSplitViewStyle(.balanced)
         } else {
-            singleColumn
+            NavigationStack {
+                titled(singleColumn(showsServerPicker: true))
+            }
+            .sheet(isPresented: $store.isManagingServers.sending(\.view.manageServersChanged)) {
+                ServerManagerView(store: store.scope(\.servers, action: \.servers))
+            }
         }
+    }
+
+    /// Two panes when there's room beside the sidebar, else one column; the sidebar is the server picker then.
+    private var detail: some View {
+        Group {
+            if isDetailWide {
+                twoPanes
+            } else {
+                singleColumn(showsServerPicker: false)
+            }
+        }
+        // The space offered, not the content's size: two panes that don't fit overflow and would measure as wide.
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width >= Layout.twoPanesMinimumWidth
+        } action: { isWide in
+            isDetailWide = isWide
+        }
+    }
+
+    /// The app's title and the History button over the measurement.
+    private func titled(_ content: some View) -> some View {
+        content
+            .navigationTitle(Text(.appTitle))
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    historyButton
+                }
+            }
     }
 
     private var usesTwoPanes: Bool {
@@ -92,14 +130,21 @@ struct SpeedTestView: View {
         #endif
     }
 
-    /// Compact width: everything in one list, the button pinned at the bottom.
-    private var singleColumn: some View {
+    /// Compact width, or a narrow detail beside the sidebar: everything in one list, the button pinned at the bottom.
+    private func singleColumn(showsServerPicker: Bool) -> some View {
         List {
             Section {
                 measurementPanel
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+            }
+            if showsServerPicker {
+                Section {
+                    ServerPicker(store: store.scope(\.servers, action: \.servers), isLocked: store.isRunning) {
+                        send(.manageServersChanged(true))
+                    }
+                }
             }
             uploadSection
             serversSection
@@ -198,6 +243,12 @@ struct SpeedTestView: View {
 
         AccessibilityNotification.Announcement(announcement).post()
     }
+}
+
+/// Outside the view, so the geometry callback can read it off the main actor.
+private enum Layout {
+    /// The measurement pane's 340 pt, the servers pane's 280 pt and the divider, with a little to spare.
+    static let twoPanesMinimumWidth: CGFloat = 640
 }
 
 private extension View {

@@ -7,7 +7,10 @@
 
 import ComposableArchitecture
 import HistoryFeature
+import OSLog
+import Persistence
 import SpeedTestKit
+import SQLiteData
 import SwiftUI
 
 /// The app's only scene. It owns the root store, so the app target needs nothing but this module.
@@ -23,17 +26,22 @@ public struct SpeedTestScene: Scene {
     @MainActor private static func makeStore() -> StoreOf<SpeedTest> {
         prepareDependencies {
             if LaunchOptions.isScriptedRun {
-                // A run of a few seconds with no network, location or ICMP, and a history that isn't saved.
+                // A run of a few seconds with no network, location or ICMP, and a history and servers that aren't
+                // saved.
                 $0.defaultFileStorage = .inMemory
+                $0.defaultDatabase = AppDatabase.inMemory()
                 $0.locator = .scripted
                 $0.serverCatalog = .scripted
                 $0.clientIPLookup = .scripted
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
-            } else if let host = LaunchOptions.iperf3Server {
-                // One iperf3 server typed at launch instead of the catalog's.
-                let server = Server(name: host, host: host, ports: 5201 ... 5201, source: .saved)
-                $0.serverCatalog = ServerCatalog(servers: { [server] })
+            } else {
+                $0.defaultDatabase = Self.openDatabase()
+                if let host = LaunchOptions.iperf3Server {
+                    // One iperf3 server typed at launch instead of the catalog's.
+                    let server = Server(name: host, host: host, ports: 5201 ... 5201, source: .saved)
+                    $0.serverCatalog = ServerCatalog(servers: { [server] })
+                }
             }
         }
         return Store(initialState: SpeedTest.State()) {
@@ -41,11 +49,23 @@ public struct SpeedTestScene: Scene {
         }
     }
 
+    /// The database on disk; one in memory if the file can't be opened, so the app still runs and only the saved
+    /// servers are lost when it quits.
+    private static func openDatabase() -> any DatabaseWriter {
+        do {
+            return try AppDatabase.make()
+        } catch {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Database")
+                .error("Opening the database failed: \(error.localizedDescription, privacy: .public)")
+            return AppDatabase.inMemory()
+        }
+    }
+
     public var body: some Scene {
         #if os(macOS)
             Window(Text(.appTitle), id: "speed-test") {
                 SpeedTestView(store: Self.store)
-                    .frame(minWidth: 700, idealWidth: 820, minHeight: 560, idealHeight: 680)
+                    .frame(minWidth: 880, idealWidth: 1060, minHeight: 560, idealHeight: 680)
             }
             .windowResizability(.contentSize)
             .commands {

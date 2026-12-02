@@ -277,3 +277,15 @@ extension SpeedTest.State {
         return results
     }
 }
+
+extension SpeedTest.State.Introduction {
+    var text: Text {
+        switch self {
+        case .automatic:
+            Text(.intro)
+
+        case let .savedServer(name):
+            Text(.introSavedServer(name))
+        }
+    }
+}

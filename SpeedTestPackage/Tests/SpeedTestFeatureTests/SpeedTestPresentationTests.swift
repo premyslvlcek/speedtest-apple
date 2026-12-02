@@ -5,17 +5,21 @@
 //  Created by Premysl Vlcek on 01.10.2026.
 //
 
+import DependenciesTestSupport
 import DesignSystem
 import Foundation
 import ICMP
+import Persistence
 import SpeedTestKit
+import SQLiteData
 import Testing
 
+@testable import ServersFeature
 @testable import SpeedTestFeature
 
 /// What the screen shows in each state, as plain values; the views only turn them into text.
 @MainActor
-@Suite struct SpeedTestPresentationTests {
+@Suite(.dependency(\.defaultDatabase, AppDatabase.inMemory())) struct SpeedTestPresentationTests {
     @Test func idle() {
         let state = SpeedTest.State.idleFixture
         #expect(state.phaseLabel == .ready)
@@ -27,6 +31,20 @@ import Testing
         #expect(state.notes.isEmpty)
         #expect(state.failure == nil)
         #expect(state.buttonTitle == .start)
+    }
+
+    @Test func theIntroductionNamesThePickedServer() async throws {
+        @Dependency(\.defaultDatabase) var database
+        let homelab = SavedServer(id: UUID(1), name: "Homelab", host: "homelab.example.invalid", port: 5201)
+        try await database.write { db in
+            try SavedServer.insert { homelab }.execute(db)
+        }
+        let state = SpeedTest.State()
+        #expect(state.introduction == .automatic)
+
+        state.servers.$chosenServerID.withLock { $0 = homelab.id.uuidString }
+
+        #expect(state.introduction == .savedServer(name: "Homelab"))
     }
 
     @Test func pinging() {

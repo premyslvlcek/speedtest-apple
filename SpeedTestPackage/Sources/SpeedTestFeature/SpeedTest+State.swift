@@ -22,8 +22,11 @@ extension SpeedTest.State {
         }
     }
 
+    /// A clean screen for a new run. The servers stay: they're the user's, not the run's.
     mutating func reset() {
+        let servers = servers
         self = Self()
+        self.servers = servers
     }
 
     mutating func select(_ candidate: Candidate, port: UInt16, reason: SelectionReason) {
