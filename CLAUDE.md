@@ -19,9 +19,9 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
     selection, throughput sampling, error mapping). No UI and no TCA.
   - `DesignSystem`: formatting, colors, button and card styles, the speed chart. Takes plain values.
-  - `HistoryFeature`: past results in a JSON file through `@Shared(.fileStorage)`, with a reducer and a sheet.
-  - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables and their migrations,
-    in plain SQL that never changes once shipped.
+  - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet.
+  - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
+    history) and their migrations, in plain SQL that never changes once shipped.
   - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
     Mac sidebar, and the iPhone's menu and sheet.
   - `SpeedTestFeature`: the reducer that drives a run step by step, and the screen.

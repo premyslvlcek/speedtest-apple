@@ -120,6 +120,7 @@ public struct SpeedTest: Sendable {
     @Dependency(\.pingService) var pingService
     @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
+    @Dependency(\.uuid) var uuid
 
     public init(locatesDevice: Bool = false) {
         self.locatesDevice = locatesDevice

@@ -7,6 +7,7 @@
 
 import ComposableArchitecture
 import DesignSystem
+import Persistence
 import SwiftUI
 
 /// The list of past results, shown in a sheet.

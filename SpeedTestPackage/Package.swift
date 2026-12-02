@@ -67,13 +67,13 @@ let package = Package(
         ),
         .target(
             name: "HistoryFeature",
-            dependencies: ["DesignSystem", composableArchitecture, dependencies, dependenciesMacros],
+            dependencies: ["DesignSystem", "Persistence", composableArchitecture, dependencies, dependenciesMacros, sqliteData],
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "Persistence",
-            dependencies: [sqliteData, dependencies],
+            dependencies: [sqliteData, dependencies, concurrencyExtras],
             swiftSettings: swiftSettings
         ),
         .target(
@@ -126,7 +126,19 @@ let package = Package(
         ),
         .testTarget(
             name: "HistoryFeatureTests",
-            dependencies: ["HistoryFeature", "TestSupport", composableArchitecture, dependenciesTestSupport],
+            dependencies: [
+                "HistoryFeature",
+                "Persistence",
+                "TestSupport",
+                composableArchitecture,
+                dependenciesTestSupport,
+                sqliteData
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "PersistenceTests",
+            dependencies: ["Persistence", dependenciesTestSupport, sqliteData],
             swiftSettings: swiftSettings
         ),
         .testTarget(

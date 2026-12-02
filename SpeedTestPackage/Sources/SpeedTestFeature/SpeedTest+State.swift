@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import Foundation
 import HistoryFeature
+import Persistence
 import SpeedTestKit
 
 extension SpeedTest.State {
@@ -102,11 +103,12 @@ extension SpeedTest.State {
 
 extension SpeedTest.State {
     /// What the history keeps of this run: the server, the ping, both averages and the address.
-    func historyEntry(date: Date) -> HistoryEntry? {
+    func historyEntry(id: UUID, date: Date) -> HistoryEntry? {
         guard let server = selection?.server, let download else {
             return nil
         }
         return HistoryEntry(
+            id: id,
             recordedAt: date,
             serverName: server.name,
             serverHost: server.host,

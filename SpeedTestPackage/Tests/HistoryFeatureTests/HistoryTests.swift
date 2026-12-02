@@ -6,46 +6,64 @@
 //
 
 import ComposableArchitecture
+import DependenciesTestSupport
 import Foundation
+import Persistence
+import SQLiteData
 import Testing
 import TestSupport
 
 @testable import HistoryFeature
 
-/// The history lives in memory in tests (`defaultFileStorage`), and each test has its own.
+/// Each test has its own history, in an in-memory database.
 @MainActor
-@Suite(.mainSerialExecutor) struct HistoryTests {
-    @Test func theLiveClientPutsANewRunFirst() {
-        @Shared(.history) var entries = [Self.entry(Self.monday)]
+@Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory()))
+struct HistoryTests {
+    @Dependency(\.defaultDatabase) var database
+
+    @Test func theLiveClientSavesARunThatTheListShowsFirst() async throws {
+        try await insert([Self.monday])
 
         HistoryClient.live.save(Self.entry(Self.tuesday))
 
-        #expect(entries.map(\.date) == [Self.tuesday, Self.monday])
+        let state = History.State()
+        #expect(state.entries.map(\.date) == [Self.tuesday, Self.monday])
     }
 
-    @Test func deletingARowRemovesThatEntry() async {
-        let store = Self.store(seeded: [Self.wednesday, Self.tuesday, Self.monday])
-
-        await store.send(\.view.deleteTapped, IndexSet(integer: 1)) {
-            $0.$entries.withLock { $0 = [Self.entry(Self.wednesday), Self.entry(Self.monday)] }
+    @Test func deletingARowRemovesThatEntry() async throws {
+        try await insert([Self.wednesday, Self.tuesday, Self.monday])
+        let store = TestStore(initialState: History.State()) {
+            History()
         }
+
+        await store.send(\.view.deleteTapped, IndexSet(integer: 1))
+        await store.finish()
+
+        #expect(try await dates() == [Self.wednesday, Self.monday])
     }
 
-    @Test func clearAsksFirstThenDeletesEverything() async {
-        let store = Self.store(seeded: [Self.tuesday, Self.monday])
+    @Test func clearAsksFirstThenDeletesEverything() async throws {
+        try await insert([Self.tuesday, Self.monday])
+        let store = TestStore(initialState: History.State()) {
+            History()
+        }
 
         await store.send(\.view.clearTapped) {
             $0.alert = .clearAll
         }
         await store.send(\.alert.presented.clearAll) {
             $0.alert = nil
-            $0.$entries.withLock { $0 = [] }
         }
+        await store.finish()
+
+        #expect(try await dates().isEmpty)
     }
 
     @Test func doneDismissesTheSheet() async {
         let dismissed = LockIsolated(false)
-        let store = Self.store(seeded: []) {
+        let store = TestStore(initialState: History.State()) {
+            History()
+        } withDependencies: {
             $0.dismiss = DismissEffect { dismissed.setValue(true) }
         }
 
@@ -60,21 +78,25 @@ import TestSupport
     static let tuesday = monday.addingTimeInterval(86400)
     static let wednesday = tuesday.addingTimeInterval(86400)
 
-    /// A store whose history holds one entry per date, in the given order (newest first).
-    private static func store(
-        seeded dates: [Date],
-        dependencies: (inout DependencyValues) -> Void = { _ in }
-    ) -> TestStoreOf<History> {
-        @Shared(.history) var entries = dates.map(entry)
-        return TestStore(initialState: History.State()) {
-            History()
-        } withDependencies: {
-            dependencies(&$0)
+    /// One entry per date, its id derived from the date so each is distinct.
+    private func insert(_ dates: [Date]) async throws {
+        try await database.write { db in
+            for date in dates {
+                try HistoryEntry.insert { Self.entry(date) }.execute(db)
+            }
+        }
+    }
+
+    /// The saved runs' dates, newest first, as the list orders them.
+    private func dates() async throws -> [Date] {
+        try await database.read { db in
+            try HistoryEntry.order { $0.date.desc() }.fetchAll(db).map(\.date)
         }
     }
 
     nonisolated static func entry(_ date: Date) -> HistoryEntry {
         HistoryEntry(
+            id: UUID(Int(date.timeIntervalSince1970)),
             recordedAt: date,
             serverName: "Homelab",
             serverHost: "homelab.example.invalid",

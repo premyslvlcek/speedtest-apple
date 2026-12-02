@@ -28,7 +28,6 @@ public struct SpeedTestScene: Scene {
             if LaunchOptions.isScriptedRun {
                 // A run of a few seconds with no network, location or ICMP, and a history and servers that aren't
                 // saved.
-                $0.defaultFileStorage = .inMemory
                 $0.defaultDatabase = AppDatabase.inMemory()
                 $0.locator = .scripted
                 $0.serverCatalog = .scripted
@@ -49,11 +48,13 @@ public struct SpeedTestScene: Scene {
         }
     }
 
-    /// The database on disk; one in memory if the file can't be opened, so the app still runs and only the saved
-    /// servers are lost when it quits.
+    /// The database on disk, with the history from before it imported once; one in memory if the file can't be
+    /// opened, so the app still runs and only what it saves is lost when it quits.
     private static func openDatabase() -> any DatabaseWriter {
         do {
-            return try AppDatabase.make()
+            return try AppDatabase.make(
+                importingHistoryFrom: .applicationSupportDirectory.appending(component: "history.json")
+            )
         } catch {
             Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Database")
                 .error("Opening the database failed: \(error.localizedDescription, privacy: .public)")
