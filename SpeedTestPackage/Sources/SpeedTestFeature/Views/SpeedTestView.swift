@@ -216,9 +216,19 @@ struct SpeedTestView: View {
         )
     }
 
+    /// The one button, and Share beside it once a run has finished.
     private var startStopButton: some View {
-        StartStopButton(title: store.buttonTitle) {
-            send(store.buttonAction)
+        HStack(spacing: 12) {
+            StartStopButton(title: store.buttonTitle) {
+                send(store.buttonAction)
+            }
+            if let shareCard = store.shareCard {
+                ShareResultLink(shareCard)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+            }
         }
     }
 

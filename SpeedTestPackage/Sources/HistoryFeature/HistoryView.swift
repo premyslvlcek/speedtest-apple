@@ -24,6 +24,13 @@ public struct HistoryView: View {
             List {
                 ForEach(store.entries) { entry in
                     HistoryRow(entry: entry)
+                        .contextMenu {
+                            ShareResultLink(entry.shareCard)
+                        }
+                        .swipeActions(edge: .leading) {
+                            ShareResultLink(entry.shareCard)
+                                .tint(Palette.download)
+                        }
                 }
                 .onDelete { send(.deleteTapped($0)) }
             }
@@ -150,5 +157,18 @@ struct HistoryRow: View {
         } else {
             Text(.historyIp(address))
         }
+    }
+}
+
+extension HistoryEntry {
+    /// The picture a past run shares: the same values the row shows, without the address.
+    var shareCard: ShareCardContent {
+        ShareCardContent(
+            downloadMbps: downloadMbps,
+            uploadMbps: uploadMbps,
+            pingMilliseconds: pingMilliseconds,
+            serverName: serverName,
+            date: date
+        )
     }
 }

@@ -42,6 +42,8 @@ public struct SpeedTest: Sendable {
         var order: [Candidate] = []
         /// A run moves to another host once at most; moving to another port of the same server doesn't count.
         var hasChangedHost = false
+        /// When the run finished, as its history entry and share card record it.
+        var finishedAt: Date?
 
         public init() {}
     }
@@ -170,12 +172,12 @@ public struct SpeedTest: Sendable {
             case .transferResponse(.upload, .success):
                 state.finishUpload()
 
-                return saveIfFinished(state: state)
+                return saveIfFinished(state: &state)
 
             case let .transferResponse(.upload, .failure(error)):
                 state.uploadFailed(error)
 
-                return saveIfFinished(state: state)
+                return saveIfFinished(state: &state)
 
             case .view(.historyTapped):
                 state.history = History.State()
