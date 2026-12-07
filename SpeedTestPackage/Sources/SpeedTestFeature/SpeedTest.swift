@@ -33,6 +33,11 @@ public struct SpeedTest: Sendable {
         public var clientIP: ClientIP?
         @Presents public var history: History.State?
         @Presents public var paywall: Paywall.State?
+        @Presents var options: TestOptionsForm.State?
+        /// The Pro user's streams and lengths; `runOptions` decides whether a run uses them.
+        @Shared(.testOptions) var testOptions
+        /// The options this run measures with, fixed at Start (`nextRunOptions`).
+        var runOptions: TestOptions = .standard
         /// Kept current from the App Store's entitlement while the app runs.
         @Shared(.isPro) public var isPro
         /// The saved servers and which server the next run measures.
@@ -92,6 +97,7 @@ public struct SpeedTest: Sendable {
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
         case entitlementChanged(Bool)
+        case options(PresentationAction<TestOptionsForm.Action>)
         case paywall(PresentationAction<Paywall.Action>)
         case servers(ServerList.Action)
         case serversLoaded([Server])
@@ -106,6 +112,7 @@ public struct SpeedTest: Sendable {
             case historyTapped
             case manageServersChanged(Bool)
             case openSettingsTapped
+            case optionsTapped
             case proTapped
             case retryTapped
             case scenePhaseChanged(ScenePhase)
@@ -164,7 +171,7 @@ public struct SpeedTest: Sendable {
 
                 return .none
 
-            case .paywall:
+            case .options, .paywall:
                 return .none
 
             case .servers:
@@ -204,6 +211,11 @@ public struct SpeedTest: Sendable {
 
             case let .view(.manageServersChanged(isPresented)):
                 state.isManagingServers = isPresented
+
+                return .none
+
+            case .view(.optionsTapped):
+                state.options = TestOptionsForm.State()
 
                 return .none
 
@@ -255,6 +267,9 @@ public struct SpeedTest: Sendable {
         }
         .ifLet(\.$paywall, action: \.paywall) {
             Paywall()
+        }
+        .ifLet(\.$options, action: \.options) {
+            TestOptionsForm()
         }
     }
 }

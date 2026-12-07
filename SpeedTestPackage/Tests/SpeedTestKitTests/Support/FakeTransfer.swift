@@ -187,6 +187,8 @@ final class FakeTransferService: Sendable {
 
     private let queue: LockIsolated<[FakeTransfer]>
     private let log = LockIsolated<[(start: Start, transfer: FakeTransfer)]>([])
+    /// What each start asked of the server, in order.
+    let configurations = LockIsolated<[TransferConfiguration]>([])
 
     /// When `transfers` runs out, every further call gets a fresh `FakeTransfer()`.
     init(_ transfers: [FakeTransfer] = []) {
@@ -202,7 +204,8 @@ final class FakeTransferService: Sendable {
     }
 
     var service: TransferService {
-        TransferService(start: { host, port, direction, _ in
+        TransferService(start: { host, port, direction, configuration in
+            self.configurations.withValue { $0.append(configuration) }
             let transfer = self.queue.withValue { $0.isEmpty ? FakeTransfer() : $0.removeFirst() }
             self.log.withValue {
                 $0.append((Start(host: host, port: port, direction: direction), transfer))

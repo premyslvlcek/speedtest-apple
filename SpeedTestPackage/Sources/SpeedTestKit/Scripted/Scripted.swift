@@ -54,17 +54,17 @@ public extension PingService {
 }
 
 public extension TransferMeter {
-    /// A ramp at the real sample times (every 250 ms to 15 s or 10 s), played faster: download samples 50 ms apart
-    /// (3 s on screen), upload samples 25 ms apart.
+    /// A ramp at the real sample times (every 250 ms to the options' lengths), played faster: download samples 50 ms
+    /// apart (3 s on screen with the standard 15 s), upload samples 25 ms apart.
     static var scripted: TransferMeter {
         @Dependency(\.continuousClock) var clock
-        return TransferMeter(measure: { _, _, direction in
+        return TransferMeter(measure: { _, _, direction, options in
             let (peakMbps, duration, step): (Double, Duration, Duration) = switch direction {
             case .download:
-                (486, .seconds(15), .milliseconds(50))
+                (486, options.downloadDuration, .milliseconds(50))
 
             case .upload:
-                (92, .seconds(10), .milliseconds(25))
+                (92, options.uploadDuration, .milliseconds(25))
             }
             let samples = Fixtures.samples(peakMbps: peakMbps, duration: duration, interval: .milliseconds(250))
 

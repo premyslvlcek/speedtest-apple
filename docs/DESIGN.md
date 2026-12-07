@@ -78,8 +78,8 @@ Each numbered step is one effect and one action back into the reducer.
    least 1 reply, then the rest. Ties keep the catalog's order. If nothing replied, the first server is used, with the
    reason "ICMP blocked". The full order is kept for failover. The download starts at once on the first port of the
    chosen server's range.
-6. **Download, 15 s** (section 4). Every sample is an action; the stream's end is another.
-7. **Upload, 10 s**, only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
+6. **Download, 15 s** (section 4; Pro sets 5–60 s in Test Options). Every sample is an action; the stream's end is another.
+7. **Upload, 10 s** (Pro: 5–60 s), only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
    server, same port. If the upload can't start (another client took the port in between, say), the run still
    finishes, with upload marked unavailable.
 8. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
@@ -125,7 +125,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   The download needs none of this: its bytes are counted as they arrive, in chunks of tens of kilobytes.
 - **The result** is the last sample, at exactly the duration. A partial result (Stop, an interruption) is defined the
   same way: the last sample's average.
-- **Connections:** iperf3 with 4 data connections (`-P 4`), the server told a 30 s test that the meter ends itself.
+- **Connections:** iperf3 with 4 data connections (`-P 4`; Pro sets 1–16), the server told a test 15 s longer than
+  the transfer, which the meter ends itself.
   Connecting, the parameters and the data connections all happen inside `firstByte()`, so the stall timeout covers
   them, and a firewall that drops the connect is a stall like any other. A connection that fails after the first byte
   isn't retried.
@@ -210,6 +211,11 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   refund, say) stay usable. History stores every run and the free version shows the newest 20, with a last row
   "N older runs · Show with Pro" that opens the paywall; buying brings them back at once. Clear deletes the hidden
   runs too. A paywall opened by a limit says which one, above what Pro adds.
+- **Test Options** (toolbar, slider icon; disabled during a run): parallel streams 1–16, download and upload length
+  5–60 s each, stored in a file (`@Shared(.fileStorage)`, `TestOptions`, clamped on read). Start fixes the run's
+  options (`runOptions`): the stored ones with Pro, `TestOptions.standard` (4 streams, 15 s, 10 s) without, so
+  options kept from before a refund don't apply. The free version sees the standard values, locked, and "Unlock with
+  Pro". The chart's time axis and the upload switch's footnote follow the options.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
   (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the

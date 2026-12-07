@@ -127,6 +127,9 @@ public struct PaywallView: View {
 
         case .history:
             Text(.paywallReasonHistory(ProLimits.freeHistoryRuns))
+
+        case .testOptions:
+            Text(.paywallReasonTestOptions)
         }
     }
 

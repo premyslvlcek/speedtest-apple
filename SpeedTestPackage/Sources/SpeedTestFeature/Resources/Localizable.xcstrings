@@ -673,6 +673,204 @@
         }
       }
     },
+    "options.button" : {
+      "comment" : "Toolbar button that opens the Test Options sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení testu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Options"
+          }
+        }
+      }
+    },
+    "options.done" : {
+      "comment" : "Button that closes the Test Options sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "options.download" : {
+      "comment" : "Test Options: how long the download is measured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka stahování"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download length"
+          }
+        }
+      }
+    },
+    "options.footer" : {
+      "comment" : "Footer under the Test Options steppers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Více toků naplní rychlou linku, delší test vyrovná krátké propady. Délka odesílání platí, když je zapnuté „Měřit i odesílání“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More streams fill a fast line; a longer test evens out short dips. The upload length applies when “Measure upload too” is on."
+          }
+        }
+      }
+    },
+    "options.lockedFooter" : {
+      "comment" : "Test Options in the free version: footer under the unlock button. The arguments are the standard streams, download seconds and upload seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezplatná verze měří s hodnotami toky: %1$lld, stahování: %2$lld s, odesílání: %3$lld s."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free version measures with streams: %1$lld, download: %2$lld s, upload: %3$lld s."
+          }
+        }
+      }
+    },
+    "options.reset" : {
+      "comment" : "Test Options: button that puts back the standard streams and lengths.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit výchozí"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Standard"
+          }
+        }
+      }
+    },
+    "options.seconds" : {
+      "comment" : "Test Options: a length in seconds; the argument is the number of seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s"
+          }
+        }
+      }
+    },
+    "options.streams" : {
+      "comment" : "Test Options: the number of parallel TCP connections a test uses.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paralelní toky"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parallel streams"
+          }
+        }
+      }
+    },
+    "options.title" : {
+      "comment" : "Title of the Test Options sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení testu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Options"
+          }
+        }
+      }
+    },
+    "options.unlock" : {
+      "comment" : "Test Options in the free version: button that opens the Pro sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odemknout s Pro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock with Pro"
+          }
+        }
+      }
+    },
+    "options.upload" : {
+      "comment" : "Test Options: how long the upload is measured.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka odesílání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload length"
+          }
+        }
+      }
+    },
     "phase.connecting" : {
       "comment" : "Phase label before the first byte of a transfer.",
       "extractionState" : "manual",
@@ -1064,19 +1262,19 @@
       }
     },
     "settings.measureUploadFootnote" : {
-      "comment" : "Explains the upload switch.",
+      "comment" : "Explains the upload switch. The arguments are the next run's upload and download lengths in seconds.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Po 15 s stahování přidá 10 s test odesílání."
+            "value" : "Po %2$lld s stahování přidá %1$lld s test odesílání."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adds a 10 s upload test after the 15 s download."
+            "value" : "Adds a %1$lld s upload test after the %2$lld s download."
           }
         }
       }

@@ -295,6 +295,24 @@
         }
       }
     },
+    "paywall.reason.testOptions" : {
+      "comment" : "Pro sheet, when it opened from the locked Test Options.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paralelní toky a délka testu jsou součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parallel streams and test length are part of Pro."
+          }
+        }
+      }
+    },
     "paywall.restore" : {
       "comment" : "Button that restores an earlier purchase.",
       "extractionState" : "manual",

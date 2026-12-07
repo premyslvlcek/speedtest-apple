@@ -40,6 +40,9 @@ struct SpeedTestView: View {
             .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
                 PaywallView(store: paywallStore)
             }
+            .sheet(item: $store.scope(\.options, action: \.options)) { optionsStore in
+                TestOptionsView(store: optionsStore)
+            }
             .task {
                 await send(.task).finish()
             }
@@ -127,6 +130,9 @@ struct SpeedTestView: View {
                     ToolbarItem(placement: .primaryAction) {
                         proButton
                     }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    optionsButton
                 }
                 ToolbarItem(placement: .primaryAction) {
                     historyButton
@@ -217,7 +223,12 @@ struct SpeedTestView: View {
             .disabled(store.isRunning)
             .accessibilityIdentifier("uploadToggle")
         } footer: {
-            Text(.settingsMeasureUploadFootnote)
+            Text(
+                .settingsMeasureUploadFootnote(
+                    store.nextRunOptions.uploadSeconds,
+                    store.nextRunOptions.downloadSeconds
+                )
+            )
         }
     }
 
@@ -256,6 +267,21 @@ struct SpeedTestView: View {
             }
         }
         .accessibilityIdentifier("proButton")
+    }
+
+    /// Streams and lengths; free users see them locked. Not during a run: it measures with what it started with.
+    private var optionsButton: some View {
+        Button {
+            send(.optionsTapped)
+        } label: {
+            Label {
+                Text(.optionsButton)
+            } icon: {
+                Image(systemName: "slider.horizontal.3")
+            }
+        }
+        .disabled(store.isRunning)
+        .accessibilityIdentifier("optionsButton")
     }
 
     private var historyButton: some View {

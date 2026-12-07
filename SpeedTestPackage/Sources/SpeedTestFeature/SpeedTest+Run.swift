@@ -17,6 +17,7 @@ extension SpeedTest {
     /// run does, or load the hosted servers.
     func start(state: inout State) -> Effect<Action> {
         state.reset()
+        state.runOptions = state.nextRunOptions
         let lookUpIP = Effect<Action>.run { send in
             await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
         }
@@ -118,7 +119,7 @@ extension SpeedTest {
             return .none
         }
 
-        return measure(.download, on: selection.server.host, port: selection.port)
+        return measure(.download, on: selection.server.host, port: selection.port, options: state.runOptions)
     }
 
     /// The download finished: the upload follows on the same server and port.
@@ -138,7 +139,7 @@ extension SpeedTest {
 
         state.phase = .connecting(.upload)
 
-        return measure(.upload, on: selection.server.host, port: selection.port)
+        return measure(.upload, on: selection.server.host, port: selection.port, options: state.runOptions)
     }
 
     /// A download that never started moves on: a busy port to the next port of the same server, anything else to
@@ -183,9 +184,14 @@ extension SpeedTest {
     }
 
     /// One measurement: a `sampled` action per sample, then `transferResponse` when the stream ends.
-    private func measure(_ direction: TransferDirection, on host: String, port: UInt16) -> Effect<Action> {
+    private func measure(
+        _ direction: TransferDirection,
+        on host: String,
+        port: UInt16,
+        options: TestOptions
+    ) -> Effect<Action> {
         .run { send in
-            for try await sample in transferMeter.measure(host, port, direction) {
+            for try await sample in transferMeter.measure(host, port, direction, options) {
                 await send(.sampled(direction, sample))
             }
             await send(.transferResponse(direction, .success(())))

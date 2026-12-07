@@ -9,14 +9,18 @@ import Dependencies
 import DependenciesMacros
 
 /// Measures one transfer: waits for the first byte (t0), then samples it every `sampleInterval` until
-/// t0 + the direction's duration. An upload sends no samples during its first second (its warm-up).
+/// t0 + the direction's duration in the run's `TestOptions`. An upload sends no samples during its first second (its warm-up).
 @DependencyClient
 public struct TransferMeter: Sendable {
     /// A sample every `sampleInterval` from t0 (for upload, from the end of its warm-up); the last one at exactly
     /// t0 + the duration, then the stream finishes.
     /// It fails only with a `SpeedTestError`. Ending the iteration (Stop) cancels the transfer.
-    public var measure: @Sendable (_ host: String, _ port: UInt16, _ direction: TransferDirection)
-        -> AsyncThrowingStream<ThroughputSample, any Error> = { _, _, _ in AsyncThrowingStream { $0.finish() } }
+    public var measure: @Sendable (
+        _ host: String,
+        _ port: UInt16,
+        _ direction: TransferDirection,
+        _ options: TestOptions
+    ) -> AsyncThrowingStream<ThroughputSample, any Error> = { _, _, _, _ in AsyncThrowingStream { $0.finish() } }
 }
 
 public extension DependencyValues {

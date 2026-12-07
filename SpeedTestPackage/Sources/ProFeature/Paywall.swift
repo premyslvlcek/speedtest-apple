@@ -32,6 +32,7 @@ public struct Paywall: Sendable {
     public enum Reason: Equatable, Sendable {
         case savedServers
         case history
+        case testOptions
     }
 
     /// One line under the buttons; none of them needs an alert.
