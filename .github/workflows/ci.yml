@@ -39,13 +39,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./swiftformat.sh --lint
 
-  build-test:
-    name: Xcode (latest)
+  # Three jobs at once instead of one after another: the iOS package tests, the longest, set the pace (~11 min).
+
+  macos:
+    name: macOS (package tests, app)
     runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      # The newest simulator runtime the selected Xcode has.
-      IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +69,36 @@ jobs:
             -quiet 2>&1 | tee ../package-tests-macos.log
           ../.github/scripts/check-warnings.sh ../package-tests-macos.log
 
+      - name: Build macOS app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project SpeedTest.xcodeproj \
+            -scheme SpeedTest \
+            -destination 'platform=macOS' \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet 2>&1 | tee build-macos.log
+          .github/scripts/check-warnings.sh build-macos.log
+
+  ios-package:
+    name: iOS (package tests)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # The newest simulator runtime the selected Xcode has.
+      IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: .github/scripts/select-newest-xcode.sh
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
       - name: Package tests (iOS)
         working-directory: SpeedTestPackage
         run: |
@@ -80,6 +109,23 @@ jobs:
             -skipMacroValidation \
             -quiet 2>&1 | tee ../package-tests-ios.log
           ../.github/scripts/check-warnings.sh ../package-tests-ios.log
+
+  ios-app:
+    name: iOS (app, UI tests)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: .github/scripts/select-newest-xcode.sh
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
 
       - name: Build iOS app
         run: |
@@ -93,27 +139,41 @@ jobs:
             -quiet 2>&1 | tee build-ios.log
           .github/scripts/check-warnings.sh build-ios.log
 
-      - name: Build macOS app
+      # A cold simulator isn't ready for the test runner when xcodebuild launches it on a clone ("failed to launch
+      # ...xctrunner", seen once this job stopped following the iOS package tests): boot it and wait first.
+      - name: Boot the simulator
         run: |
-          set -o pipefail
-          xcodebuild build \
-            -project SpeedTest.xcodeproj \
-            -scheme SpeedTest \
-            -destination 'platform=macOS' \
-            -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            -quiet 2>&1 | tee build-macos.log
-          .github/scripts/check-warnings.sh build-macos.log
+          # The iPhone 17 on the newest iOS runtime that has one: the device `name=iPhone 17,OS=latest` picks.
+          udid=$(python3 -c '
+          import json, subprocess, sys
+          def simctl(*args):
+              return json.loads(subprocess.check_output(["xcrun", "simctl", "list", *args, "--json"]))
+          devices = simctl("devices", "available")["devices"]
+          candidates = [
+              ([int(part) for part in runtime["version"].split(".")], device["udid"])
+              for runtime in simctl("runtimes")["runtimes"]
+              if runtime.get("platform") == "iOS" and runtime.get("isAvailable")
+              for device in devices.get(runtime["identifier"], [])
+              if device["name"] == "iPhone 17"
+          ]
+          if not candidates:
+              sys.exit("No iPhone 17 simulator. Devices: " + json.dumps(devices))
+          print(max(candidates)[1])
+          ')
+          echo "UI_TEST_DESTINATION=id=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
 
-      # A smoke test of the real app against the scripted run (no network, location or ICMP).
+      # A smoke test of the real app against the scripted run (no network, location or ICMP), on the booted
+      # simulator itself, not a clone.
       - name: UI tests
         run: |
           set -o pipefail
           xcodebuild test \
             -project SpeedTest.xcodeproj \
             -scheme SpeedTest \
-            -destination "$IOS_DESTINATION" \
+            -destination "$UI_TEST_DESTINATION" \
             -only-testing:SpeedTestUITests \
+            -parallel-testing-enabled NO \
             -skipMacroValidation \
             -resultBundlePath build/UITests.xcresult \
             -quiet 2>&1 | tee ui-tests.log

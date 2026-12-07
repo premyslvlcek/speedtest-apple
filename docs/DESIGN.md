@@ -282,7 +282,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   does, Stop included, is pinned in the reducer tests.
 - **Time:** tests never sleep or read the wall clock. They use `TestClock` on the main serial executor, so a slow CI
   machine can't make a test pass or fail.
-- **CI:** the newest Xcode on the runner; the package tests on macOS and the iOS simulator, the iOS and macOS app builds,
+- **CI:** the newest Xcode on the runner, in four jobs at once (lint; macOS; iOS package tests; iOS app and UI test);
+  the package tests on macOS and the iOS simulator, the iOS and macOS app builds,
   the UI test (its screenshot is kept as an artifact), and lint. Every job fails on a compiler warning in this
   repository's sources.
 
