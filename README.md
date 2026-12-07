@@ -157,7 +157,7 @@ The reducer, the dependency clients, concurrency, the ICMP details and the small
 | History tests | Saving puts a run first, deleting, Clear with its confirmation, against in-memory file storage. |
 | UI test | One smoke test of the real app on a scripted run (no network, location or ICMP): the three fields fill, the address shows, the run lands in the history. |
 
-CI runs lint, then on the **newest Xcode** its runner has (the newest iOS simulator, macOS) the package tests on macOS
+CI runs lint and, in parallel jobs on the **newest Xcode** its runner has (the newest iOS simulator, macOS), the package tests on macOS
 and the iOS simulator, both app builds and the UI test, whose screenshot shows how the newest iOS draws the screen. Any
 compiler warning in this repository's sources fails CI.
 
