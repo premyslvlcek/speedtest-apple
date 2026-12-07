@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import DesignSystem
 import HistoryFeature
+import ProFeature
 import ServersFeature
 import SwiftUI
 
@@ -35,6 +36,12 @@ struct SpeedTestView: View {
         layout
             .sheet(item: $store.scope(\.history, action: \.history)) { historyStore in
                 HistoryView(store: historyStore)
+            }
+            .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
+                PaywallView(store: paywallStore)
+            }
+            .task {
+                await send(.task).finish()
             }
             .onChange(of: scenePhase) { _, newValue in
                 send(.scenePhaseChanged(newValue))
@@ -116,6 +123,11 @@ struct SpeedTestView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
             .toolbar {
+                if !store.isPro {
+                    ToolbarItem(placement: .primaryAction) {
+                        proButton
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     historyButton
                 }
@@ -230,6 +242,20 @@ struct SpeedTestView: View {
                     .controlSize(.large)
             }
         }
+    }
+
+    /// Opens the Pro sheet; gone once Pro is unlocked.
+    private var proButton: some View {
+        Button {
+            send(.proTapped)
+        } label: {
+            Label {
+                Text(.proButton)
+            } icon: {
+                Image(systemName: "sparkles")
+            }
+        }
+        .accessibilityIdentifier("proButton")
     }
 
     private var historyButton: some View {

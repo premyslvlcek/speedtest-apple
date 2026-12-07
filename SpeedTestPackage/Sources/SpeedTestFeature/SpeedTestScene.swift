@@ -34,6 +34,7 @@ public struct SpeedTestScene: Scene {
                 $0.clientIPLookup = .scripted
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
+                $0.purchaseClient = .preview
             } else {
                 $0.defaultDatabase = Self.openDatabase()
                 if let host = LaunchOptions.iperf3Server {
