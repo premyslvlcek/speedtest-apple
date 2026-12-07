@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import Foundation
 import Persistence
+import ProFeature
 import SQLiteData
 
 /// Past results, newest first, from the database. The speed-test feature adds to it; this one lists and deletes,
@@ -19,12 +20,26 @@ public struct History: Sendable {
         @ObservationStateIgnored
         @FetchAll(HistoryEntry.order { $0.date.desc() }) public var entries: [HistoryEntry]
         @Presents public var alert: AlertState<Action.Alert>?
+        @Presents public var paywall: Paywall.State?
+        @SharedReader(.isPro) var isPro
 
         public init() {}
+
+        /// What the list shows: everything with Pro, the newest runs up to the free limit without it. The rest stay
+        /// stored, so buying Pro brings them back.
+        public var visibleEntries: ArraySlice<HistoryEntry> {
+            isPro ? entries[...] : entries.prefix(ProLimits.freeHistoryRuns)
+        }
+
+        /// The stored runs the free limit hides.
+        public var hiddenCount: Int {
+            entries.count - visibleEntries.count
+        }
     }
 
     public enum Action: ViewAction {
         case alert(PresentationAction<Alert>)
+        case paywall(PresentationAction<Paywall.Action>)
         case view(View)
 
         @CasePathable
@@ -37,6 +52,7 @@ public struct History: Sendable {
             case clearTapped
             case deleteTapped(IndexSet)
             case doneTapped
+            case unlockTapped
         }
     }
 
@@ -51,7 +67,7 @@ public struct History: Sendable {
             case .alert(.presented(.clearAll)):
                 return delete(.all)
 
-            case .alert:
+            case .alert, .paywall:
                 return .none
 
             case .view(.clearTapped):
@@ -60,7 +76,8 @@ public struct History: Sendable {
                 return .none
 
             case let .view(.deleteTapped(offsets)):
-                let ids = offsets.map { state.entries[$0].id }
+                // Offsets into the rows on screen, which start at the first entry.
+                let ids = offsets.map { state.visibleEntries[$0].id }
 
                 return delete(.rows(ids))
 
@@ -68,9 +85,17 @@ public struct History: Sendable {
                 return .run { _ in
                     await dismiss()
                 }
+
+            case .view(.unlockTapped):
+                state.paywall = Paywall.State(reason: .history)
+
+                return .none
             }
         }
         .ifLet(\.$alert, action: \.alert)
+        .ifLet(\.$paywall, action: \.paywall) {
+            Paywall()
+        }
     }
 
     private enum Deletion: Sendable {

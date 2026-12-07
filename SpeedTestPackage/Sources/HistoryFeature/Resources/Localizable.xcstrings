@@ -163,6 +163,54 @@
         }
       }
     },
+    "history.hidden" : {
+      "comment" : "Last row of History in the free version; the argument is how many older runs are hidden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld starší měření"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld starší měření"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld starších měření"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld older run"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld older runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "history.ip" : {
       "comment" : "The public IP address a test ran from, when the provider is unknown.",
       "extractionState" : "manual",
@@ -231,6 +279,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "History"
+          }
+        }
+      }
+    },
+    "history.unlock" : {
+      "comment" : "Button in the last row of History in the free version; opens the Pro sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit s Pro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show with Pro"
           }
         }
       }

@@ -7,6 +7,7 @@
 
 import ComposableArchitecture
 import Persistence
+import ProFeature
 import SwiftUI
 
 /// The iPhone's sheet for the saved servers: tap to edit, swipe to delete, + to add.
@@ -75,6 +76,9 @@ public struct ServerManagerView: View {
                 }
                 .sheet(item: $store.scope(\.form, action: \.form)) { formStore in
                     ServerFormView(store: formStore)
+                }
+                .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
+                    PaywallView(store: paywallStore)
                 }
         }
     }

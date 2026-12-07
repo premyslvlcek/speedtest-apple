@@ -13,6 +13,8 @@ import Foundation
 public struct Paywall: Sendable {
     @ObservableState
     public struct State: Equatable {
+        /// The free limit that opened the sheet, if one did: said first, above what Pro adds.
+        var reason: Reason?
         /// `nil` until the App Store answers, or if it can't.
         var product: ProProduct?
         var isLoadingProduct = true
@@ -21,7 +23,15 @@ public struct Paywall: Sendable {
         var message: Message?
         @Shared(.isPro) var isPro
 
-        public init() {}
+        public init(reason: Reason? = nil) {
+            self.reason = reason
+        }
+    }
+
+    /// The free limit the user ran into.
+    public enum Reason: Equatable, Sendable {
+        case savedServers
+        case history
     }
 
     /// One line under the buttons; none of them needs an alert.

@@ -7,6 +7,7 @@
 
 import ComposableArchitecture
 import Persistence
+import ProFeature
 import SwiftUI
 
 /// The sidebar on iPad and Mac: Automatic and the saved servers; the selected row is what the next run measures.
@@ -80,6 +81,9 @@ public struct ServerSidebar: View {
         }
         .sheet(item: $store.scope(\.form, action: \.form)) { formStore in
             ServerFormView(store: formStore)
+        }
+        .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
+            PaywallView(store: paywallStore)
         }
     }
 

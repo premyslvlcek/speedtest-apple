@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import DesignSystem
 import Persistence
+import ProFeature
 import SwiftUI
 
 /// The list of past results, shown in a sheet.
@@ -22,7 +23,7 @@ public struct HistoryView: View {
     public var body: some View {
         NavigationStack {
             List {
-                ForEach(store.entries) { entry in
+                ForEach(store.visibleEntries) { entry in
                     HistoryRow(entry: entry)
                         .contextMenu {
                             ShareResultLink(entry.shareCard)
@@ -33,6 +34,9 @@ public struct HistoryView: View {
                         }
                 }
                 .onDelete { send(.deleteTapped($0)) }
+                if store.hiddenCount > 0 {
+                    hiddenRow
+                }
             }
             .overlay {
                 if store.entries.isEmpty {
@@ -69,6 +73,9 @@ public struct HistoryView: View {
                     }
                 }
                 .alert($store.scope(\.alert, action: \.alert))
+                .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
+                    PaywallView(store: paywallStore)
+                }
         }
         #if os(macOS)
         .frame(minWidth: 360, minHeight: 420)
@@ -77,6 +84,26 @@ public struct HistoryView: View {
 }
 
 extension HistoryView {
+    /// The free version's last row: how many older runs are hidden, and the way to see them.
+    private var hiddenRow: some View {
+        HStack {
+            Label {
+                Text(.historyHidden(store.hiddenCount))
+            } icon: {
+                Image(systemName: "lock")
+            }
+            .foregroundStyle(.secondary)
+            Spacer()
+            Button {
+                send(.unlockTapped)
+            } label: {
+                Text(.historyUnlock)
+            }
+            .buttonStyle(.borderless)
+        }
+        .accessibilityIdentifier("historyHiddenRow")
+    }
+
     /// Opposite Done, as the HIG asks: the leading side of the navigation bar on iOS. On the Mac a sheet's
     /// toolbar sits at the bottom, where the destructive placement puts it on the left.
     private static var clearPlacement: ToolbarItemPlacement {

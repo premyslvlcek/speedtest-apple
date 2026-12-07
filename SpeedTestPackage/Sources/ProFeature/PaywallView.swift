@@ -26,6 +26,13 @@ public struct PaywallView: View {
                         .font(.largeTitle.bold())
                     Text(.paywallSubtitle)
                         .foregroundStyle(.secondary)
+                    if let reason = store.reason {
+                        reasonText(reason)
+                            .font(.callout.weight(.medium))
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Palette.download.opacity(0.12), in: .rect(cornerRadius: 12))
+                    }
                     VStack(alignment: .leading, spacing: 14) {
                         feature(.paywallFeatureServers, systemImage: "server.rack")
                         feature(.paywallFeatureTuning, systemImage: "slider.horizontal.3")
@@ -110,6 +117,16 @@ public struct PaywallView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
+        }
+    }
+
+    private func reasonText(_ reason: Paywall.Reason) -> Text {
+        switch reason {
+        case .savedServers:
+            Text(.paywallReasonSavedServers(ProLimits.freeSavedServers))
+
+        case .history:
+            Text(.paywallReasonHistory(ProLimits.freeHistoryRuns))
         }
     }
 
