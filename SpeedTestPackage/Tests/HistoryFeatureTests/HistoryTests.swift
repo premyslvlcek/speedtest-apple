@@ -9,6 +9,7 @@ import ComposableArchitecture
 import DependenciesTestSupport
 import Foundation
 import Persistence
+import ProFeature
 import SQLiteData
 import Testing
 import TestSupport
@@ -73,6 +74,31 @@ struct HistoryTests {
     }
 
     // MARK: - Support
+
+    /// One run past the free limit: the oldest is hidden, still stored, and back with Pro.
+    @Test func theFreeVersionShowsTheNewestRunsAndCountsTheRest() async throws {
+        let days = (0 ... ProLimits.freeHistoryRuns).map { Self.monday.addingTimeInterval(Double($0) * 86400) }
+        try await insert(days)
+
+        let state = History.State()
+        #expect(state.visibleEntries.map(\.date) == Array(days.reversed().prefix(ProLimits.freeHistoryRuns)))
+        #expect(state.hiddenCount == 1)
+
+        @Shared(.isPro) var isPro
+        $isPro.withLock { $0 = true }
+        #expect(state.visibleEntries.count == days.count)
+        #expect(state.hiddenCount == 0)
+    }
+
+    @Test func unlockOpensThePaywallForTheHistoryLimit() async {
+        let store = TestStore(initialState: History.State()) {
+            History()
+        }
+
+        await store.send(\.view.unlockTapped) {
+            $0.paywall = Paywall.State(reason: .history)
+        }
+    }
 
     static let monday = Date(timeIntervalSince1970: 1_790_640_000)
     static let tuesday = monday.addingTimeInterval(86400)

@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import Foundation
 import Persistence
+import ProFeature
 import SpeedTestKit
 import SQLiteData
 
@@ -21,6 +22,9 @@ public struct ServerList: Sendable {
         @FetchAll(SavedServer.order { $0.name.collate(.nocase) }) public var servers: [SavedServer]
         @Shared(.chosenServerID) var chosenServerID
         @Presents public var form: ServerForm.State?
+        /// Opened by + once the free version's saved servers are used up.
+        @Presents public var paywall: Paywall.State?
+        @SharedReader(.isPro) var isPro
 
         public init() {}
 
@@ -55,6 +59,7 @@ public struct ServerList: Sendable {
 
     public enum Action: ViewAction {
         case form(PresentationAction<ServerForm.Action>)
+        case paywall(PresentationAction<Paywall.Action>)
         case view(View)
 
         @CasePathable
@@ -73,10 +78,16 @@ public struct ServerList: Sendable {
     public var body: some Reducer<State, Action> {
         Reduce { state, action in
             switch action {
-            case .form:
+            case .form, .paywall:
                 return .none
 
             case .view(.addTapped):
+                guard state.isPro || state.servers.count < ProLimits.freeSavedServers else {
+                    state.paywall = Paywall.State(reason: .savedServers)
+
+                    return .none
+                }
+
                 state.form = ServerForm.State()
 
                 return .none
@@ -107,6 +118,9 @@ public struct ServerList: Sendable {
         }
         .ifLet(\.$form, action: \.form) {
             ServerForm()
+        }
+        .ifLet(\.$paywall, action: \.paywall) {
+            Paywall()
         }
     }
 }

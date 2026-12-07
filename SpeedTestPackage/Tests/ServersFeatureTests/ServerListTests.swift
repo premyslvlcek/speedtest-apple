@@ -9,6 +9,7 @@ import ComposableArchitecture
 import DependenciesTestSupport
 import Foundation
 import Persistence
+import ProFeature
 import SpeedTestKit
 import SQLiteData
 import Testing
@@ -100,6 +101,40 @@ struct ServerListTests {
 
         #expect(state.choice == .automatic)
         #expect(state.chosenServer == nil)
+    }
+
+    @Test func theFreeVersionAddsUpToItsLimit() async {
+        let store = TestStore(initialState: ServerList.State()) {
+            ServerList()
+        }
+
+        await store.send(\.view.addTapped) {
+            $0.form = ServerForm.State()
+        }
+    }
+
+    @Test func pastTheFreeLimitAddingOpensThePaywall() async throws {
+        try await insert(Self.homelab)
+        let store = TestStore(initialState: ServerList.State()) {
+            ServerList()
+        }
+
+        await store.send(\.view.addTapped) {
+            $0.paywall = Paywall.State(reason: .savedServers)
+        }
+    }
+
+    @Test func proAddsPastTheFreeLimit() async throws {
+        try await insert(Self.homelab)
+        @Shared(.isPro) var isPro
+        $isPro.withLock { $0 = true }
+        let store = TestStore(initialState: ServerList.State()) {
+            ServerList()
+        }
+
+        await store.send(\.view.addTapped) {
+            $0.form = ServerForm.State()
+        }
     }
 
     // MARK: - Support

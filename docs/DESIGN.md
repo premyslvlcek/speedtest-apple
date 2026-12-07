@@ -40,10 +40,10 @@ App target (iOS universal + macOS)
 | `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
-| `HistoryFeature` | Persistence, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first; `HistoryClient` (save a run), the reducer and the sheet. |
+| `HistoryFeature` | Persistence, ProFeature, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
 | `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
-| `ServersFeature` | Persistence, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
+| `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
 prepares the dependencies right before it: the database; for the UI test, the scripted clients and an in-memory
@@ -205,6 +205,11 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   restore made in the app itself (StoreKit gives those only to their caller), so the paywall sets `isPro`: on after
   a purchase, and from the answer after a restore. A purchase that goes through closes the sheet; Ask to Buy says
   it's waiting; a cancel changes nothing; a failure says so in one line, no alert.
+- **Free limits** (`ProLimits`, checked in the reducers that own them, never in views): one saved server and the
+  newest 20 runs in History. + past the limit opens the paywall instead of the form; servers already saved (before a
+  refund, say) stay usable. History stores every run and the free version shows the newest 20, with a last row
+  "N older runs · Show with Pro" that opens the paywall; buying brings them back at once. Clear deletes the hidden
+  runs too. A paywall opened by a limit says which one, above what Pro adds.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
   (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the
@@ -271,7 +276,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   confirmation, and Done, against the in-memory database every test gets.
 - **ProFeature:** the paywall against a fake App Store: the price, no price, a purchase that goes through, pending,
   cancelled and failed, a restore that finds nothing and one that unlocks Pro. The main screen following the
-  entitlement and opening the paywall are SpeedTestFeature tests. StoreKit itself is checked by hand with
+  entitlement and opening the paywall are SpeedTestFeature tests; each free limit is tested in the feature that owns
+  it (ServersFeature, HistoryFeature). StoreKit itself is checked by hand with
   `StoreKit/Lopecast.storekit`.
 - **Persistence:** the history file imported once, with the keys from before iperf3, and deleted; a file that
   doesn't decode kept and nothing imported.

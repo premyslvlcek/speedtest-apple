@@ -68,7 +68,15 @@ let package = Package(
         ),
         .target(
             name: "HistoryFeature",
-            dependencies: ["DesignSystem", "Persistence", composableArchitecture, dependencies, dependenciesMacros, sqliteData],
+            dependencies: [
+                "DesignSystem",
+                "Persistence",
+                "ProFeature",
+                composableArchitecture,
+                dependencies,
+                dependenciesMacros,
+                sqliteData
+            ],
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
@@ -85,7 +93,14 @@ let package = Package(
         ),
         .target(
             name: "ServersFeature",
-            dependencies: ["Persistence", "DesignSystem", "SpeedTestKit", composableArchitecture, sqliteData],
+            dependencies: [
+                "Persistence",
+                "DesignSystem",
+                "ProFeature",
+                "SpeedTestKit",
+                composableArchitecture,
+                sqliteData
+            ],
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
@@ -137,6 +152,7 @@ let package = Package(
             dependencies: [
                 "HistoryFeature",
                 "Persistence",
+                "ProFeature",
                 "TestSupport",
                 composableArchitecture,
                 dependenciesTestSupport,
@@ -159,6 +175,7 @@ let package = Package(
             dependencies: [
                 "ServersFeature",
                 "Persistence",
+                "ProFeature",
                 "SpeedTestKit",
                 "TestSupport",
                 composableArchitecture,

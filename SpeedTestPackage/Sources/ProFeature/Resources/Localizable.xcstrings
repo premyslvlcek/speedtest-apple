@@ -199,6 +199,102 @@
         }
       }
     },
+    "paywall.reason.history" : {
+      "comment" : "Pro sheet, when it opened from the hidden older runs in History; the argument is how many runs the free version shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze ukazuje poslední %lld měření."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze ukazuje poslední %lld měření."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze ukazuje posledních %lld měření."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The free version shows your last %lld run."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The free version shows your last %lld runs."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paywall.reason.savedServers" : {
+      "comment" : "Pro sheet, when it opened because the free saved-server limit was reached; the argument is that limit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze uloží %lld servery."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze uloží %lld server."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bezplatná verze uloží %lld serverů."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The free version keeps %lld saved server."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The free version keeps %lld saved servers."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "paywall.restore" : {
       "comment" : "Button that restores an earlier purchase.",
       "extractionState" : "manual",
