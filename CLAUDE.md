@@ -71,9 +71,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 ## Toolchain
 
 - Swift 6.3 tools version, Swift 6 language mode, iOS 17 and macOS 14 minimum.
-- Developed with the latest Xcode (27). CI runs on the newest Xcode its runner has, in four jobs at once (lint;
-  macOS tests and app; iOS package tests; iOS app and UI test), and the committed `Package.resolved` files are what
-  that Xcode resolves.
+- Developed with the latest Xcode (27). CI runs one job on the newest Xcode its runner has, and the committed
+  `Package.resolved` files are what that Xcode resolves.
 - Every package target enables `NonisolatedNonsendingByDefault` and `InferIsolatedConformances`.
   The package does not use default main-actor isolation: the dependency macros don't allow it.
 - No warnings-as-errors in `Package.swift`. CI fails on warnings in this repo's own sources instead.
