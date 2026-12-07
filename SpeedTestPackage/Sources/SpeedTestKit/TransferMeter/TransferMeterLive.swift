@@ -23,8 +23,8 @@ public extension TransferMeter {
             clock: clock,
             configuration: .standard
         )
-        return TransferMeter(measure: { host, port, direction in
-            measurement.run(on: host, port: port, direction)
+        return TransferMeter(measure: { host, port, direction, options in
+            measurement.run(on: host, port: port, direction, options: options)
         })
     }
 }
@@ -49,7 +49,8 @@ struct TransferMeasurement: Sendable {
     func run(
         on host: String,
         port: UInt16,
-        _ direction: TransferDirection
+        _ direction: TransferDirection,
+        options: TestOptions
     ) -> AsyncThrowingStream<ThroughputSample, any Error> {
         let (stream, continuation) = AsyncThrowingStream.makeStream(
             of: ThroughputSample.self,
@@ -57,7 +58,9 @@ struct TransferMeasurement: Sendable {
         )
         let measurement = Task {
             do {
-                try await measure(on: host, port: port, direction) { continuation.yield($0) }
+                try await measure(on: host, port: port, direction, options: options.clamped) {
+                    continuation.yield($0)
+                }
                 continuation.finish()
             } catch {
                 // Only our own cancellation ends quietly; a cancellation from under the meter is a failure.
@@ -84,21 +87,28 @@ struct TransferMeasurement: Sendable {
         on host: String,
         port: UInt16,
         _ direction: TransferDirection,
+        options: TestOptions,
         onSample: @escaping @Sendable (ThroughputSample) -> Void
     ) async throws {
-        let handle = transfer.start(host, port, direction, configuration.transfer)
+        let seconds = direction == .download ? options.downloadSeconds : options.uploadSeconds
+        let handle = transfer.start(
+            host,
+            port,
+            direction,
+            TransferConfiguration(connections: options.streams, transferSeconds: seconds)
+        )
         defer { handle.cancel() }
 
         try await waitForFirstByte(handle)
         let (duration, averageFrom) = switch direction {
         case .download:
-            (configuration.downloadDuration, Duration.zero)
+            (options.downloadDuration, Duration.zero)
 
         case .upload:
             // Upload bytes count when handed to the network stack, which takes a buffer per connection ahead of the
             // line. The head start stays about the same all along, so leaving the first second out (no samples, and
             // an average from its end) cancels it.
-            (configuration.uploadDuration, configuration.uploadWarmUp)
+            (options.uploadDuration, configuration.uploadWarmUp)
         }
         try await sample(handle, for: duration, averageFrom: averageFrom, onSample: onSample)
         await finish(handle)

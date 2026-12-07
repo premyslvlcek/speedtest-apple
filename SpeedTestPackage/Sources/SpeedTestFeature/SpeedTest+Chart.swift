@@ -18,14 +18,12 @@ extension SpeedTest.State {
 
     /// The running phase's live samples; once the run ends, the download with its average.
     var chartSeries: ChartSeries? {
-        let configuration = SpeedTest.configuration
-
         switch phase {
         case .connecting(.download), .downloading:
             return ChartSeries(
                 points: Self.points(downloadSamples),
                 average: nil,
-                duration: configuration.downloadDuration.inSeconds,
+                duration: runOptions.downloadDuration.inSeconds,
                 direction: .download
             )
 
@@ -33,7 +31,7 @@ extension SpeedTest.State {
             return ChartSeries(
                 points: Self.points(uploadSamples),
                 average: nil,
-                duration: configuration.uploadDuration.inSeconds,
+                duration: runOptions.uploadDuration.inSeconds,
                 direction: .upload
             )
 
@@ -45,7 +43,7 @@ extension SpeedTest.State {
             return ChartSeries(
                 points: Self.points(downloadSamples),
                 average: download?.averageMbps,
-                duration: configuration.downloadDuration.inSeconds,
+                duration: runOptions.downloadDuration.inSeconds,
                 direction: .download
             )
 

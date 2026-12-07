@@ -133,7 +133,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 - Accessibility identifiers: `startStopButton`, `serverField`, `pingField`, `downloadField`, `uploadField`,
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `historyHiddenRow`, `serverPicker`
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
-  `proButton`, `buyProButton`.
+  `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

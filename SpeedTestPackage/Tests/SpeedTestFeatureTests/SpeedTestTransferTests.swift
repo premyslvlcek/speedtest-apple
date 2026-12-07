@@ -320,6 +320,52 @@ import TestSupport
         }
     }
 
+    /// The options are fixed at Start: with Pro the stored ones, and the run measures every direction with them.
+    @Test func proRunsWithTheStoredOptions() async throws {
+        let options = TestOptions(streams: 8, downloadSeconds: 30, uploadSeconds: 20)
+        let meter = RunFakes.Meter([.samples([download1]), .samples([upload1])])
+        var state = try Self.beforeTheLastPing()
+        state.$isPro.withLock { $0 = true }
+        state.$testOptions.withLock { $0 = options }
+        state.runOptions = state.nextRunOptions
+        let store = Self.store(state, meter)
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        try await store.send(Self.lastPingAction)
+        await store.finish()
+
+        #expect(meter.options.value == [options, options])
+    }
+
+    /// Options stored while Pro (and refunded since) don't apply to a free run.
+    @Test func aFreeRunUsesTheStandardOptions() async {
+        let store = Self.store(SpeedTest.State(), RunFakes.Meter([])) {
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
+        }
+        store.state.$testOptions.withLock { $0 = TestOptions(streams: 8, downloadSeconds: 30, uploadSeconds: 20) }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(\.view.startStopTapped)
+
+        #expect(store.state.runOptions == .standard)
+    }
+
+    @Test func proStartsWithTheStoredOptions() async {
+        let options = TestOptions(streams: 2, downloadSeconds: 45, uploadSeconds: 10)
+        let store = Self.store(SpeedTest.State(), RunFakes.Meter([])) {
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
+        }
+        store.state.$isPro.withLock { $0 = true }
+        store.state.$testOptions.withLock { $0 = options }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(\.view.startStopTapped)
+
+        #expect(store.state.runOptions == options)
+    }
+
     // MARK: - Support
 
     static let prague = "prague.example.invalid"

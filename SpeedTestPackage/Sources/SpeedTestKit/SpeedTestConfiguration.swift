@@ -7,8 +7,8 @@
 
 import ICMP
 
-/// The numbers that shape a run: timeouts, counts, durations and sampling. Transfer and ping details sit in
-/// `TransferConfiguration` and `PingConfiguration`, which this holds.
+/// The numbers that shape a run: timeouts, counts and sampling. Ping details sit in `PingConfiguration`, which this
+/// holds; the streams and the transfers' lengths are the run's `TestOptions`.
 public struct SpeedTestConfiguration: Sendable, Equatable {
     /// For a run that locates the device (`SpeedTest.locatesDevice`). Starts only once location permission is
     /// resolved, so the user reading the dialog never times out.
@@ -20,9 +20,6 @@ public struct SpeedTestConfiguration: Sendable, Equatable {
     public let ping = PingConfiguration.standard
     /// Servers with at least this many replies rank first.
     public let minimumReplies = 3
-    public let downloadDuration: Duration = .seconds(15)
-    /// Shorter than the download, to keep a whole run under about 30 s.
-    public let uploadDuration: Duration = .seconds(10)
     /// Left out of the upload's samples and average: upload bytes count as the network stack takes them, ahead of the
     /// line (DESIGN §4).
     public let uploadWarmUp: Duration = .seconds(1)
@@ -32,7 +29,6 @@ public struct SpeedTestConfiguration: Sendable, Equatable {
     /// connection, the parameters, four data connections one after another, the test's start), about 6 s on a
     /// satellite link, and a server between two tests can turn the start away for up to a second.
     public let stallTimeout: Duration = .seconds(10)
-    public let transfer = TransferConfiguration()
 
     public init() {}
 

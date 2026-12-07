@@ -21,7 +21,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(firstByte: .fails(URLError(.cancelled)))])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.speedTestError == .transferFailed)
     }
@@ -30,7 +30,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(firstByte: .never)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.speedTestError == .transferFailed)
     }
@@ -43,7 +43,7 @@ import TestSupport
         ])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.speedTestError == .offline)
     }
@@ -54,7 +54,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(firstByte: .whenCancelled(.success(())))])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.speedTestError == .transferFailed)
         #expect(measurement.samples.isEmpty)
@@ -64,7 +64,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(firstByte: .fails(URLError(.notConnectedToInternet)))])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         // Mapped by the connection's error, not by the meter's wrapper around it (that would be `.transferFailed`).
         #expect(measurement.speedTestError == .offline)
@@ -78,7 +78,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer(aliveForReads: 9)])
         let meter = makeMeter(transfer: transfers.service)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.speedTestError == .connectionLost)
         #expect(measurement.samples.count == 8)
@@ -91,7 +91,7 @@ import TestSupport
     @Test func aNetworkChangeAfterTheFirstByteInterruptsTheTransfer() async {
         let monitor = FakeNetworkMonitor()
         let meter = makeMeter(network: monitor.monitor, clock: TestClock())
-        let samples = meter.measure(MeterFixtures.host, MeterFixtures.port, .download)
+        let samples = meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard)
         var subscriptions = monitor.subscriptions.makeAsyncIterator()
         await subscriptions.next()
 
@@ -111,7 +111,7 @@ import TestSupport
         })
         let meter = makeMeter(transfer: transfer, network: monitor.monitor)
 
-        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download).collect()
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
 
         #expect(measurement.error == nil)
         #expect(monitor.watchCount == 1)
@@ -123,7 +123,7 @@ import TestSupport
         let transfers = FakeTransferService([FakeTransfer()])
         let monitor = FakeNetworkMonitor()
         let meter = makeMeter(transfer: transfers.service, network: monitor.monitor, clock: TestClock())
-        let samples = meter.measure(MeterFixtures.host, MeterFixtures.port, .download)
+        let samples = meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard)
         var subscriptions = monitor.subscriptions.makeAsyncIterator()
 
         let measurement = await withTaskGroup(of: Measurement.self) { group in

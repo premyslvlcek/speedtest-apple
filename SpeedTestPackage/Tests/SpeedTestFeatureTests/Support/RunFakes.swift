@@ -102,6 +102,8 @@ enum RunFakes {
         }
 
         let starts = LockIsolated<[Start]>([])
+        /// The options each start measured with.
+        let options = LockIsolated<[TestOptions]>([])
         private let measurements: LockIsolated<[Measurement]>
         /// Keeps the waiting streams open until their consumer goes away.
         private let open = LockIsolated<[AsyncThrowingStream<ThroughputSample, any Error>.Continuation]>([])
@@ -111,7 +113,8 @@ enum RunFakes {
         }
 
         var client: TransferMeter {
-            TransferMeter(measure: { host, port, direction in
+            TransferMeter(measure: { host, port, direction, options in
+                self.options.withValue { $0.append(options) }
                 self.starts.withValue {
                     $0.append(Start(host: host, port: port, direction: direction))
                 }
