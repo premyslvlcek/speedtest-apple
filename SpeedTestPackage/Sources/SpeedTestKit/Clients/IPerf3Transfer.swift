@@ -72,9 +72,13 @@ final class IPerf3Transfer: Sendable {
         try await session.waitForFirstByte()
     }
 
-    /// Ends the test as iperf3 does, so the server is free again at once. Its results aren't used yet.
-    func finish() async {
-        _ = try? await currentSession?.finish()
+    /// Ends the test as iperf3 does, so the server is free again at once, and returns its per-stream results.
+    func finish() async -> [StreamStat] {
+        guard let results = try? await currentSession?.finish() else {
+            return []
+        }
+
+        return StreamStat.stats(from: results)
     }
 
     /// Ends the test now, telling the server if it's running. A retry that hasn't started yet doesn't.

@@ -93,6 +93,8 @@ enum RunFakes {
             case samples([ThroughputSample], then: SpeedTestError? = nil)
             /// Yields the samples, then waits until the effect is cancelled (Stop).
             case samplesThenWait([ThroughputSample])
+            /// Yields the samples, then the server's streams, then finishes.
+            case samplesThenStreams([ThroughputSample], [StreamStat])
         }
 
         struct Start: Equatable {
@@ -106,7 +108,7 @@ enum RunFakes {
         let options = LockIsolated<[TestOptions]>([])
         private let measurements: LockIsolated<[Measurement]>
         /// Keeps the waiting streams open until their consumer goes away.
-        private let open = LockIsolated<[AsyncThrowingStream<ThroughputSample, any Error>.Continuation]>([])
+        private let open = LockIsolated<[AsyncThrowingStream<MeterEvent, any Error>.Continuation]>([])
 
         init(_ measurements: [Measurement]) {
             self.measurements = LockIsolated(measurements)
@@ -120,17 +122,22 @@ enum RunFakes {
                 }
                 let measurement = self.measurements.withValue { $0.isEmpty ? .samples([]) : $0.removeFirst() }
                 let (stream, continuation) = AsyncThrowingStream.makeStream(
-                    of: ThroughputSample.self,
+                    of: MeterEvent.self,
                     throwing: (any Error).self
                 )
                 switch measurement {
                 case let .samples(samples, error):
-                    samples.forEach { continuation.yield($0) }
+                    samples.forEach { continuation.yield(.sample($0)) }
                     continuation.finish(throwing: error)
 
                 case let .samplesThenWait(samples):
-                    samples.forEach { continuation.yield($0) }
+                    samples.forEach { continuation.yield(.sample($0)) }
                     self.open.withValue { $0.append(continuation) }
+
+                case let .samplesThenStreams(samples, streams):
+                    samples.forEach { continuation.yield(.sample($0)) }
+                    continuation.yield(.streams(streams))
+                    continuation.finish()
                 }
                 return stream
             })

@@ -17,6 +17,7 @@ import SwiftUI
 import Testing
 import TestSupport
 
+@testable import HistoryFeature
 @testable import ServersFeature
 @testable import SpeedTestFeature
 
@@ -300,6 +301,36 @@ import TestSupport
 
         await store.send(\.view.proTapped) {
             $0.paywall = Paywall.State()
+        }
+    }
+
+    /// A finished run's Stream Details: the paywall without Pro, the run's streams with it.
+    @Test(arguments: [false, true])
+    func streamDetailsNeedPro(isPro: Bool) async throws {
+        let streams = [StreamStat(mbps: 240, retransmits: 2)]
+        let server = try #require(Fixtures.candidates.first).server
+        var state = SpeedTest.State()
+        state.selection = SpeedTest.Selection(server: server, port: 5201, ping: nil, reason: .lowestPing)
+        state.download = TransferResult(lastSample: RunFakes.download1, wasPartial: false)
+        state.downloadStreams = streams
+        state.phase = .finished
+        state.finishedAt = Date(timeIntervalSince1970: 1_790_900_000)
+        state.$isPro.withLock { $0 = isPro }
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        }
+
+        await store.send(\.view.detailsTapped) {
+            if isPro {
+                $0.details = StreamDetails.State(
+                    serverName: server.name,
+                    date: Date(timeIntervalSince1970: 1_790_900_000),
+                    download: streams,
+                    upload: []
+                )
+            } else {
+                $0.paywall = Paywall.State(reason: .streamDetails)
+            }
         }
     }
 

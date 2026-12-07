@@ -121,7 +121,9 @@ extension SpeedTest.State {
             downloadMbps: download.averageMbps,
             uploadMbps: upload?.averageMbps,
             ipAddress: clientIP?.address,
-            ipProvider: clientIP?.provider
+            ipProvider: clientIP?.provider,
+            downloadStreams: downloadStreams,
+            uploadStreams: upload == nil ? [] : uploadStreams
         )
     }
 }

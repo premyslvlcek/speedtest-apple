@@ -51,9 +51,9 @@ struct TransferMeasurement: Sendable {
         port: UInt16,
         _ direction: TransferDirection,
         options: TestOptions
-    ) -> AsyncThrowingStream<ThroughputSample, any Error> {
+    ) -> AsyncThrowingStream<MeterEvent, any Error> {
         let (stream, continuation) = AsyncThrowingStream.makeStream(
-            of: ThroughputSample.self,
+            of: MeterEvent.self,
             throwing: (any Error).self
         )
         let measurement = Task {
@@ -88,7 +88,7 @@ struct TransferMeasurement: Sendable {
         port: UInt16,
         _ direction: TransferDirection,
         options: TestOptions,
-        onSample: @escaping @Sendable (ThroughputSample) -> Void
+        onSample: @escaping @Sendable (MeterEvent) -> Void
     ) async throws {
         let seconds = direction == .download ? options.downloadSeconds : options.uploadSeconds
         let handle = transfer.start(
@@ -110,25 +110,27 @@ struct TransferMeasurement: Sendable {
             // an average from its end) cancels it.
             (options.uploadDuration, configuration.uploadWarmUp)
         }
-        try await sample(handle, for: duration, averageFrom: averageFrom, onSample: onSample)
-        await finish(handle)
+        try await sample(handle, for: duration, averageFrom: averageFrom) { onSample(.sample($0)) }
+        await onSample(.streams(finish(handle)))
     }
 
     /// Lets a transfer that ran its course end as its protocol does, so a server that takes one client at a time is
     /// free again for the upload. The measurement is already complete: a server that doesn't answer within the stall
-    /// timeout only loses the polite ending, and the handle is cancelled after this either way.
-    private func finish(_ handle: TransferHandle) async {
+    /// timeout only loses the polite ending and the per-stream results, and the handle is cancelled after this either
+    /// way.
+    private func finish(_ handle: TransferHandle) async -> [StreamStat] {
         let clock = self.clock
         let timeout = configuration.stallTimeout
-        await withTaskGroup(of: Void.self) { group in
+        return await withTaskGroup(of: [StreamStat].self) { group in
             group.addTask {
                 await handle.finish()
             }
             group.addTask {
                 try? await clock.sleep(for: timeout)
+                return []
             }
-            await group.next()
-            group.cancelAll()
+            defer { group.cancelAll() }
+            return await group.next() ?? []
         }
     }
 

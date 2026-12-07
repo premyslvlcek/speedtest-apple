@@ -29,8 +29,12 @@ import TestSupport
     let download2 = RunFakes.download2
     let upload1 = RunFakes.upload1
 
+    /// Each transfer's streams arrive after its samples and are saved with the run.
     @Test func aRunMeasuresDownloadThenUploadOnTheSamePort() async throws {
-        let meter = RunFakes.Meter([.samples([download1, download2]), .samples([upload1])])
+        let meter = RunFakes.Meter([
+            .samplesThenStreams([download1, download2], Self.downloadStreams),
+            .samplesThenStreams([upload1], Self.uploadStreams)
+        ])
         var state = try Self.beforeTheLastPing()
         state.clientIP = Fixtures.clientIP
         let history = RunFakes.History()
@@ -44,6 +48,9 @@ import TestSupport
         await store.receive(\.sampled) {
             $0.downloadSamples = [download1, download2]
         }
+        await store.receive(\.streamsMeasured) {
+            $0.downloadStreams = Self.downloadStreams
+        }
         await store.receive(\.transferResponse) {
             $0.download = TransferResult(lastSample: download2, wasPartial: false)
             $0.phase = .connecting(.upload)
@@ -51,6 +58,9 @@ import TestSupport
         await store.receive(\.sampled) {
             $0.uploadSamples = [upload1]
             $0.phase = .uploading
+        }
+        await store.receive(\.streamsMeasured) {
+            $0.uploadStreams = Self.uploadStreams
         }
         await store.receive(\.transferResponse) {
             $0.upload = TransferResult(lastSample: upload1, wasPartial: false)
@@ -72,7 +82,9 @@ import TestSupport
                 downloadMbps: download2.averageMbps,
                 uploadMbps: upload1.averageMbps,
                 ipAddress: Fixtures.clientIP.address,
-                ipProvider: Fixtures.clientIP.provider
+                ipProvider: Fixtures.clientIP.provider,
+                downloadStreams: Self.downloadStreams,
+                uploadStreams: Self.uploadStreams
             )
         ])
     }
@@ -367,6 +379,9 @@ import TestSupport
     }
 
     // MARK: - Support
+
+    static let downloadStreams = [StreamStat(mbps: 240, retransmits: 2), StreamStat(mbps: 220, retransmits: 0)]
+    static let uploadStreams = [StreamStat(mbps: 50, retransmits: nil), StreamStat(mbps: 46, retransmits: nil)]
 
     static let prague = "prague.example.invalid"
 

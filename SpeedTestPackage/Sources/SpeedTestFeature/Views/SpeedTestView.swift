@@ -43,6 +43,9 @@ struct SpeedTestView: View {
             .sheet(item: $store.scope(\.options, action: \.options)) { optionsStore in
                 TestOptionsView(store: optionsStore)
             }
+            .sheet(item: $store.scope(\.details, action: \.details)) { detailsStore in
+                StreamDetailsView(store: detailsStore)
+            }
             .task {
                 await send(.task).finish()
             }
@@ -239,7 +242,7 @@ struct SpeedTestView: View {
         )
     }
 
-    /// The one button, and Share beside it once a run has finished.
+    /// The one button, and Share and Stream Details beside it once a run has finished.
     private var startStopButton: some View {
         HStack(spacing: 12) {
             StartStopButton(title: store.buttonTitle) {
@@ -251,6 +254,23 @@ struct SpeedTestView: View {
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
+            }
+            if store.streamDetails != nil {
+                // Shown to everyone: without Pro it opens the paywall.
+                Button {
+                    send(.detailsTapped)
+                } label: {
+                    Label {
+                        Text(.detailsButton)
+                    } icon: {
+                        Image(systemName: "chart.bar.xaxis")
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .accessibilityIdentifier("detailsButton")
             }
         }
     }

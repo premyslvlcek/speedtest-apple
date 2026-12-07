@@ -18,9 +18,10 @@ public struct TransferHandle: Sendable {
     public var totalBytes: @Sendable () -> Int64
     /// False once a connection was lost, or the transfer was cancelled.
     public var isAlive: @Sendable () -> Bool
-    /// Ends a transfer that ran its course, telling the server where the protocol has a way to (iperf3's `testEnd`).
-    /// The meter calls it after the last sample and gives it at most the stall timeout; `cancel()` follows either way.
-    public var finish: @Sendable () async -> Void
+    /// Ends a transfer that ran its course, telling the server where the protocol has a way to (iperf3's `testEnd`),
+    /// and returns the server's view of each stream (empty if it has none). The meter calls it after the last sample
+    /// and gives it at most the stall timeout; `cancel()` follows either way.
+    public var finish: @Sendable () async -> [StreamStat]
     /// Ends the transfer now: Stop, a failure, or after `finish()`.
     public var cancel: @Sendable () -> Void
 
@@ -28,7 +29,7 @@ public struct TransferHandle: Sendable {
         firstByte: @escaping @Sendable () async throws -> Void,
         totalBytes: @escaping @Sendable () -> Int64,
         isAlive: @escaping @Sendable () -> Bool,
-        finish: @escaping @Sendable () async -> Void = {},
+        finish: @escaping @Sendable () async -> [StreamStat] = { [] },
         cancel: @escaping @Sendable () -> Void
     ) {
         self.firstByte = firstByte

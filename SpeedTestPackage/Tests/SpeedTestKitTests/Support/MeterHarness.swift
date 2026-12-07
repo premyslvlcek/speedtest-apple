@@ -32,6 +32,10 @@ enum MeterFixtures {
 /// Everything one measurement produced.
 struct Measurement {
     var samples: [ThroughputSample] = []
+    /// The per-stream results, in the order they came; one entry per `.streams` event.
+    var streamReports: [[StreamStat]] = []
+    /// How many samples had arrived when the streams did.
+    var samplesBeforeStreams: Int?
     var error: (any Error)?
 
     var speedTestError: SpeedTestError? {
@@ -39,13 +43,21 @@ struct Measurement {
     }
 }
 
-extension AsyncThrowingStream where Element == ThroughputSample, Failure == any Error {
+extension AsyncThrowingStream where Element == MeterEvent, Failure == any Error {
     /// Reads the stream to its end, in the calling task.
     func collect() async -> Measurement {
         var measurement = Measurement()
         do {
-            for try await sample in self {
-                measurement.samples.append(sample)
+            for try await event in self {
+                switch event {
+                case let .sample(sample):
+                    measurement.samples.append(sample)
+
+                case let .streams(streams):
+                    // Samples after the streams would break the contract: record the order to catch it.
+                    measurement.streamReports.append(streams)
+                    measurement.samplesBeforeStreams = measurement.samples.count
+                }
             }
         } catch {
             measurement.error = error

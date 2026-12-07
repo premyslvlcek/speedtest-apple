@@ -42,7 +42,8 @@ final class SpeedTestUITests: XCTestCase {
 
         app.buttons["historyButton"].tap()
         // A history row, not a cell of the main list behind the sheet. The history is in memory, so it's this run's.
-        let row = app.staticTexts["historyRow"]
+        // The scripted run reports its streams, so the row is a button that opens them.
+        let row = app.buttons["historyRow"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the finished run isn't in the history")
         XCTAssertTrue(row.label.contains("203.0.113.7"), "unexpected row: \(row.label)")
     }

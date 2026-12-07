@@ -104,8 +104,21 @@ import TestSupport
         #expect(transfers.transfers.map(\.endings) == [[.finish, .cancel]])
     }
 
+    /// After the last sample, the server's view of each stream, as its ending returned it.
+    @Test func theStreamsComeAfterTheLastSample() async {
+        let streams = [StreamStat(mbps: 21, retransmits: 3), StreamStat(mbps: 19, retransmits: 0)]
+        let transfers = FakeTransferService([FakeTransfer(finish: .streams(streams))])
+        let meter = makeMeter(transfer: transfers.service)
+
+        let measurement = await meter.measure(MeterFixtures.host, MeterFixtures.port, .download, .standard).collect()
+
+        #expect(measurement.streamReports == [streams])
+        #expect(measurement.samplesBeforeStreams == 60)
+        #expect(measurement.samples.count == 60)
+    }
+
     /// The measurement is complete before the ending: a server that doesn't answer it costs at most the stall
-    /// timeout, and the result stands.
+    /// timeout, and the result stands, without per-stream results.
     @Test func aServerThatNeverAnswersTheEndingKeepsTheResult() async {
         let transfers = FakeTransferService([FakeTransfer(finish: .never)])
         let meter = makeMeter(transfer: transfers.service)
@@ -114,6 +127,7 @@ import TestSupport
 
         #expect(measurement.error == nil)
         #expect(measurement.samples.count == 60)
+        #expect(measurement.streamReports == [[]])
         #expect(transfers.transfers.map(\.endings) == [[.finish, .cancel]])
     }
 }

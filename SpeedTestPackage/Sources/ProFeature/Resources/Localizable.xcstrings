@@ -295,6 +295,24 @@
         }
       }
     },
+    "paywall.reason.streamDetails" : {
+      "comment" : "Pro sheet, when it opened from a run's stream details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlosti jednotlivých toků a opakované přenosy jsou součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per-stream speeds and retransmits are part of Pro."
+          }
+        }
+      }
+    },
     "paywall.reason.testOptions" : {
       "comment" : "Pro sheet, when it opened from the locked Test Options.",
       "extractionState" : "manual",

@@ -21,6 +21,7 @@ public struct History: Sendable {
         @FetchAll(HistoryEntry.order { $0.date.desc() }) public var entries: [HistoryEntry]
         @Presents public var alert: AlertState<Action.Alert>?
         @Presents public var paywall: Paywall.State?
+        @Presents public var details: StreamDetails.State?
         @SharedReader(.isPro) var isPro
 
         public init() {}
@@ -39,6 +40,7 @@ public struct History: Sendable {
 
     public enum Action: ViewAction {
         case alert(PresentationAction<Alert>)
+        case details(PresentationAction<StreamDetails.Action>)
         case paywall(PresentationAction<Paywall.Action>)
         case view(View)
 
@@ -52,6 +54,7 @@ public struct History: Sendable {
             case clearTapped
             case deleteTapped(IndexSet)
             case doneTapped
+            case rowTapped(HistoryEntry)
             case unlockTapped
         }
     }
@@ -67,7 +70,7 @@ public struct History: Sendable {
             case .alert(.presented(.clearAll)):
                 return delete(.all)
 
-            case .alert, .paywall:
+            case .alert, .details, .paywall:
                 return .none
 
             case .view(.clearTapped):
@@ -86,6 +89,20 @@ public struct History: Sendable {
                     await dismiss()
                 }
 
+            case let .view(.rowTapped(entry)):
+                guard entry.hasStreamDetails else {
+                    return .none
+                }
+                guard state.isPro else {
+                    state.paywall = Paywall.State(reason: .streamDetails)
+
+                    return .none
+                }
+
+                state.details = StreamDetails.State(entry: entry)
+
+                return .none
+
             case .view(.unlockTapped):
                 state.paywall = Paywall.State(reason: .history)
 
@@ -95,6 +112,9 @@ public struct History: Sendable {
         .ifLet(\.$alert, action: \.alert)
         .ifLet(\.$paywall, action: \.paywall) {
             Paywall()
+        }
+        .ifLet(\.$details, action: \.details) {
+            StreamDetails()
         }
     }
 
