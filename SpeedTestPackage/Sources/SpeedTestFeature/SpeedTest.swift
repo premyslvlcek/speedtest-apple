@@ -9,6 +9,7 @@ import ComposableArchitecture
 import Foundation
 import HistoryFeature
 import ICMP
+import ProFeature
 import ServersFeature
 import SpeedTestKit
 import SwiftUI
@@ -31,6 +32,9 @@ public struct SpeedTest: Sendable {
         /// The public address this run started from, looked up on Start. `nil` until it answers, or if it can't.
         public var clientIP: ClientIP?
         @Presents public var history: History.State?
+        @Presents public var paywall: Paywall.State?
+        /// Kept current from the App Store's entitlement while the app runs.
+        @Shared(.isPro) public var isPro
         /// The saved servers and which server the next run measures.
         public var servers = ServerList.State()
         /// The iPhone's sheet of saved servers; iPad and Mac show them in the sidebar.
@@ -87,6 +91,8 @@ public struct SpeedTest: Sendable {
         case clientIPResponse(Result<ClientIP, any Error>)
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
+        case entitlementChanged(Bool)
+        case paywall(PresentationAction<Paywall.Action>)
         case servers(ServerList.Action)
         case serversLoaded([Server])
         case pinged(host: String, PingResult)
@@ -100,9 +106,12 @@ public struct SpeedTest: Sendable {
             case historyTapped
             case manageServersChanged(Bool)
             case openSettingsTapped
+            case proTapped
             case retryTapped
             case scenePhaseChanged(ScenePhase)
             case startStopTapped
+            /// The screen appeared: follow the Pro entitlement for as long as it's there.
+            case task
             case uploadToggled(Bool)
         }
     }
@@ -120,6 +129,7 @@ public struct SpeedTest: Sendable {
     @Dependency(\.locator) var locator
     @Dependency(\.openURL) var openURL
     @Dependency(\.pingService) var pingService
+    @Dependency(\.purchaseClient) var purchaseClient
     @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
     @Dependency(\.uuid) var uuid
@@ -148,6 +158,14 @@ public struct SpeedTest: Sendable {
 
             case let .located(outcome):
                 return located(outcome, state: &state)
+
+            case let .entitlementChanged(isPro):
+                state.$isPro.withLock { $0 = isPro }
+
+                return .none
+
+            case .paywall:
+                return .none
 
             case .servers:
                 return .none
@@ -189,6 +207,19 @@ public struct SpeedTest: Sendable {
 
                 return .none
 
+            case .view(.proTapped):
+                state.paywall = Paywall.State()
+
+                return .none
+
+            case .view(.task):
+                return .run { send in
+                    for await isPro in purchaseClient.entitlement() {
+                        await send(.entitlementChanged(isPro))
+                    }
+                }
+                .cancellable(id: EntitlementId(), cancelInFlight: true)
+
             case .view(.openSettingsTapped):
                 return .run { _ in
                     await openURL(Self.settingsURL)
@@ -222,6 +253,9 @@ public struct SpeedTest: Sendable {
         .ifLet(\.$history, action: \.history) {
             History()
         }
+        .ifLet(\.$paywall, action: \.paywall) {
+            Paywall()
+        }
     }
 }
 
@@ -230,6 +264,9 @@ struct SpeedTestId: Hashable, Sendable {}
 
 /// The address lookup that starts with each run. Not one of the run's effects: Stop lets it finish.
 struct ClientIPId: Hashable, Sendable {}
+
+/// Following the Pro entitlement, for as long as the screen is there.
+struct EntitlementId: Hashable, Sendable {}
 
 extension SpeedTest {
     /// The app's own settings page on iOS; the Location Services privacy pane on macOS.

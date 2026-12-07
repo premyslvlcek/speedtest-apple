@@ -11,7 +11,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 ## Layout
 
 - `SpeedTest/`: the app target (`@main`, scenes, assets). Kept thin.
-- `SpeedTestPackage/`: all the real code, in eight modules.
+- `SpeedTestPackage/`: all the real code, in nine modules.
   - `ICMP`: ICMP echo over unprivileged datagram sockets. No third-party dependencies.
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),
     pinned by fixtures captured from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework, tested
@@ -24,10 +24,14 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     history) and their migrations, in plain SQL that never changes once shipped.
   - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
     Mac sidebar, and the iPhone's menu and sheet.
+  - `ProFeature`: the Pro unlock: `PurchaseClient` (StoreKit 2, one non-consumable), the `isPro` shared flag and
+    the paywall sheet.
   - `SpeedTestFeature`: the reducer that drives a run step by step, and the screen.
 - `SpeedTestUITests/`: one XCUITest smoke test of the app's wiring against the scripted run (`-scriptedRun`, Debug
   builds only).
 - `docs/DESIGN.md`: the technical design.
+- `StoreKit/Lopecast.storekit`: the Pro product for local purchases. Pick it in the SpeedTest scheme (Edit Scheme ›
+  Run › Options › StoreKit Configuration) to buy and restore without App Store Connect.
 
 ## Build and test
 
@@ -127,7 +131,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 - Strings: see **Localization** below. Numbers built in code use `Text(verbatim:)`.
 - Accessibility identifiers: `startStopButton`, `serverField`, `pingField`, `downloadField`, `uploadField`,
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `serverPicker`
-  (iPhone), `serverSidebar` (iPad and Mac), `shareButton`.
+  (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
+  `proButton`, `buyProButton`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

@@ -1009,6 +1009,24 @@
         }
       }
     },
+    "pro.button" : {
+      "comment" : "Toolbar button that opens the Pro sheet; hidden once Pro is unlocked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
     "servers.title" : {
       "comment" : "Header of the list of servers the run pings, with each one's ping.",
       "extractionState" : "manual",

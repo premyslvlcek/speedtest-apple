@@ -10,6 +10,7 @@ import DependenciesTestSupport
 import Foundation
 import ICMP
 import Persistence
+import ProFeature
 import SpeedTestKit
 import SQLiteData
 import SwiftUI
@@ -269,6 +270,37 @@ import TestSupport
 
         #expect(store.state.phase == .failed(.noServers))
         #expect(catalog.loads.value == 2)
+    }
+
+    /// The screen follows the App Store's answer: Pro bought elsewhere, or refunded, shows up while it's open.
+    @Test func theScreenFollowsTheProEntitlement() async {
+        let (entitlement, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let store = TestStore(initialState: SpeedTest.State()) {
+            SpeedTest()
+        } withDependencies: {
+            $0.purchaseClient.entitlement = { entitlement }
+        }
+
+        let task = await store.send(\.view.task)
+        continuation.yield(true)
+        await store.receive(\.entitlementChanged) {
+            $0.$isPro.withLock { $0 = true }
+        }
+        continuation.yield(false)
+        await store.receive(\.entitlementChanged) {
+            $0.$isPro.withLock { $0 = false }
+        }
+        await task.cancel()
+    }
+
+    @Test func theProButtonOpensThePaywall() async {
+        let store = TestStore(initialState: SpeedTest.State()) {
+            SpeedTest()
+        }
+
+        await store.send(\.view.proTapped) {
+            $0.paywall = Paywall.State()
+        }
     }
 
     @Test func theUploadSwitchChangesTheRememberedSetting() async {

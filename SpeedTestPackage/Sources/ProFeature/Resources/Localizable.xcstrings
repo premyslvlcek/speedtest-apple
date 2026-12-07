@@ -1,0 +1,276 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "paywall.buy" : {
+      "comment" : "Buy button with the localized price, e.g. Unlock Pro · $4.99.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odemknout Pro · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Pro · %@"
+          }
+        }
+      }
+    },
+    "paywall.close" : {
+      "comment" : "Button that closes the Pro sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "paywall.failed" : {
+      "comment" : "Shown when a purchase or restore failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store to nedokončil. Zkuste to později."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store couldn't complete this. Try again later."
+          }
+        }
+      }
+    },
+    "paywall.feature.details" : {
+      "comment" : "Pro feature: detailed results from iperf3.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlost jednotlivých spojení a opakované přenosy TCP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per-stream speeds and TCP retransmits"
+          }
+        }
+      }
+    },
+    "paywall.feature.history" : {
+      "comment" : "Pro feature: history without a limit, exportable.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celá historie s exportem do CSV a JSON"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full history with CSV and JSON export"
+          }
+        }
+      }
+    },
+    "paywall.feature.servers" : {
+      "comment" : "Pro feature: no limit on saved servers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neomezený počet uložených serverů"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited saved servers"
+          }
+        }
+      }
+    },
+    "paywall.feature.sync" : {
+      "comment" : "Pro feature: iCloud sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servery a historie synchronizované přes iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers and history synced over iCloud"
+          }
+        }
+      }
+    },
+    "paywall.feature.tuning" : {
+      "comment" : "Pro feature: test settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1–16 souběžných spojení a délka testu 5–60 s"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1–16 parallel streams and a test length of 5–60 s"
+          }
+        }
+      }
+    },
+    "paywall.footnote" : {
+      "comment" : "Under the buttons: what the purchase is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jednorázový nákup, žádné předplatné."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A one-time purchase. No subscription."
+          }
+        }
+      }
+    },
+    "paywall.nothingToRestore" : {
+      "comment" : "Shown when Restore found no earlier purchase.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro tento účet Apple nebyl nalezen žádný dřívější nákup Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No earlier purchase of Pro was found for this Apple Account."
+          }
+        }
+      }
+    },
+    "paywall.pending" : {
+      "comment" : "Shown when the purchase waits for approval (Ask to Buy).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čeká se na schválení. Pro se odemkne, jakmile bude schváleno."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval. Pro unlocks as soon as it's approved."
+          }
+        }
+      }
+    },
+    "paywall.restore" : {
+      "comment" : "Button that restores an earlier purchase.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit nákup"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchase"
+          }
+        }
+      }
+    },
+    "paywall.subtitle" : {
+      "comment" : "Line under the Pro sheet's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden nákup na všech vašich zařízeních, pro celou rodinu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One purchase, on all your devices, for your whole family."
+          }
+        }
+      }
+    },
+    "paywall.title" : {
+      "comment" : "Title of the Pro sheet; Lopecast is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast Pro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast Pro"
+          }
+        }
+      }
+    },
+    "paywall.unavailable" : {
+      "comment" : "Buy button when the App Store doesn't answer with a price.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď není k dispozici"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Available Right Now"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}
