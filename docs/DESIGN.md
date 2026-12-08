@@ -42,7 +42,7 @@ App target (iOS universal + macOS)
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
-| `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, `testOptions` (one row), all with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
@@ -217,12 +217,14 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   "N older runs · Show with Pro" that opens the paywall; buying brings them back at once. Clear deletes the hidden
   runs too. A paywall opened by a limit says which one, above what Pro adds.
 - **Options** (toolbar, slider icon; disabled during a run): parallel streams 1–16, download and upload length
-  5–60 s each, stored in a file (`@Shared(.fileStorage)`, `TestOptions`, clamped on read). Start fixes the run's
+  5–60 s each, stored as one row of the database (`StoredTestOptions`, a fixed id, clamped on read), so they sync
+  like the rest and Reset reaches the other devices too. There's no row until the user first changes them; each
+  change reads and writes the row in one transaction, so quick taps build on each other. Start fixes the run's
   options (`runOptions`): the stored ones with Pro, `TestOptions.standard` (4 streams, 15 s, 10 s) without, so
   options kept from before a refund don't apply. The free version sees the standard values, locked, and "Unlock with
   Pro". The chart's time axis and the upload switch's footnote follow the options. The sheet also holds the iCloud
   switch (below).
-- **iCloud sync** (Pro): saved servers and history sync through the user's private iCloud database
+- **iCloud sync** (Pro): saved servers, history and the test options sync through the user's private iCloud database
   (`iCloud.cz.silverden.lopecast`) with sqlite-data's `SyncEngine`, made at launch and never started by itself.
   Sync runs when the user has Pro and the switch in Options is on (`syncsWithICloud`, on by default). The screen
   watches both (`Shared.publisher`) while it's there, so a purchase, a restore, a refund, Family Sharing ending or

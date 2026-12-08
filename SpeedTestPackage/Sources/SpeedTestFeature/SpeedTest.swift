@@ -14,6 +14,7 @@ import Persistence
 import ProFeature
 import ServersFeature
 import SpeedTestKit
+import SQLiteData
 import SwiftUI
 
 /// The one screen: Start/Stop, the live measurement and the servers. The reducer drives the run itself,
@@ -40,8 +41,9 @@ public struct SpeedTest: Sendable {
         @Presents public var paywall: Paywall.State?
         @Presents var options: TestOptionsForm.State?
         @Presents var details: StreamDetails.State?
-        /// The Pro user's streams and lengths; `runOptions` decides whether a run uses them.
-        @Shared(.testOptions) var testOptions
+        /// The Pro user's streams and lengths, synced across devices; `runOptions` decides whether a run uses them.
+        @ObservationStateIgnored
+        @FetchOne(StoredTestOptions.row) var storedOptions: StoredTestOptions?
         /// The options this run measures with, fixed at Start (`nextRunOptions`).
         var runOptions: TestOptions = .standard
         /// Kept current from the App Store's entitlement while the app runs.

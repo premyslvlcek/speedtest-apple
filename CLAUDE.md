@@ -22,7 +22,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet, and the
     Stream Details sheet (per-stream speeds and retransmits, Pro) and the CSV/JSON export (Pro).
   - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
-    history) and their migrations, in plain SQL that never changes once shipped, and `CloudSync`, which starts and
+    history, the test options) and their migrations, in plain SQL that never changes once shipped, and `CloudSync`, which starts and
     stops their iCloud sync (`SyncEngine`, Pro). Synced tables follow sqlite-data's rules: see `docs/DESIGN.md`.
   - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
     Mac sidebar, and the iPhone's menu and sheet.

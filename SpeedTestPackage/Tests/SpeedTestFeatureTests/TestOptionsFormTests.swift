@@ -6,8 +6,11 @@
 //
 
 import ComposableArchitecture
+import DependenciesTestSupport
+import Persistence
 import ProFeature
 import SpeedTestKit
+import SQLiteData
 import Testing
 import TestSupport
 
@@ -15,8 +18,10 @@ import TestSupport
 
 /// The Options sheet: Pro changes the options and the iCloud switch, the free version can only unlock them.
 @MainActor
-@Suite(.mainSerialExecutor) struct TestOptionsFormTests {
-    @Test func theFreeVersionCannotChangeTheOptions() async {
+@Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory())) struct TestOptionsFormTests {
+    @Dependency(\.defaultDatabase) var database
+
+    @Test func theFreeVersionCannotChangeTheOptions() async throws {
         let store = TestStore(initialState: TestOptionsForm.State()) {
             TestOptionsForm()
         }
@@ -24,8 +29,9 @@ import TestSupport
         await store.send(\.view.streamsChanged, 8)
         await store.send(\.view.downloadSecondsChanged, 30)
         await store.send(\.view.syncToggled, false)
+        await store.finish()
 
-        #expect(store.state.options == .standard)
+        #expect(try await stored() == nil)
         #expect(store.state.syncsWithICloud)
     }
 
@@ -39,25 +45,32 @@ import TestSupport
         }
     }
 
-    /// Changes are kept within the ranges, and Reset puts back the standard options.
-    @Test func proChangesWithinTheRangesAndResets() async {
+    /// Each change is stored within the ranges, building on the last; Reset stores the standard options, so it syncs
+    /// to the other devices too.
+    @Test func proChangesWithinTheRangesAndResets() async throws {
         @Shared(.isPro) var isPro
         $isPro.withLock { $0 = true }
         let store = TestStore(initialState: TestOptionsForm.State()) {
             TestOptionsForm()
         }
 
-        await store.send(\.view.streamsChanged, 8) {
-            $0.$options.withLock { $0.streams = 8 }
-        }
-        await store.send(\.view.uploadSecondsChanged, 90) {
-            $0.$options.withLock { $0.uploadSeconds = 60 }
-        }
-        await store.send(\.view.resetTapped) {
-            $0.$options.withLock { $0 = .standard }
-        }
+        // Both before either is stored: the second builds on the first.
+        await store.send(\.view.streamsChanged, 8)
+        await store.send(\.view.uploadSecondsChanged, 90)
+        await store.finish()
+        #expect(try await stored() == TestOptions(streams: 8, downloadSeconds: 15, uploadSeconds: 60))
+        await store.send(\.view.resetTapped)
+        await store.finish()
+        #expect(try await stored() == .standard)
         await store.send(\.view.syncToggled, false) {
             $0.$syncsWithICloud.withLock { $0 = false }
         }
+    }
+
+    /// The stored row's options, straight from the database.
+    private func stored() async throws -> TestOptions? {
+        try await database.read { db in
+            try StoredTestOptions.row.fetchOne(db)
+        }?.options
     }
 }
