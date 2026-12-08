@@ -33,6 +33,7 @@ public struct Paywall: Sendable {
         case savedServers
         case history
         case testOptions
+        case streamDetails
     }
 
     /// One line under the buttons; none of them needs an alert.

@@ -27,7 +27,7 @@ The technical design behind Speed Test: how the app is structured, the rules the
 App target (iOS universal + macOS)
   └─▶ SpeedTestFeature ──▶ SpeedTestKit ──▶ ICMP
           │                            └──▶ IPerf3
-          ├─▶ ServersFeature ──▶ Persistence ──▶ sqlite-data (GRDB)
+          ├─▶ ServersFeature ──▶ Persistence ──▶ sqlite-data (GRDB), SpeedTestKit
           ├─▶ ProFeature ──▶ StoreKit
           ├─▶ HistoryFeature ──▶ Persistence
           └─▶ DesignSystem   (also used by HistoryFeature and ServersFeature)
@@ -40,9 +40,9 @@ App target (iOS universal + macOS)
 | `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
-| `HistoryFeature` | Persistence, ProFeature, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet. |
+| `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
-| `Persistence` | sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
@@ -135,6 +135,10 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **The end:** a transfer that ran its course ends with iperf3's `testEnd` exchange, so a server that takes one
   client at a time is free at once; the meter gives it at most the stall timeout. Stop and failures send
   `clientTerminate` instead.
+- **Per-stream results:** the exchange returns the server's results, and the meter reports them after the last
+  sample (`MeterEvent.streams`): each stream's average over the server's own test, and, when the server sent
+  (download), its TCP retransmits. Upload has none: the app sends and can't read its own TCP counters. A server that
+  doesn't answer the ending in time gives an empty list; the run's result stands either way.
 - **A port between two tests:** iperf3 closes its port after every test and opens it again, so the upload that
   follows the download is turned away for a moment: refused, or accepted by the closing port and then reset or closed.
   Its start is tried up to 5 times, 250 ms apart on the injected clock; any other error (a busy server, a timeout) is
@@ -216,6 +220,11 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   options (`runOptions`): the stored ones with Pro, `TestOptions.standard` (4 streams, 15 s, 10 s) without, so
   options kept from before a refund don't apply. The free version sees the standard values, locked, and "Unlock with
   Pro". The chart's time axis and the upload switch's footnote follow the options.
+- **Stream Details** (Pro): a finished run gets a Details button beside Share, and a History row with details opens
+  them when tapped. A sheet lists each stream per direction: its speed, a bar against the fastest stream, and for
+  download its retransmits, with the total in the footer. Every run records them, so buying Pro shows them for past
+  runs too; without Pro both open the paywall. Runs from before they were recorded (and runs whose server didn't
+  answer the ending) have none: no button, and their row doesn't react.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
   (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the
@@ -269,7 +278,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   failure); and which errors the iperf3 connect retries.
 - **IPerf3:** the codec against captures from iperf 3.22.1, and `ClientSession` against a fake server on loopback.
   Two opt-in suites run against a real `iperf3 -s` when `IPERF3_SERVER` names its host: the whole conversation in
-  each direction, and a download then an upload at once on one port, which has to retry.
+  each direction, and a download then an upload at once on one port, which has to retry and whose endings return
+  every stream's results.
 - **SpeedTestFeature:** exhaustive `TestStore` tests for the run from Start to the chosen server, the transfers,
   failover to the next port and to another host, Stop while connecting, downloading and uploading, background, retry and the upload switch, with fakes
   for every dependency. A dependency a test didn't provide fails the test if the reducer calls it. The screen's text
@@ -278,8 +288,9 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **ServersFeature:** the form's rules as a pure function; saving a new server and editing one, choosing, and
   deleting the chosen server, against an in-memory database each test gets; a choice whose server is gone. The run on
   a picked server, with the catalog unimplemented, is a SpeedTestFeature test.
-- **HistoryFeature:** the live client saving a run the list shows first, deleting a row, Clear with its
-  confirmation, and Done, against the in-memory database every test gets.
+- **HistoryFeature:** the live client saving a run the list shows first (its streams included), deleting a row, Clear
+  with its confirmation, Done, and a row's Stream Details with and without Pro, against the in-memory database every
+  test gets.
 - **ProFeature:** the paywall against a fake App Store: the price, no price, a purchase that goes through, pending,
   cancelled and failed, a restore that finds nothing and one that unlocks Pro. The main screen following the
   entitlement and opening the paywall are SpeedTestFeature tests; each free limit is tested in the feature that owns

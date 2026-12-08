@@ -13,14 +13,14 @@ import DependenciesMacros
 @DependencyClient
 public struct TransferMeter: Sendable {
     /// A sample every `sampleInterval` from t0 (for upload, from the end of its warm-up); the last one at exactly
-    /// t0 + the duration, then the stream finishes.
+    /// t0 + the duration, then the server's per-stream results, then the stream finishes.
     /// It fails only with a `SpeedTestError`. Ending the iteration (Stop) cancels the transfer.
     public var measure: @Sendable (
         _ host: String,
         _ port: UInt16,
         _ direction: TransferDirection,
         _ options: TestOptions
-    ) -> AsyncThrowingStream<ThroughputSample, any Error> = { _, _, _, _ in AsyncThrowingStream { $0.finish() } }
+    ) -> AsyncThrowingStream<MeterEvent, any Error> = { _, _, _, _ in AsyncThrowingStream { $0.finish() } }
 }
 
 public extension DependencyValues {

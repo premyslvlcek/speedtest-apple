@@ -24,7 +24,7 @@ public struct HistoryView: View {
         NavigationStack {
             List {
                 ForEach(store.visibleEntries) { entry in
-                    HistoryRow(entry: entry)
+                    row(entry)
                         .contextMenu {
                             ShareResultLink(entry.shareCard)
                         }
@@ -76,6 +76,9 @@ public struct HistoryView: View {
                 .sheet(item: $store.scope(\.paywall, action: \.paywall)) { paywallStore in
                     PaywallView(store: paywallStore)
                 }
+                .sheet(item: $store.scope(\.details, action: \.details)) { detailsStore in
+                    StreamDetailsView(store: detailsStore)
+                }
         }
         #if os(macOS)
         .frame(minWidth: 360, minHeight: 420)
@@ -84,6 +87,22 @@ public struct HistoryView: View {
 }
 
 extension HistoryView {
+    /// A run with stream details opens them (or, without Pro, the paywall); older runs have none and don't react.
+    @ViewBuilder
+    private func row(_ entry: HistoryEntry) -> some View {
+        if entry.hasStreamDetails {
+            Button {
+                send(.rowTapped(entry))
+            } label: {
+                HistoryRow(entry: entry)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(.historyDetailsHint))
+        } else {
+            HistoryRow(entry: entry)
+        }
+    }
+
     /// The free version's last row: how many older runs are hidden, and the way to see them.
     private var hiddenRow: some View {
         HStack {

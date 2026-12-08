@@ -199,6 +199,24 @@
         }
       }
     },
+    "details.button" : {
+      "comment" : "Button beside Share after a finished run; opens the per-stream details (Pro).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrobnosti toků"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream Details"
+          }
+        }
+      }
+    },
     "error.connectionLost" : {
       "comment" : "Error message: every connection failed during a transfer.",
       "extractionState" : "manual",

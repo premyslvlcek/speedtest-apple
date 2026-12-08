@@ -61,6 +61,18 @@ public enum Fixtures {
         }
     }
 
+    /// The peak split over `count` streams, each a little off the even share, as real streams are. Retransmits for
+    /// download only: the app can't read its own TCP counters, so upload has none.
+    public static func streams(peakMbps: Double, count: Int, direction: TransferDirection) -> [StreamStat] {
+        let share = peakMbps / Double(max(count, 1))
+        return (0 ..< count).map { index in
+            StreamStat(
+                mbps: share * (1 + 0.08 * sin(Double(index) * 2.3)),
+                retransmits: direction == .download ? (index * 7) % 5 : nil
+            )
+        }
+    }
+
     /// The ping result for a host: one entry per host, as the real pings are per host.
     public static func pingResult(forHost host: String) -> PingResult? {
         servers.first { $0.host == host }.flatMap { pingResults[$0.id] }

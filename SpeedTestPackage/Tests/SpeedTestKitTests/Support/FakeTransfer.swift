@@ -25,8 +25,10 @@ final class FakeTransfer: Sendable {
     }
 
     enum Finish: Sendable {
-        /// Returns at once.
+        /// Returns at once, with no per-stream results.
         case immediate
+        /// Returns at once with these per-stream results.
+        case streams([StreamStat])
         /// Never answers: suspends until the calling task is cancelled.
         case never
     }
@@ -145,16 +147,23 @@ final class FakeTransfer: Sendable {
         }
     }
 
-    private func finish() async {
+    private func finish() async -> [StreamStat] {
         state.withValue { $0.endings.append(.finish) }
-        guard finishBehavior == .never else {
-            return
-        }
+        switch finishBehavior {
+        case .immediate:
+            return []
 
-        // A stream nobody yields to: iterating it ends only when the task is cancelled.
-        let (never, continuation) = AsyncStream<Void>.makeStream()
-        for await _ in never {}
-        continuation.finish()
+        case let .streams(streams):
+            return streams
+
+        case .never:
+            // A stream nobody yields to: iterating it ends only when the task is cancelled.
+            let (never, continuation) = AsyncStream<Void>.makeStream()
+            for await _ in never {}
+            continuation.finish()
+            // Only reached once cancelled; a meter that used it would show this impossible speed.
+            return [StreamStat(mbps: -1, retransmits: nil)]
+        }
     }
 
     private func cancel() {

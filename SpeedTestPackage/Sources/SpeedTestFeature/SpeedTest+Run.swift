@@ -183,7 +183,8 @@ extension SpeedTest {
         }
     }
 
-    /// One measurement: a `sampled` action per sample, then `transferResponse` when the stream ends.
+    /// One measurement: a `sampled` action per sample, `streamsMeasured` once the transfer has ended, then
+    /// `transferResponse` when the stream ends.
     private func measure(
         _ direction: TransferDirection,
         on host: String,
@@ -191,8 +192,14 @@ extension SpeedTest {
         options: TestOptions
     ) -> Effect<Action> {
         .run { send in
-            for try await sample in transferMeter.measure(host, port, direction, options) {
-                await send(.sampled(direction, sample))
+            for try await event in transferMeter.measure(host, port, direction, options) {
+                switch event {
+                case let .sample(sample):
+                    await send(.sampled(direction, sample))
+
+                case let .streams(streams):
+                    await send(.streamsMeasured(direction, streams))
+                }
             }
             await send(.transferResponse(direction, .success(())))
         } catch: { error, send in

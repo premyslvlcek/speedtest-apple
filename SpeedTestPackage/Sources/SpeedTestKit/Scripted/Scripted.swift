@@ -55,7 +55,7 @@ public extension PingService {
 
 public extension TransferMeter {
     /// A ramp at the real sample times (every 250 ms to the options' lengths), played faster: download samples 50 ms
-    /// apart (3 s on screen with the standard 15 s), upload samples 25 ms apart.
+    /// apart (3 s on screen with the standard 15 s), upload samples 25 ms apart. Then the streams' share of the peak.
     static var scripted: TransferMeter {
         @Dependency(\.continuousClock) var clock
         return TransferMeter(measure: { _, _, direction, options in
@@ -67,20 +67,23 @@ public extension TransferMeter {
                 (92, options.uploadDuration, .milliseconds(25))
             }
             let samples = Fixtures.samples(peakMbps: peakMbps, duration: duration, interval: .milliseconds(250))
+            let streams = Fixtures.streams(peakMbps: peakMbps, count: options.streams, direction: direction)
 
             let (stream, continuation) = AsyncThrowingStream.makeStream(
-                of: ThroughputSample.self,
+                of: MeterEvent.self,
                 throwing: (any Error).self
             )
-            let playback = Task { [clock, samples, step, continuation] in
+            let playback = Task { [clock, samples, streams, step, continuation] in
                 for sample in samples {
                     do {
                         try await clock.sleep(for: step)
                     } catch {
-                        break
+                        continuation.finish()
+                        return
                     }
-                    continuation.yield(sample)
+                    continuation.yield(.sample(sample))
                 }
+                continuation.yield(.streams(streams))
                 continuation.finish()
             }
             continuation.onTermination = { _ in

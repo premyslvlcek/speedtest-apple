@@ -72,6 +72,7 @@ let package = Package(
                 "DesignSystem",
                 "Persistence",
                 "ProFeature",
+                "SpeedTestKit",
                 composableArchitecture,
                 dependencies,
                 dependenciesMacros,
@@ -82,7 +83,7 @@ let package = Package(
         ),
         .target(
             name: "Persistence",
-            dependencies: [sqliteData, dependencies, concurrencyExtras],
+            dependencies: ["SpeedTestKit", sqliteData, dependencies, concurrencyExtras],
             swiftSettings: swiftSettings
         ),
         .target(
@@ -138,7 +139,15 @@ let package = Package(
         ),
         .testTarget(
             name: "SpeedTestKitTests",
-            dependencies: ["SpeedTestKit", "ICMP", "TestSupport", clocks, concurrencyExtras, dependenciesTestSupport],
+            dependencies: [
+                "SpeedTestKit",
+                "ICMP",
+                "IPerf3",
+                "TestSupport",
+                clocks,
+                concurrencyExtras,
+                dependenciesTestSupport
+            ],
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
@@ -153,6 +162,7 @@ let package = Package(
                 "HistoryFeature",
                 "Persistence",
                 "ProFeature",
+                "SpeedTestKit",
                 "TestSupport",
                 composableArchitecture,
                 dependenciesTestSupport,

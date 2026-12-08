@@ -7,6 +7,7 @@
 
 import DesignSystem
 import Foundation
+import HistoryFeature
 import ICMP
 import SpeedTestKit
 
@@ -247,6 +248,20 @@ extension SpeedTest.State {
             pingMilliseconds: selection?.ping?.median?.inMilliseconds,
             serverName: server.name,
             date: finishedAt
+        )
+    }
+
+    /// The finished run's streams for the details sheet; `nil` before a run finishes, or when the server reported none.
+    var streamDetails: StreamDetails.State? {
+        guard let shareCard, !downloadStreams.isEmpty || !uploadStreams.isEmpty else {
+            return nil
+        }
+
+        return StreamDetails.State(
+            serverName: shareCard.serverName,
+            date: shareCard.date,
+            download: downloadStreams,
+            upload: upload == nil ? [] : uploadStreams
         )
     }
 

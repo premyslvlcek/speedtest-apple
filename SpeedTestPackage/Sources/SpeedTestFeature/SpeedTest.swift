@@ -28,12 +28,16 @@ public struct SpeedTest: Sendable {
         public var uploadSamples: [ThroughputSample] = []
         public var download: TransferResult?
         public var upload: TransferResult?
+        /// The server's view of each stream, once a transfer has ended; recorded for every run, shown with Pro.
+        public var downloadStreams: [StreamStat] = []
+        public var uploadStreams: [StreamStat] = []
         public var isUploadUnavailable = false
         /// The public address this run started from, looked up on Start. `nil` until it answers, or if it can't.
         public var clientIP: ClientIP?
         @Presents public var history: History.State?
         @Presents public var paywall: Paywall.State?
         @Presents var options: TestOptionsForm.State?
+        @Presents var details: StreamDetails.State?
         /// The Pro user's streams and lengths; `runOptions` decides whether a run uses them.
         @Shared(.testOptions) var testOptions
         /// The options this run measures with, fixed at Start (`nextRunOptions`).
@@ -94,6 +98,7 @@ public struct SpeedTest: Sendable {
 
     public enum Action: ViewAction {
         case clientIPResponse(Result<ClientIP, any Error>)
+        case details(PresentationAction<StreamDetails.Action>)
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
         case entitlementChanged(Bool)
@@ -103,12 +108,14 @@ public struct SpeedTest: Sendable {
         case serversLoaded([Server])
         case pinged(host: String, PingResult)
         case sampled(TransferDirection, ThroughputSample)
+        case streamsMeasured(TransferDirection, [StreamStat])
         /// A measurement's stream finished (`.success`) or failed.
         case transferResponse(TransferDirection, Result<Void, any Error>)
         case view(View)
 
         @CasePathable
         public enum View: Sendable {
+            case detailsTapped
             case historyTapped
             case manageServersChanged(Bool)
             case openSettingsTapped
@@ -160,7 +167,7 @@ public struct SpeedTest: Sendable {
                 // The address is extra information: without it the run goes on and the line stays hidden.
                 return .none
 
-            case .history:
+            case .details, .history:
                 return .none
 
             case let .located(outcome):
@@ -188,6 +195,16 @@ public struct SpeedTest: Sendable {
 
                 return .none
 
+            case let .streamsMeasured(.download, streams):
+                state.downloadStreams = streams
+
+                return .none
+
+            case let .streamsMeasured(.upload, streams):
+                state.uploadStreams = streams
+
+                return .none
+
             case .transferResponse(.download, .success):
                 return downloadFinished(state: &state)
 
@@ -203,6 +220,17 @@ public struct SpeedTest: Sendable {
                 state.uploadFailed(error)
 
                 return saveIfFinished(state: &state)
+
+            case .view(.detailsTapped):
+                guard state.isPro else {
+                    state.paywall = Paywall.State(reason: .streamDetails)
+
+                    return .none
+                }
+
+                state.details = state.streamDetails
+
+                return .none
 
             case .view(.historyTapped):
                 state.history = History.State()
@@ -270,6 +298,9 @@ public struct SpeedTest: Sendable {
         }
         .ifLet(\.$options, action: \.options) {
             TestOptionsForm()
+        }
+        .ifLet(\.$details, action: \.details) {
+            StreamDetails()
         }
     }
 }

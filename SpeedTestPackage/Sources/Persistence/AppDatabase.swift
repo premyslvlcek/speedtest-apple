@@ -79,6 +79,23 @@ public enum AppDatabase {
             )
             .execute(db)
         }
+        // Before the import, which writes whole rows: GRDB runs every unapplied migration in this order, so an
+        // install that has already imported only gets these two columns.
+        migrator.registerMigration("Add stream details to historyEntries") { db in
+            // JSON arrays of `StreamStat`; runs from before have none.
+            try #sql(
+                """
+                ALTER TABLE "historyEntries" ADD COLUMN "downloadStreams" TEXT NOT NULL DEFAULT '[]'
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                ALTER TABLE "historyEntries" ADD COLUMN "uploadStreams" TEXT NOT NULL DEFAULT '[]'
+                """
+            )
+            .execute(db)
+        }
         migrator.registerMigration("Import history.json") { db in
             guard let legacyHistory,
                   FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))

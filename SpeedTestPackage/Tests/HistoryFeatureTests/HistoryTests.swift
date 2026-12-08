@@ -10,6 +10,7 @@ import DependenciesTestSupport
 import Foundation
 import Persistence
 import ProFeature
+import SpeedTestKit
 import SQLiteData
 import Testing
 import TestSupport
@@ -88,6 +89,40 @@ struct HistoryTests {
         $isPro.withLock { $0 = true }
         #expect(state.visibleEntries.count == days.count)
         #expect(state.hiddenCount == 0)
+    }
+
+    /// A row with stream details opens them with Pro, the paywall without; a run from before they were recorded
+    /// doesn't react.
+    @Test func aRowOpensItsStreamDetailsWithPro() async {
+        var entry = Self.entry(Self.monday)
+        entry.downloadStreams = [StreamStat(mbps: 240, retransmits: 2)]
+        @Shared(.isPro) var isPro
+        let store = TestStore(initialState: History.State()) {
+            History()
+        }
+
+        await store.send(\.view.rowTapped, Self.entry(Self.tuesday))
+        await store.send(\.view.rowTapped, entry) {
+            $0.paywall = Paywall.State(reason: .streamDetails)
+        }
+        await store.send(\.paywall.dismiss) {
+            $0.paywall = nil
+        }
+        $isPro.withLock { $0 = true }
+        await store.send(\.view.rowTapped, entry) {
+            $0.details = StreamDetails.State(entry: entry)
+        }
+    }
+
+    /// The streams are stored as JSON beside the rest of the run, and come back as they went in.
+    @Test func streamDetailsAreSavedWithTheRun() {
+        var entry = Self.entry(Self.monday)
+        entry.downloadStreams = [StreamStat(mbps: 240, retransmits: 2), StreamStat(mbps: 220, retransmits: 0)]
+        entry.uploadStreams = [StreamStat(mbps: 50, retransmits: nil)]
+
+        HistoryClient.live.save(entry)
+
+        #expect(History.State().entries == [entry])
     }
 
     @Test func unlockOpensThePaywallForTheHistoryLimit() async {

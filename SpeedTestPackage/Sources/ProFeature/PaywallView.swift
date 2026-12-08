@@ -130,6 +130,9 @@ public struct PaywallView: View {
 
         case .testOptions:
             Text(.paywallReasonTestOptions)
+
+        case .streamDetails:
+            Text(.paywallReasonStreamDetails)
         }
     }
 

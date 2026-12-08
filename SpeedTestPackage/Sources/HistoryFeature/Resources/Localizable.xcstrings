@@ -1,6 +1,210 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "details.done" : {
+      "comment" : "Button that closes the stream details sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "details.download" : {
+      "comment" : "Stream details: header of the download streams.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stahování"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
+          }
+        }
+      }
+    },
+    "details.downloadFooter" : {
+      "comment" : "Stream details: footer under the download streams; the argument is all streams' retransmits together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Celkem %lld opakované přenosy podle serveru. Každá rychlost je průměr daného spojení za celý test serveru."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Celkem %lld opakovaný přenos podle serveru. Každá rychlost je průměr daného spojení za celý test serveru."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Celkem %lld opakovaných přenosů podle serveru. Každá rychlost je průměr daného spojení za celý test serveru."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld retransmit in all, as the server counted them. Each speed is that connection's average over the server's test."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld retransmits in all, as the server counted them. Each speed is that connection's average over the server's test."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "details.retransmits" : {
+      "comment" : "Stream details: TCP retransmits of one stream; the argument is the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld opakované přenosy"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld opakovaný přenos"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld opakovaných přenosů"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld retransmit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld retransmits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "details.stream" : {
+      "comment" : "Stream details: one data connection; the argument is its number, from 1.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tok %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream %lld"
+          }
+        }
+      }
+    },
+    "details.title" : {
+      "comment" : "Title of the sheet with a run's per-stream speeds and retransmits.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrobnosti toků"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream Details"
+          }
+        }
+      }
+    },
+    "details.upload" : {
+      "comment" : "Stream details: header of the upload streams.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesílání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload"
+          }
+        }
+      }
+    },
+    "details.uploadFooter" : {
+      "comment" : "Stream details: footer under the upload streams.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesílání posílá aplikace a své vlastní čítače TCP číst nemůže, proto u odesílání opakované přenosy chybí."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app sends the upload and can't read its own TCP counters, so upload has no retransmits."
+          }
+        }
+      }
+    },
     "history.cancel" : {
       "comment" : "Cancel button of the alert that asks before clearing the history.",
       "extractionState" : "manual",
@@ -87,6 +291,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear all results?"
+          }
+        }
+      }
+    },
+    "history.detailsHint" : {
+      "comment" : "VoiceOver hint on a History row that has stream details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazí podrobnosti toků měření."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the run's stream details."
           }
         }
       }
