@@ -63,6 +63,10 @@ public struct HistoryView: View {
                             Text(.historyDone)
                         }
                     }
+                    ToolbarItem(placement: .primaryAction) {
+                        exportMenu
+                            .disabled(store.entries.isEmpty)
+                    }
                     ToolbarItem(placement: Self.clearPlacement) {
                         Button(role: .destructive) {
                             send(.clearTapped)
@@ -100,6 +104,47 @@ extension HistoryView {
             .accessibilityHint(Text(.historyDetailsHint))
         } else {
             HistoryRow(entry: entry)
+        }
+    }
+
+    /// With Pro, CSV or JSON of every stored run through the share sheet; without it, the same button opens the
+    /// paywall.
+    @ViewBuilder
+    private var exportMenu: some View {
+        if store.isPro {
+            Menu {
+                shareLink(HistoryExport(store.entries, format: .csv, exportedAt: .now)) {
+                    Text(.historyExportCSV)
+                }
+                shareLink(HistoryExport(store.entries, format: .json, exportedAt: .now)) {
+                    Text(.historyExportJSON)
+                }
+            } label: {
+                exportLabel
+            }
+            .accessibilityIdentifier("exportButton")
+        } else {
+            Button {
+                send(.exportTapped)
+            } label: {
+                exportLabel
+            }
+            .accessibilityIdentifier("exportButton")
+        }
+    }
+
+    /// The share sheet's preview names the file it will share.
+    private func shareLink(_ export: HistoryExport, label: () -> Text) -> some View {
+        ShareLink(item: export, preview: SharePreview(Text(verbatim: export.fileName()))) {
+            label()
+        }
+    }
+
+    private var exportLabel: some View {
+        Label {
+            Text(.historyExport)
+        } icon: {
+            Image(systemName: "square.and.arrow.up.on.square")
         }
     }
 

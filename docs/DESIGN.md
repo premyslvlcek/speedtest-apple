@@ -225,6 +225,11 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   download its retransmits, with the total in the footer. Every run records them, so buying Pro shows them for past
   runs too; without Pro both open the paywall. Runs from before they were recorded (and runs whose server didn't
   answer the ending) have none: no button, and their row doesn't react.
+- **Export** (Pro): History's toolbar has Export, a menu with CSV and JSON that opens the share sheet
+  (`HistoryExport`, a `Transferable` written only when the sheet asks). Every stored run, newest first, in a form a
+  spreadsheet or a script reads in any locale: UTC ISO 8601 dates, dots for decimals, English column names. CSV
+  (RFC 4180) has one row per run; JSON (`version` 1) adds each run's streams. Without Pro the button opens the
+  paywall.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
   (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the
@@ -289,8 +294,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   deleting the chosen server, against an in-memory database each test gets; a choice whose server is gone. The run on
   a picked server, with the catalog unimplemented, is a SpeedTestFeature test.
 - **HistoryFeature:** the live client saving a run the list shows first (its streams included), deleting a row, Clear
-  with its confirmation, Done, and a row's Stream Details with and without Pro, against the in-memory database every
-  test gets.
+  with its confirmation, Done, and a row's Stream Details and Export with and without Pro, against the in-memory
+  database every test gets; both export files byte for byte.
 - **ProFeature:** the paywall against a fake App Store: the price, no price, a purchase that goes through, pending,
   cancelled and failed, a restore that finds nothing and one that unlocks Pro. The main screen following the
   entitlement and opening the paywall are SpeedTestFeature tests; each free limit is tested in the feature that owns

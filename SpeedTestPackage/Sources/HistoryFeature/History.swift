@@ -54,6 +54,7 @@ public struct History: Sendable {
             case clearTapped
             case deleteTapped(IndexSet)
             case doneTapped
+            case exportTapped
             case rowTapped(HistoryEntry)
             case unlockTapped
         }
@@ -88,6 +89,16 @@ public struct History: Sendable {
                 return .run { _ in
                     await dismiss()
                 }
+
+            case .view(.exportTapped):
+                // With Pro the view shares the file itself; this is the locked button.
+                guard !state.isPro else {
+                    return .none
+                }
+
+                state.paywall = Paywall.State(reason: .historyExport)
+
+                return .none
 
             case let .view(.rowTapped(entry)):
                 guard entry.hasStreamDetails else {

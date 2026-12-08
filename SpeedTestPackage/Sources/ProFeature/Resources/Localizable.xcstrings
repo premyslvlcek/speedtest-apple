@@ -247,6 +247,24 @@
         }
       }
     },
+    "paywall.reason.historyExport" : {
+      "comment" : "Pro sheet, when it opened from the History export button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export historie do CSV nebo JSON je součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting your history as CSV or JSON is part of Pro."
+          }
+        }
+      }
+    },
     "paywall.reason.savedServers" : {
       "comment" : "Pro sheet, when it opened because the free saved-server limit was reached; the argument is that limit.",
       "extractionState" : "manual",

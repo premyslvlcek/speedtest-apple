@@ -1,0 +1,145 @@
+//
+//  HistoryExportTests.swift
+//  HistoryFeatureTests
+//
+//  Created by Premysl Vlcek on 08.12.2026.
+//
+
+import ComposableArchitecture
+import DependenciesTestSupport
+import Foundation
+import Persistence
+import ProFeature
+import SpeedTestKit
+import Testing
+import TestSupport
+
+@testable import HistoryFeature
+
+/// The exported files, byte for byte: a spreadsheet or a script reads them, so their shape is the contract.
+@MainActor
+@Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory()))
+struct HistoryExportTests {
+    /// A full run, and one with every optional value missing and a name that needs quoting.
+    static let runs = [
+        HistoryEntry(
+            id: UUID(2),
+            recordedAt: Date(timeIntervalSince1970: 1_796_684_400),
+            serverName: "Office \"NAS\", rack 2",
+            serverHost: "nas.example.invalid",
+            pingMilliseconds: 6.24,
+            downloadMbps: 1234.5,
+            uploadMbps: 92.126,
+            ipAddress: "203.0.113.7",
+            ipProvider: "Example Networks",
+            downloadStreams: [StreamStat(mbps: 600.25, retransmits: 3), StreamStat(mbps: 634.25, retransmits: 0)],
+            uploadStreams: [StreamStat(mbps: 92.126, retransmits: nil)]
+        ),
+        HistoryEntry(
+            id: UUID(1),
+            recordedAt: Date(timeIntervalSince1970: 1_796_598_000),
+            serverName: "Homelab",
+            serverHost: "homelab.example.invalid",
+            pingMilliseconds: nil,
+            downloadMbps: 48,
+            uploadMbps: nil,
+            ipAddress: nil,
+            ipProvider: nil
+        )
+    ]
+
+    /// Numbers with a dot whatever the user's locale, no thousands separator, empty fields for what's missing.
+    @Test func theCSVHasARowPerRun() {
+        let export = HistoryExport(Self.runs, format: .csv, exportedAt: .now)
+
+        // Split only to fit the line length; the file has one line per run.
+        #expect(export.csv() == """
+        date,server_name,server_host,ping_ms,download_mbps,upload_mbps,ip_address,ip_provider\r
+        2026-12-07T23:00:00Z,"Office ""NAS"", rack 2",nas.example.invalid,6.2,1234.50,92.13,\
+        203.0.113.7,Example Networks\r
+        2026-12-06T23:00:00Z,Homelab,homelab.example.invalid,,48.00,,,\r
+
+        """)
+    }
+
+    /// Every run with its streams; a retransmit count that's unknown is left out, not written as null.
+    @Test func theJSONHasEveryRunWithItsStreams() throws {
+        let export = HistoryExport(Self.runs, format: .json, exportedAt: .now)
+
+        let json = try #require(String(data: export.json(), encoding: .utf8))
+
+        #expect(json == """
+        {
+          "runs" : [
+            {
+              "date" : "2026-12-07T23:00:00Z",
+              "downloadMbps" : 1234.5,
+              "downloadStreams" : [
+                {
+                  "mbps" : 600.25,
+                  "retransmits" : 3
+                },
+                {
+                  "mbps" : 634.25,
+                  "retransmits" : 0
+                }
+              ],
+              "id" : "00000000-0000-0000-0000-000000000002",
+              "ipAddress" : "203.0.113.7",
+              "ipProvider" : "Example Networks",
+              "pingMilliseconds" : 6.24,
+              "serverHost" : "nas.example.invalid",
+              "serverName" : "Office \\"NAS\\", rack 2",
+              "uploadMbps" : 92.126,
+              "uploadStreams" : [
+                {
+                  "mbps" : 92.126
+                }
+              ]
+            },
+            {
+              "date" : "2026-12-06T23:00:00Z",
+              "downloadMbps" : 48,
+              "downloadStreams" : [
+
+              ],
+              "id" : "00000000-0000-0000-0000-000000000001",
+              "serverHost" : "homelab.example.invalid",
+              "serverName" : "Homelab",
+              "uploadStreams" : [
+
+              ]
+            }
+          ],
+          "version" : 1
+        }
+        """)
+    }
+
+    /// The day in the name is the user's: 23:00 UTC on the 7th is already the 8th in Prague.
+    @Test func theFileIsNamedForTheLocalDay() throws {
+        let prague = try #require(TimeZone(identifier: "Europe/Prague"))
+
+        let export = HistoryExport([], format: .json, exportedAt: Date(timeIntervalSince1970: 1_796_684_400))
+
+        #expect(export.fileName(in: prague) == "Lopecast History 2026-12-08.json")
+    }
+
+    /// Without Pro, Export opens the paywall; with it the view shares the file and the action changes nothing.
+    @Test(arguments: [false, true])
+    func exportNeedsPro(isPro: Bool) async {
+        @Shared(.isPro) var pro
+        $pro.withLock { $0 = isPro }
+        let store = TestStore(initialState: History.State()) {
+            History()
+        }
+
+        if isPro {
+            await store.send(\.view.exportTapped)
+        } else {
+            await store.send(\.view.exportTapped) {
+                $0.paywall = Paywall.State(reason: .historyExport)
+            }
+        }
+    }
+}
