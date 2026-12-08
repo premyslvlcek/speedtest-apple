@@ -385,6 +385,60 @@
         }
       }
     },
+    "history.export" : {
+      "comment" : "History toolbar button that exports every run as a file (Pro).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportovat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "history.exportCSV" : {
+      "comment" : "History export menu: share every run as a CSV file, one row per run.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV (tabulka)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV (spreadsheet)"
+          }
+        }
+      }
+    },
+    "history.exportJSON" : {
+      "comment" : "History export menu: share every run, with its streams, as a JSON file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON (s toky)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON (with streams)"
+          }
+        }
+      }
+    },
     "history.hidden" : {
       "comment" : "Last row of History in the free version; the argument is how many older runs are hidden.",
       "extractionState" : "manual",

@@ -20,7 +20,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     selection, throughput sampling, error mapping). No UI and no TCA.
   - `DesignSystem`: formatting, colors, button and card styles, the speed chart, the share card. Takes plain values.
   - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet, and the
-    Stream Details sheet (per-stream speeds and retransmits, Pro).
+    Stream Details sheet (per-stream speeds and retransmits, Pro) and the CSV/JSON export (Pro).
   - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
     history) and their migrations, in plain SQL that never changes once shipped.
   - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
@@ -133,7 +133,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
 - Accessibility identifiers: `startStopButton`, `serverField`, `pingField`, `downloadField`, `uploadField`,
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `historyHiddenRow`, `serverPicker`
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
-  `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`.
+  `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
+  `exportButton`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,
