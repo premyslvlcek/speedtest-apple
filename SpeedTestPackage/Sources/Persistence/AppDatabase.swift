@@ -117,6 +117,20 @@ public enum AppDatabase {
             }
             hasImported.setValue(true)
         }
+        migrator.registerMigration("Create testOptions") { db in
+            // One row (`StoredTestOptions.rowID`), synced like the rest.
+            try #sql(
+                """
+                CREATE TABLE "testOptions" (
+                  "id" TEXT PRIMARY KEY NOT NULL,
+                  "streams" INTEGER NOT NULL,
+                  "downloadSeconds" INTEGER NOT NULL,
+                  "uploadSeconds" INTEGER NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+        }
         return migrator
     }
 

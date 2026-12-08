@@ -25,7 +25,7 @@ extension SpeedTest.State {
 
     /// What the next Start measures with: the stored options with Pro, the standard ones without.
     var nextRunOptions: TestOptions {
-        isPro ? testOptions.clamped : .standard
+        isPro ? storedOptions?.options ?? .standard : .standard
     }
 
     /// A clean screen for a new run. The servers stay: they're the user's, not the run's.

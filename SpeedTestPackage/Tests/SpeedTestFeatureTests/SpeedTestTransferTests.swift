@@ -336,9 +336,9 @@ import TestSupport
     @Test func proRunsWithTheStoredOptions() async throws {
         let options = TestOptions(streams: 8, downloadSeconds: 30, uploadSeconds: 20)
         let meter = RunFakes.Meter([.samples([download1]), .samples([upload1])])
+        try Self.storeOptions(options)
         var state = try Self.beforeTheLastPing()
         state.$isPro.withLock { $0 = true }
-        state.$testOptions.withLock { $0 = options }
         state.runOptions = state.nextRunOptions
         let store = Self.store(state, meter)
         store.exhaustivity = .off(showSkippedAssertions: false)
@@ -350,12 +350,12 @@ import TestSupport
     }
 
     /// Options stored while Pro (and refunded since) don't apply to a free run.
-    @Test func aFreeRunUsesTheStandardOptions() async {
+    @Test func aFreeRunUsesTheStandardOptions() async throws {
+        try Self.storeOptions(TestOptions(streams: 8, downloadSeconds: 30, uploadSeconds: 20))
         let store = Self.store(SpeedTest.State(), RunFakes.Meter([])) {
             $0.serverCatalog = RunFakes.Catalog([]).client
             $0.clientIPLookup = RunFakes.clientIPLookup()
         }
-        store.state.$testOptions.withLock { $0 = TestOptions(streams: 8, downloadSeconds: 30, uploadSeconds: 20) }
         store.exhaustivity = .off(showSkippedAssertions: false)
 
         await store.send(\.view.startStopTapped)
@@ -363,14 +363,14 @@ import TestSupport
         #expect(store.state.runOptions == .standard)
     }
 
-    @Test func proStartsWithTheStoredOptions() async {
+    @Test func proStartsWithTheStoredOptions() async throws {
         let options = TestOptions(streams: 2, downloadSeconds: 45, uploadSeconds: 10)
+        try Self.storeOptions(options)
         let store = Self.store(SpeedTest.State(), RunFakes.Meter([])) {
             $0.serverCatalog = RunFakes.Catalog([]).client
             $0.clientIPLookup = RunFakes.clientIPLookup()
         }
         store.state.$isPro.withLock { $0 = true }
-        store.state.$testOptions.withLock { $0 = options }
         store.exhaustivity = .off(showSkippedAssertions: false)
 
         await store.send(\.view.startStopTapped)
@@ -379,6 +379,14 @@ import TestSupport
     }
 
     // MARK: - Support
+
+    /// The options as the Options sheet stores them, in the test's database.
+    static func storeOptions(_ options: TestOptions) throws {
+        @Dependency(\.defaultDatabase) var database
+        try database.write { db in
+            try StoredTestOptions.upsert { StoredTestOptions(options) }.execute(db)
+        }
+    }
 
     static let downloadStreams = [StreamStat(mbps: 240, retransmits: 2), StreamStat(mbps: 220, retransmits: 0)]
     static let uploadStreams = [StreamStat(mbps: 50, retransmits: nil), StreamStat(mbps: 46, retransmits: nil)]

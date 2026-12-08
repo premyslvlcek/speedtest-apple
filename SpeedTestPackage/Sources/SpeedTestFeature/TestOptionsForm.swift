@@ -7,8 +7,10 @@
 
 import ComposableArchitecture
 import Foundation
+import Persistence
 import ProFeature
 import SpeedTestKit
+import SQLiteData
 
 /// The Options sheet: streams, the length of each direction, and iCloud sync. Pro sets them; the free version shows the
 /// standard ones, locked, with a way to unlock them.
@@ -16,16 +18,23 @@ import SpeedTestKit
 public struct TestOptionsForm: Sendable {
     @ObservableState
     public struct State: Equatable {
-        @Shared(.testOptions) var options
+        /// The stored options, synced across the user's devices; none until they're first changed.
+        @ObservationStateIgnored
+        @FetchOne(StoredTestOptions.row) var stored: StoredTestOptions?
         @SharedReader(.isPro) var isPro
         @Shared(.syncsWithICloud) var syncsWithICloud
         @Presents var paywall: Paywall.State?
 
         public init() {}
 
+        /// The stored options, or the standard ones if there are none yet.
+        var options: TestOptions {
+            stored?.options ?? .standard
+        }
+
         /// What the sheet shows, and what the next run uses: the stored options with Pro, the standard ones without.
         var current: TestOptions {
-            isPro ? options.clamped : .standard
+            isPro ? options : .standard
         }
     }
 
@@ -45,6 +54,7 @@ public struct TestOptionsForm: Sendable {
         }
     }
 
+    @Dependency(\.defaultDatabase) var database
     @Dependency(\.dismiss) var dismiss
 
     public init() {}
@@ -93,18 +103,26 @@ public struct TestOptionsForm: Sendable {
         }
     }
 
-    /// Only Pro changes the options, and only within their ranges.
-    private func change(state: inout State, _ edit: (inout TestOptions) -> Void) -> Effect<Action> {
+    /// Only Pro changes the options, and only within their ranges. The sheet follows the database, so a change only
+    /// writes; sync carries it to the user's other devices. Each change reads the row in the same transaction, so two
+    /// quick taps build on each other even before the sheet shows the first.
+    private func change(
+        state: inout State,
+        _ edit: @escaping @Sendable (inout TestOptions) -> Void
+    ) -> Effect<Action> {
         guard state.isPro else {
             return .none
         }
 
-        state.$options.withLock { options in
-            edit(&options)
-            options = options.clamped
+        return .run { _ in
+            await withErrorReporting {
+                try await database.write { db in
+                    var options = try StoredTestOptions.row.fetchOne(db)?.options ?? .standard
+                    edit(&options)
+                    try StoredTestOptions.upsert { StoredTestOptions(options.clamped) }.execute(db)
+                }
+            }
         }
-
-        return .none
     }
 }
 
@@ -112,12 +130,5 @@ public extension SharedKey where Self == AppStorageKey<Bool>.Default {
     /// Whether the user wants iCloud sync. On by default: buying Pro turns sync on unless the user turned it off.
     static var syncsWithICloud: Self {
         Self[.appStorage("syncsWithICloud"), default: true]
-    }
-}
-
-public extension SharedKey where Self == FileStorageKey<TestOptions>.Default {
-    /// The Pro user's test options, kept across launches. A free run ignores them.
-    static var testOptions: Self {
-        Self[.fileStorage(.applicationSupportDirectory.appending(component: "test-options.json")), default: .standard]
     }
 }

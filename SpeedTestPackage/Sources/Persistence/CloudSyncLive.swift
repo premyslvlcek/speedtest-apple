@@ -29,7 +29,7 @@ public extension AppDatabase {
     /// The iCloud container, created under the team that publishes the app. Its name can never change.
     static let containerIdentifier = "iCloud.cz.silverden.lopecast"
 
-    /// The engine that syncs saved servers and history through the user's private iCloud database. It doesn't
+    /// The engine that syncs saved servers, history and the test options through the user's private iCloud database. It doesn't
     /// start by itself: the app starts it once it knows the user has Pro and wants it.
     ///
     /// It checks the schema when it's made and throws for one it can't sync (a `UNIQUE` column, say). Every column
@@ -40,6 +40,7 @@ public extension AppDatabase {
             for: database,
             tables: SavedServer.self,
             HistoryEntry.self,
+            StoredTestOptions.self,
             containerIdentifier: containerIdentifier,
             startImmediately: false
         )
