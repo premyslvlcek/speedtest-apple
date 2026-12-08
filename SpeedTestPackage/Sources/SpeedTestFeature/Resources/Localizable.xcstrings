@@ -692,19 +692,19 @@
       }
     },
     "options.button" : {
-      "comment" : "Toolbar button that opens the Test Options sheet.",
+      "comment" : "Toolbar button that opens the Options sheet (streams, test length, iCloud sync).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastavení testu"
+            "value" : "Nastavení"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test Options"
+            "value" : "Options"
           }
         }
       }
@@ -835,20 +835,74 @@
         }
       }
     },
-    "options.title" : {
-      "comment" : "Title of the Test Options sheet.",
+    "options.sync" : {
+      "comment" : "Options sheet: switch that syncs saved servers and history through iCloud (Pro).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nastavení testu"
+            "value" : "Synchronizovat přes iCloud"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test Options"
+            "value" : "Sync with iCloud"
+          }
+        }
+      }
+    },
+    "options.syncFooter" : {
+      "comment" : "Options sheet: footer under the iCloud switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložené servery a historie na všech zařízeních přihlášených k vašemu účtu iCloud. Po vypnutí zůstane, co je v tomto zařízení."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved servers and history on every device signed in to your iCloud account. Turning it off keeps what's on this device."
+          }
+        }
+      }
+    },
+    "options.syncOff" : {
+      "comment" : "Options sheet, free version: the iCloud sync row's value, since sync needs Pro.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnuto"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "options.title" : {
+      "comment" : "Title of the Options sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
           }
         }
       }

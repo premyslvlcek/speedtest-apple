@@ -42,13 +42,14 @@ App target (iOS universal + macOS)
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
-| `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids for a later iCloud sync; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, both with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
 prepares the dependencies right before it: the database; for the UI test, the scripted clients and an in-memory
 history and database; with
-`-iperf3Server <host>` (Debug builds only), a catalog of that one iperf3 server on port 5201. One
+`-iperf3Server <host>` (Debug builds only), a catalog of that one iperf3 server on port 5201; with `-proOwned` (Debug
+builds only), Pro as if bought, for trying Pro features such as sync on a device. One
 multiplatform SwiftUI target covers iPhone, iPad and native macOS (not Mac Catalyst). The Mac uses a single `Window`,
 and the iPad has multiple scenes off, so one window going to the background can't stop a test running in another.
 
@@ -78,7 +79,7 @@ Each numbered step is one effect and one action back into the reducer.
    least 1 reply, then the rest. Ties keep the catalog's order. If nothing replied, the first server is used, with the
    reason "ICMP blocked". The full order is kept for failover. The download starts at once on the first port of the
    chosen server's range.
-6. **Download, 15 s** (section 4; Pro sets 5–60 s in Test Options). Every sample is an action; the stream's end is another.
+6. **Download, 15 s** (section 4; Pro sets 5–60 s in Options). Every sample is an action; the stream's end is another.
 7. **Upload, 10 s** (Pro: 5–60 s), only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
    server, same port. If the upload can't start (another client took the port in between, say), the run still
    finishes, with upload marked unavailable.
@@ -215,11 +216,21 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   refund, say) stay usable. History stores every run and the free version shows the newest 20, with a last row
   "N older runs · Show with Pro" that opens the paywall; buying brings them back at once. Clear deletes the hidden
   runs too. A paywall opened by a limit says which one, above what Pro adds.
-- **Test Options** (toolbar, slider icon; disabled during a run): parallel streams 1–16, download and upload length
+- **Options** (toolbar, slider icon; disabled during a run): parallel streams 1–16, download and upload length
   5–60 s each, stored in a file (`@Shared(.fileStorage)`, `TestOptions`, clamped on read). Start fixes the run's
   options (`runOptions`): the stored ones with Pro, `TestOptions.standard` (4 streams, 15 s, 10 s) without, so
   options kept from before a refund don't apply. The free version sees the standard values, locked, and "Unlock with
-  Pro". The chart's time axis and the upload switch's footnote follow the options.
+  Pro". The chart's time axis and the upload switch's footnote follow the options. The sheet also holds the iCloud
+  switch (below).
+- **iCloud sync** (Pro): saved servers and history sync through the user's private iCloud database
+  (`iCloud.cz.silverden.lopecast`) with sqlite-data's `SyncEngine`, made at launch and never started by itself.
+  Sync runs when the user has Pro and the switch in Options is on (`syncsWithICloud`, on by default). The screen
+  watches both (`Shared.publisher`) while it's there, so a purchase, a restore, a refund, Family Sharing ending or
+  the switch starts or stops it at once (`CloudSync`). Stopping keeps everything on the device; edits made while
+  stopped aren't sent later. Conflicts: the last edit of each column wins. The scripted run never syncs, and if
+  the engine can't be made the app runs without it. Schema rules for synced tables: UUID primary keys, no
+  `UNIQUE` columns, and every column added after release nullable or `NOT NULL ON CONFLICT REPLACE DEFAULT …`,
+  since a device on an older version sends records without it; columns and tables are never removed or renamed.
 - **Stream Details** (Pro): a finished run gets a Details button beside Share, and a History row with details opens
   them when tapped. A sheet lists each stream per direction: its speed, a bar against the fastest stream, and for
   download its retransmits, with the total in the footer. Every run records them, so buying Pro shows them for past
@@ -296,6 +307,9 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **HistoryFeature:** the live client saving a run the list shows first (its streams included), deleting a row, Clear
   with its confirmation, Done, and a row's Stream Details and Export with and without Pro, against the in-memory
   database every test gets; both export files byte for byte.
+- **Sync:** the sync engine accepts the schema (it rejects one it can't sync when it's made), and the screen starts
+  and stops sync as Pro and the switch change, against a fake `CloudSync`. CloudKit itself is checked by hand on two
+  devices.
 - **ProFeature:** the paywall against a fake App Store: the price, no price, a purchase that goes through, pending,
   cancelled and failed, a restore that finds nothing and one that unlocks Pro. The main screen following the
   entitlement and opening the paywall are SpeedTestFeature tests; each free limit is tested in the feature that owns

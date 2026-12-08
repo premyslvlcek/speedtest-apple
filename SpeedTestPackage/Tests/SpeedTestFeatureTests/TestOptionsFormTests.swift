@@ -13,7 +13,7 @@ import TestSupport
 
 @testable import SpeedTestFeature
 
-/// The Test Options sheet: Pro changes the options, the free version can only unlock them.
+/// The Options sheet: Pro changes the options and the iCloud switch, the free version can only unlock them.
 @MainActor
 @Suite(.mainSerialExecutor) struct TestOptionsFormTests {
     @Test func theFreeVersionCannotChangeTheOptions() async {
@@ -23,8 +23,10 @@ import TestSupport
 
         await store.send(\.view.streamsChanged, 8)
         await store.send(\.view.downloadSecondsChanged, 30)
+        await store.send(\.view.syncToggled, false)
 
         #expect(store.state.options == .standard)
+        #expect(store.state.syncsWithICloud)
     }
 
     @Test func unlockOpensThePaywallForTheOptions() async {
@@ -53,6 +55,9 @@ import TestSupport
         }
         await store.send(\.view.resetTapped) {
             $0.$options.withLock { $0 = .standard }
+        }
+        await store.send(\.view.syncToggled, false) {
+            $0.$syncsWithICloud.withLock { $0 = false }
         }
     }
 }

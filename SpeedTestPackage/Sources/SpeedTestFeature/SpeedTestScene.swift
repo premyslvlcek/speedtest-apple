@@ -35,8 +35,20 @@ public struct SpeedTestScene: Scene {
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
                 $0.purchaseClient = .preview
+                $0.cloudSync = .disabled
             } else {
                 $0.defaultDatabase = Self.openDatabase()
+                do {
+                    $0.defaultSyncEngine = try AppDatabase.syncEngine(for: $0.defaultDatabase)
+                } catch {
+                    // The app works without sync; only this device keeps its data.
+                    Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Sync")
+                        .error("Creating the sync engine failed: \(error.localizedDescription, privacy: .public)")
+                    $0.cloudSync = .disabled
+                }
+                if LaunchOptions.isProOwned {
+                    $0.purchaseClient = .owned
+                }
                 if let host = LaunchOptions.iperf3Server {
                     // One iperf3 server typed at launch instead of the catalog's.
                     let server = Server(name: host, host: host, ports: 5201 ... 5201, source: .saved)

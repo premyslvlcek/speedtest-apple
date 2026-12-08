@@ -83,7 +83,7 @@ let package = Package(
         ),
         .target(
             name: "Persistence",
-            dependencies: ["SpeedTestKit", sqliteData, dependencies, concurrencyExtras],
+            dependencies: ["SpeedTestKit", sqliteData, dependencies, dependenciesMacros, concurrencyExtras],
             swiftSettings: swiftSettings
         ),
         .target(

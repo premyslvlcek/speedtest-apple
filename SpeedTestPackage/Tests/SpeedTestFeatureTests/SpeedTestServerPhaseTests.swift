@@ -273,25 +273,57 @@ import TestSupport
         #expect(catalog.loads.value == 2)
     }
 
-    /// The screen follows the App Store's answer: Pro bought elsewhere, or refunded, shows up while it's open.
-    @Test func theScreenFollowsTheProEntitlement() async {
+    /// The screen follows the App Store's answer: Pro bought elsewhere, or refunded, shows up while it's open, and
+    /// iCloud sync follows Pro (the switch is on by default).
+    @Test func theScreenAndSyncFollowTheProEntitlement() async {
         let (entitlement, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let sync = RunFakes.Sync()
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()
         } withDependencies: {
             $0.purchaseClient.entitlement = { entitlement }
+            $0.cloudSync = sync.client
         }
 
         let task = await store.send(\.view.task)
+        await store.receive(\.syncSettingsChanged)
         continuation.yield(true)
         await store.receive(\.entitlementChanged) {
             $0.$isPro.withLock { $0 = true }
         }
+        await store.receive(\.syncSettingsChanged)
         continuation.yield(false)
         await store.receive(\.entitlementChanged) {
             $0.$isPro.withLock { $0 = false }
         }
+        await store.receive(\.syncSettingsChanged)
         await task.cancel()
+
+        #expect(sync.calls.value == [.stop, .start, .stop])
+    }
+
+    /// With Pro, the switch in Options turns sync off and on again.
+    @Test func syncFollowsTheSwitch() async {
+        @Shared(.syncsWithICloud) var syncsWithICloud
+        let state = SpeedTest.State()
+        state.$isPro.withLock { $0 = true }
+        let sync = RunFakes.Sync()
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        } withDependencies: {
+            $0.purchaseClient.entitlement = { AsyncStream { _ in } }
+            $0.cloudSync = sync.client
+        }
+
+        let task = await store.send(\.view.task)
+        await store.receive(\.syncSettingsChanged)
+        $syncsWithICloud.withLock { $0 = false }
+        await store.receive(\.syncSettingsChanged)
+        $syncsWithICloud.withLock { $0 = true }
+        await store.receive(\.syncSettingsChanged)
+        await task.cancel()
+
+        #expect(sync.calls.value == [.start, .stop, .start])
     }
 
     @Test func theProButtonOpensThePaywall() async {

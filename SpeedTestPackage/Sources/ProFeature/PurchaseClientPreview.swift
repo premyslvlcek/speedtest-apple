@@ -15,4 +15,15 @@ public extension PurchaseClient {
             entitlement: { AsyncStream { $0.yield(false) } }
         )
     }
+
+    /// Pro already owned: for trying Pro features on a device, where the local StoreKit file only works when Xcode
+    /// launches the app.
+    static var owned: PurchaseClient {
+        PurchaseClient(
+            product: { ProProduct(displayPrice: "$4.99") },
+            purchase: { .purchased },
+            restore: { true },
+            entitlement: { AsyncStream { $0.yield(true) } }
+        )
+    }
 }

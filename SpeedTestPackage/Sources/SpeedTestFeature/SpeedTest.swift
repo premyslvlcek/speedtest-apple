@@ -5,10 +5,12 @@
 //  Created by Premysl Vlcek on 01.10.2026.
 //
 
+import Combine
 import ComposableArchitecture
 import Foundation
 import HistoryFeature
 import ICMP
+import Persistence
 import ProFeature
 import ServersFeature
 import SpeedTestKit
@@ -44,6 +46,8 @@ public struct SpeedTest: Sendable {
         var runOptions: TestOptions = .standard
         /// Kept current from the App Store's entitlement while the app runs.
         @Shared(.isPro) public var isPro
+        /// The user's iCloud switch; sync runs only with Pro as well.
+        @Shared(.syncsWithICloud) var syncsWithICloud
         /// The saved servers and which server the next run measures.
         public var servers = ServerList.State()
         /// The iPhone's sheet of saved servers; iPad and Mac show them in the sidebar.
@@ -102,6 +106,8 @@ public struct SpeedTest: Sendable {
         case history(PresentationAction<History.Action>)
         case located(LocationOutcome)
         case entitlementChanged(Bool)
+        /// Pro or the iCloud switch changed (and once at launch): sync starts or stops to match.
+        case syncSettingsChanged
         case options(PresentationAction<TestOptionsForm.Action>)
         case paywall(PresentationAction<Paywall.Action>)
         case servers(ServerList.Action)
@@ -144,6 +150,7 @@ public struct SpeedTest: Sendable {
     @Dependency(\.openURL) var openURL
     @Dependency(\.pingService) var pingService
     @Dependency(\.purchaseClient) var purchaseClient
+    @Dependency(\.cloudSync) var cloudSync
     @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
     @Dependency(\.uuid) var uuid
@@ -252,13 +259,38 @@ public struct SpeedTest: Sendable {
 
                 return .none
 
-            case .view(.task):
-                return .run { send in
-                    for await isPro in purchaseClient.entitlement() {
-                        await send(.entitlementChanged(isPro))
+            case .syncSettingsChanged:
+                // Pro is bought in the paywall, restored, refunded or shared by the family; the switch is in Options.
+                // Both are watched, so whichever changes, this runs.
+                let syncs = state.isPro && state.syncsWithICloud
+                return .run { _ in
+                    if syncs {
+                        await withErrorReporting {
+                            try await cloudSync.start()
+                        }
+                    } else {
+                        await cloudSync.stop()
                     }
                 }
-                .cancellable(id: EntitlementId(), cancelInFlight: true)
+                .cancellable(id: CloudSyncId(), cancelInFlight: true)
+
+            case .view(.task):
+                return .merge(
+                    .run { send in
+                        for await isPro in purchaseClient.entitlement() {
+                            await send(.entitlementChanged(isPro))
+                        }
+                    }
+                    .cancellable(id: EntitlementId(), cancelInFlight: true),
+                    .run { [isPro = state.$isPro, syncs = state.$syncsWithICloud] send in
+                        let settings = Publishers.CombineLatest(isPro.publisher, syncs.publisher)
+                            .removeDuplicates { $0 == $1 }
+                        for await _ in settings.values {
+                            await send(.syncSettingsChanged)
+                        }
+                    }
+                    .cancellable(id: SyncSettingsId(), cancelInFlight: true)
+                )
 
             case .view(.openSettingsTapped):
                 return .run { _ in
@@ -313,6 +345,12 @@ struct ClientIPId: Hashable, Sendable {}
 
 /// Following the Pro entitlement, for as long as the screen is there.
 struct EntitlementId: Hashable, Sendable {}
+
+/// Watching Pro and the iCloud switch, for as long as the screen is there.
+struct SyncSettingsId: Hashable, Sendable {}
+
+/// Starting or stopping sync: a newer decision replaces one still in flight.
+struct CloudSyncId: Hashable, Sendable {}
 
 extension SpeedTest {
     /// The app's own settings page on iOS; the Location Services privacy pane on macOS.

@@ -10,7 +10,7 @@ import Foundation
 import ProFeature
 import SpeedTestKit
 
-/// The Test Options sheet: streams and the length of each direction. Pro sets them; the free version shows the
+/// The Options sheet: streams, the length of each direction, and iCloud sync. Pro sets them; the free version shows the
 /// standard ones, locked, with a way to unlock them.
 @Reducer
 public struct TestOptionsForm: Sendable {
@@ -18,6 +18,7 @@ public struct TestOptionsForm: Sendable {
     public struct State: Equatable {
         @Shared(.testOptions) var options
         @SharedReader(.isPro) var isPro
+        @Shared(.syncsWithICloud) var syncsWithICloud
         @Presents var paywall: Paywall.State?
 
         public init() {}
@@ -38,6 +39,7 @@ public struct TestOptionsForm: Sendable {
             case downloadSecondsChanged(Int)
             case resetTapped
             case streamsChanged(Int)
+            case syncToggled(Bool)
             case unlockTapped
             case uploadSecondsChanged(Int)
         }
@@ -67,6 +69,16 @@ public struct TestOptionsForm: Sendable {
             case let .view(.streamsChanged(streams)):
                 return change(state: &state) { $0.streams = streams }
 
+            case let .view(.syncToggled(isOn)):
+                guard state.isPro else {
+                    return .none
+                }
+
+                // The app watches the switch and starts or stops sync itself.
+                state.$syncsWithICloud.withLock { $0 = isOn }
+
+                return .none
+
             case .view(.unlockTapped):
                 state.paywall = Paywall.State(reason: .testOptions)
 
@@ -93,6 +105,13 @@ public struct TestOptionsForm: Sendable {
         }
 
         return .none
+    }
+}
+
+public extension SharedKey where Self == AppStorageKey<Bool>.Default {
+    /// Whether the user wants iCloud sync. On by default: buying Pro turns sync on unless the user turned it off.
+    static var syncsWithICloud: Self {
+        Self[.appStorage("syncsWithICloud"), default: true]
     }
 }
 

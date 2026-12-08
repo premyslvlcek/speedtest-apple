@@ -395,6 +395,8 @@
 				DEVELOPMENT_TEAM = AXJ7TW34PH;
 				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				CODE_SIGN_ENTITLEMENTS = SpeedTest/SpeedTest.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "SpeedTest/SpeedTest-macOS.entitlements";
 				ENABLE_HARDENED_RUNTIME = YES;
 				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
@@ -445,6 +447,8 @@
 				DEVELOPMENT_TEAM = AXJ7TW34PH;
 				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				CODE_SIGN_ENTITLEMENTS = SpeedTest/SpeedTest.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "SpeedTest/SpeedTest-macOS.entitlements";
 				ENABLE_HARDENED_RUNTIME = YES;
 				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
