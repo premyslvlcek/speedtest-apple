@@ -18,6 +18,15 @@ enum LaunchOptions {
         #endif
     }()
 
+    /// `-proOwned`: Pro without a purchase, as if bought, so Pro features (iCloud sync, say) can be tried on a device.
+    static let isProOwned: Bool = {
+        #if DEBUG
+            ProcessInfo.processInfo.arguments.contains("-proOwned")
+        #else
+            false
+        #endif
+    }()
+
     /// `-iperf3Server <host>`: runs against the iperf3 server on that host, port 5201 (`iperf3 -s`), instead of the
     /// catalog's servers.
     static let iperf3Server: String? = {

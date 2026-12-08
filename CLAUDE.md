@@ -22,7 +22,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet, and the
     Stream Details sheet (per-stream speeds and retransmits, Pro) and the CSV/JSON export (Pro).
   - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
-    history) and their migrations, in plain SQL that never changes once shipped.
+    history) and their migrations, in plain SQL that never changes once shipped, and `CloudSync`, which starts and
+    stops their iCloud sync (`SyncEngine`, Pro). Synced tables follow sqlite-data's rules: see `docs/DESIGN.md`.
   - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
     Mac sidebar, and the iPhone's menu and sheet.
   - `ProFeature`: the Pro unlock: `PurchaseClient` (StoreKit 2, one non-consumable), the `isPro` shared flag and
@@ -31,6 +32,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 - `SpeedTestUITests/`: one XCUITest smoke test of the app's wiring against the scripted run (`-scriptedRun`, Debug
   builds only).
 - `docs/DESIGN.md`: the technical design.
+- `SpeedTest/SpeedTest.entitlements` (iOS) and `SpeedTest-macOS.entitlements`: iCloud (CloudKit,
+  `iCloud.cz.silverden.lopecast`) and push. The app is `cz.silverden.lopecast`, signed by team `AXJ7TW34PH`.
 - `StoreKit/Lopecast.storekit`: the Pro product for local purchases. Pick it in the SpeedTest scheme (Edit Scheme ›
   Run › Options › StoreKit Configuration) to buy and restore without App Store Connect.
 
@@ -134,7 +137,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `historyHiddenRow`, `serverPicker`
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
-  `exportButton`.
+  `exportButton`, `syncToggle`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

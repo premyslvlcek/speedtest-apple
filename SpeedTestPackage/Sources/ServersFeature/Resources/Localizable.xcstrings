@@ -128,19 +128,19 @@
       }
     },
     "form.namePrompt" : {
-      "comment" : "Placeholder of the name field; empty means the host is used.",
+      "comment" : "Placeholder of the name field. iPhone forms show only the placeholder, so it names the field; empty means the host is used.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nepovinné"
+            "value" : "Název (nepovinný)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional"
+            "value" : "Name (optional)"
           }
         }
       }

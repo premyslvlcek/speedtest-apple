@@ -10,7 +10,7 @@ import ProFeature
 import SpeedTestKit
 import SwiftUI
 
-/// Streams and lengths as steppers; locked, with Unlock, in the free version.
+/// Streams and lengths as steppers, and the iCloud switch; locked, with Unlock, in the free version.
 @ViewAction(for: TestOptionsForm.self)
 struct TestOptionsView: View {
     @Bindable var store: StoreOf<TestOptionsForm>
@@ -64,6 +64,12 @@ struct TestOptionsView: View {
                     Text(.optionsFooter)
                 }
 
+                Section {
+                    syncRow
+                } footer: {
+                    Text(.optionsSyncFooter)
+                }
+
                 if store.isPro {
                     Section {
                         Button {
@@ -96,6 +102,23 @@ struct TestOptionsView: View {
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 360)
         #endif
+    }
+
+    /// A switch with Pro; the free version shows the value alone, as it does the steppers.
+    @ViewBuilder
+    private var syncRow: some View {
+        if store.isPro {
+            Toggle(isOn: Binding(get: { store.syncsWithICloud }, set: { send(.syncToggled($0)) })) {
+                Text(.optionsSync)
+            }
+            .accessibilityIdentifier("syncToggle")
+        } else {
+            LabeledContent {
+                Text(.optionsSyncOff)
+            } label: {
+                Text(.optionsSync)
+            }
+        }
     }
 
     private func stepper(

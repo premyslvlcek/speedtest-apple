@@ -154,4 +154,21 @@ enum RunFakes {
     static let upload1 = ThroughputSample(
         elapsed: .milliseconds(250), totalBytes: 2_875_000, currentMbps: 92, averageMbps: 92
     )
+
+    /// Records what the app asked of iCloud sync.
+    final class Sync: Sendable {
+        enum Call: Equatable {
+            case start
+            case stop
+        }
+
+        let calls = LockIsolated<[Call]>([])
+
+        var client: CloudSync {
+            CloudSync(
+                start: { self.calls.withValue { $0.append(.start) } },
+                stop: { self.calls.withValue { $0.append(.stop) } }
+            )
+        }
+    }
 }
