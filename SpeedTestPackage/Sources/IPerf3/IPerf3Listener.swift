@@ -1,0 +1,154 @@
+//
+//  IPerf3Listener.swift
+//  IPerf3
+//
+//  Created by Premysl Vlcek on 11.12.2026.
+//
+
+import Foundation
+import Network
+import os
+
+/// An iperf3 server's port: it takes one test at a time, as iperf3's own server does.
+///
+/// Every connection starts with a cookie, which the listener reads first. With no test going, the connection becomes
+/// the control connection of a new `ServerSession`, delivered through `events`; the caller runs it. A connection with
+/// the running test's cookie, while the test waits for its data connections, becomes one of them. Anything else is
+/// refused with `accessDenied`, the byte iperf3's client reports as "the server is busy". Unlike iperf3, the port
+/// stays open between tests.
+public final class IPerf3Listener: Sendable {
+    public enum Event: Sendable {
+        /// A client started a test: run the session.
+        case test(ServerSession)
+        /// A second client was turned away while a test was going.
+        case refusedBusy(peer: String)
+    }
+
+    private struct State: Sendable {
+        var active: ServerSession?
+        /// Connections whose cookie hasn't been read yet, closed by `stop()`.
+        var pending: [ObjectIdentifier: Connection] = [:]
+    }
+
+    public let events: AsyncStream<Event>
+    private let continuation: AsyncStream<Event>.Continuation
+    private let listener: NWListener
+    private let limits: ServerLimits
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    /// A listener on `port` (0 for any free port) of every interface, or of 127.0.0.1 only with `loopbackOnly`.
+    /// Not started yet: `start()` starts it.
+    public init(port: UInt16, limits: ServerLimits = ServerLimits(), loopbackOnly: Bool = false) throws {
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        let parameters = NWParameters(tls: nil, tcp: tcp)
+        parameters.allowLocalEndpointReuse = true
+        let endpointPort = NWEndpoint.Port(rawValue: port) ?? .any
+        if loopbackOnly {
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: endpointPort)
+            listener = try NWListener(using: parameters)
+        } else {
+            listener = try NWListener(using: parameters, on: endpointPort)
+        }
+        self.limits = limits
+        (events, continuation) = AsyncStream.makeStream(of: Event.self)
+    }
+
+    /// Starts listening and returns the port, once the listener is ready. Throws the listener's error, such as the
+    /// port being in use.
+    public func start() async throws -> UInt16 {
+        listener.newConnectionHandler = { [weak self] connection in
+            self?.admit(Connection(connection))
+        }
+        let resumed = OSAllocatedUnfairLock(initialState: false)
+        return try await withCheckedThrowingContinuation { (ready: CheckedContinuation<UInt16, any Error>) in
+            listener.stateUpdateHandler = { [listener] state in
+                let result: Result<UInt16, any Error>? = switch state {
+                case .ready:
+                    .success(listener.port?.rawValue ?? 0)
+
+                case let .failed(error), let .waiting(error):
+                    .failure(error)
+
+                case .cancelled:
+                    .failure(CancellationError())
+
+                case .setup:
+                    nil
+
+                @unknown default:
+                    nil
+                }
+                guard let result, resumed.withLock({ resumed in
+                    defer { resumed = true }
+                    return !resumed
+                }) else {
+                    return
+                }
+
+                ready.resume(with: result)
+            }
+            listener.start(queue: DispatchQueue(label: "IPerf3.Listener"))
+        }
+    }
+
+    /// Stops listening, ends the running test (the client is told) and finishes `events`.
+    public func stop() {
+        let (active, pending) = state.withLock { state in
+            defer {
+                state.active = nil
+                state.pending = [:]
+            }
+            return (state.active, Array(state.pending.values))
+        }
+        listener.cancel()
+        active?.cancel()
+        pending.forEach { $0.cancel() }
+        continuation.finish()
+    }
+
+    /// Reads the cookie of a new connection, then decides what it is.
+    private func admit(_ connection: Connection) {
+        let key = ObjectIdentifier(connection.connection)
+        state.withLock { $0.pending[key] = connection }
+        Task {
+            let cookie: Data
+            do {
+                try await connection.open()
+                cookie = try await connection.receive(exactly: Cookie.length)
+            } catch {
+                connection.cancel()
+                state.withLock { _ = $0.pending.removeValue(forKey: key) }
+                return
+            }
+
+            let event: Event? = state.withLock { state in
+                guard state.pending.removeValue(forKey: key) != nil else {
+                    // `stop()` closed it meanwhile.
+                    return nil
+                }
+
+                if let active = state.active, active.isActive {
+                    return active.attach(connection, cookie: cookie)
+                        ? nil
+                        : .refusedBusy(peer: connection.connection.endpoint.hostDescription)
+                }
+                let session = ServerSession(control: connection, cookie: cookie, limits: limits)
+                state.active = session
+                return .test(session)
+            }
+            if case .refusedBusy = event {
+                await refuse(connection)
+            }
+            if let event {
+                continuation.yield(event)
+            }
+        }
+    }
+
+    /// Sends `accessDenied` and closes, as iperf3's server does to a second client.
+    private func refuse(_ connection: Connection) async {
+        try? await connection.send(Data([ProtocolState.accessDenied.byte]))
+        connection.cancel()
+    }
+}
