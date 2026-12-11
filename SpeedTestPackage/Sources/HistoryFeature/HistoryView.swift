@@ -24,31 +24,30 @@ public struct HistoryView: View {
         NavigationStack {
             List {
                 ForEach(store.visibleEntries) { entry in
-                    row(entry)
-                        .contextMenu {
-                            ShareResultLink(entry.shareCard)
-                        }
-                        .swipeActions(edge: .leading) {
-                            ShareResultLink(entry.shareCard)
-                                .tint(Palette.download)
-                        }
+                    if entry.isServed {
+                        ServedRow(entry: entry)
+                    } else {
+                        row(entry)
+                            .contextMenu {
+                                ShareResultLink(entry.shareCard)
+                            }
+                            .swipeActions(edge: .leading) {
+                                ShareResultLink(entry.shareCard)
+                                    .tint(Palette.download)
+                            }
+                    }
                 }
                 .onDelete { send(.deleteTapped($0)) }
                 if store.hiddenCount > 0 {
                     hiddenRow
                 }
             }
+            .safeAreaInset(edge: .top) {
+                kindPicker
+            }
             .overlay {
-                if store.entries.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text(.historyEmptyTitle)
-                        } icon: {
-                            Image(systemName: "clock.arrow.circlepath")
-                        }
-                    } description: {
-                        Text(.historyEmptyMessage)
-                    }
+                if store.shownEntries.isEmpty {
+                    emptyView
                 }
             }
             .navigationTitle(Text(.historyTitle))
@@ -65,7 +64,7 @@ public struct HistoryView: View {
                     }
                     ToolbarItem(placement: .primaryAction) {
                         exportMenu
-                            .disabled(store.entries.isEmpty)
+                            .disabled(store.shownEntries.isEmpty)
                     }
                     ToolbarItem(placement: Self.clearPlacement) {
                         Button(role: .destructive) {
@@ -73,7 +72,7 @@ public struct HistoryView: View {
                         } label: {
                             Text(.historyClear)
                         }
-                        .disabled(store.entries.isEmpty)
+                        .disabled(store.shownEntries.isEmpty)
                     }
                 }
                 .alert($store.scope(\.alert, action: \.alert))
@@ -107,17 +106,17 @@ extension HistoryView {
         }
     }
 
-    /// With Pro, CSV or JSON of every stored run through the share sheet; without it, the same button opens the
-    /// paywall.
+    /// With Pro, CSV or JSON of every stored result of the kind on show through the share sheet; without it, the
+    /// same button opens the paywall.
     @ViewBuilder
     private var exportMenu: some View {
         if store.isPro {
             Menu {
-                shareLink(HistoryExport(store.entries, format: .csv, exportedAt: .now)) {
+                shareLink(HistoryExport(store.shownEntries, kind: store.kind, format: .csv, exportedAt: .now)) {
                     Text(.historyExportCSV)
                 }
-                shareLink(HistoryExport(store.entries, format: .json, exportedAt: .now)) {
-                    Text(.historyExportJSON)
+                shareLink(HistoryExport(store.shownEntries, kind: store.kind, format: .json, exportedAt: .now)) {
+                    Text(store.kind == .tests ? .historyExportJSON : .historyExportJSONServed)
                 }
             } label: {
                 exportLabel
@@ -145,6 +144,48 @@ extension HistoryView {
             Text(.historyExport)
         } icon: {
             Image(systemName: "square.and.arrow.up.on.square")
+        }
+    }
+
+    /// Runs or served tests, never both: their numbers mean different things.
+    private var kindPicker: some View {
+        Picker(selection: Binding(get: { store.kind }, set: { send(.kindChanged($0)) })) {
+            Text(.historyKindTests).tag(History.Kind.tests)
+            Text(.historyKindServed).tag(History.Kind.served)
+        } label: {
+            Text(.historyKindLabel)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("historyKindPicker")
+    }
+
+    @ViewBuilder
+    private var emptyView: some View {
+        switch store.kind {
+        case .tests:
+            ContentUnavailableView {
+                Label {
+                    Text(.historyEmptyTitle)
+                } icon: {
+                    Image(systemName: "clock.arrow.circlepath")
+                }
+            } description: {
+                Text(.historyEmptyMessage)
+            }
+
+        case .served:
+            ContentUnavailableView {
+                Label {
+                    Text(.historyEmptyServedTitle)
+                } icon: {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                }
+            } description: {
+                Text(.historyEmptyServedMessage)
+            }
         }
     }
 
@@ -247,6 +288,64 @@ struct HistoryRow: View {
             Text(.historyIpWithProvider(address, provider))
         } else {
             Text(.historyIp(address))
+        }
+    }
+}
+
+/// One served test: the client and when, and the speeds from this device's side.
+struct ServedRow: View {
+    let entry: HistoryEntry
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            header {
+                Text(.historyServedClient(entry.serverHost))
+                    .font(.headline)
+                if !isStacked {
+                    Spacer()
+                }
+                Text(entry.date, format: .dateTime.day().month().hour().minute())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            values {
+                if let received = entry.receivedMbps {
+                    speed(received, systemImage: "arrow.down", tint: Palette.download)
+                        .accessibilityLabel(Text(.historyReceivedAccessibility(SpeedFormat.mbps(received))))
+                }
+                if let sent = entry.sentMbps {
+                    speed(sent, systemImage: "arrow.up", tint: Palette.upload)
+                        .accessibilityLabel(Text(.historySentAccessibility(SpeedFormat.mbps(sent))))
+                }
+            }
+            .font(.body.monospacedDigit())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("historyServedRow")
+    }
+
+    private var isStacked: Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var header: AnyLayout {
+        isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    }
+
+    private var values: AnyLayout {
+        isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 16))
+    }
+
+    /// Received points down, as data coming in; sent points up.
+    private func speed(_ mbps: Double, systemImage: String, tint: Color) -> some View {
+        Label {
+            Text(.historySpeed(SpeedFormat.mbps(mbps)))
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(tint)
         }
     }
 }

@@ -96,6 +96,22 @@ public enum AppDatabase {
             )
             .execute(db)
         }
+        // Also before the import, for the same reason. A served test (Pro) is a row with one or both of these set;
+        // a run has neither. Nullable, as a synced table's added columns must be.
+        migrator.registerMigration("Add served speeds to historyEntries") { db in
+            try #sql(
+                """
+                ALTER TABLE "historyEntries" ADD COLUMN "receivedMbps" REAL
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                ALTER TABLE "historyEntries" ADD COLUMN "sentMbps" REAL
+                """
+            )
+            .execute(db)
+        }
         migrator.registerMigration("Import history.json") { db in
             guard let legacyHistory,
                   FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))

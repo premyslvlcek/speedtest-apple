@@ -108,7 +108,14 @@ let package = Package(
         ),
         .target(
             name: "ServeFeature",
-            dependencies: ["DesignSystem", "ProFeature", "SpeedTestKit", composableArchitecture],
+            dependencies: [
+                "DesignSystem",
+                "HistoryFeature",
+                "Persistence",
+                "ProFeature",
+                "SpeedTestKit",
+                composableArchitecture
+            ],
             resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
@@ -206,6 +213,8 @@ let package = Package(
             name: "ServeFeatureTests",
             dependencies: [
                 "ServeFeature",
+                "HistoryFeature",
+                "Persistence",
                 "ProFeature",
                 "SpeedTestKit",
                 "TestSupport",

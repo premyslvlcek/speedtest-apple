@@ -246,7 +246,7 @@ public struct SpeedTest: Sendable {
                 return .none
 
             case .view(.historyTapped):
-                state.history = History.State()
+                state.history = History.State(kind: state.mode == .serve ? .served : .tests)
 
                 return .none
 

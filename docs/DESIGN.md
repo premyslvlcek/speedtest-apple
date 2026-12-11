@@ -180,6 +180,11 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   says what serving is and opens the paywall). The background stops it, so a client is told at once rather than
   timing out, and the foreground starts it again; a running test keeps the iPhone awake. The port (5201) is per
   device and not synced: a port taken by another app, or a firewall rule, is that device's.
+- **History:** a test that ran to its end is saved as a `historyEntries` row with `receivedMbps` and `sentMbps` (one
+  or both set; a run has neither) and the client's address as `serverHost`. A test that ended early isn't. The run
+  columns that must hold a value hold an empty name and a download of 0, which nothing shows for a served test.
+  History shows runs or served tests, never both (their numbers mean different things), with a Tests / Served switch
+  that opens on the main screen's mode; each kind has its own free limit, Clear and export.
 - **macOS sandbox:** `ENABLE_INCOMING_NETWORK_CONNECTIONS` (the `network.server` entitlement). `NSBonjourServices`
   lists `_lopecast._tcp`, and the local network text covers serving.
 
@@ -270,17 +275,18 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   runs too; without Pro both open the paywall. Runs from before they were recorded (and runs whose server didn't
   answer the ending) have none: no button, and their row doesn't react.
 - **Export** (Pro): History's toolbar has Export, a menu with CSV and JSON that opens the share sheet
-  (`HistoryExport`, a `Transferable` written only when the sheet asks). Every stored run, newest first, in a form a
-  spreadsheet or a script reads in any locale: UTC ISO 8601 dates, dots for decimals, English column names. CSV
-  (RFC 4180) has one row per run; JSON (`version` 1) adds each run's streams. Without Pro the button opens the
-  paywall.
+  (`HistoryExport`, a `Transferable` written only when the sheet asks). Every stored result of the kind on show,
+  newest first, in a form a spreadsheet or a script reads in any locale: UTC ISO 8601 dates, dots for decimals,
+  English column names. CSV (RFC 4180) has one row per result; JSON (`version` 1) adds each run's streams. Served
+  tests have their own columns (date, client, received and sent Mbps) and JSON key (`servedTests`), so no file mixes
+  the kinds. Without Pro the button opens the paywall.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it
   (`SharedResult`, a `Transferable`): the Lopecast mark, the date, the download big, the upload and the ping, and the
   server's name. Always dark, so it looks the same in every feed. No address or provider: a picture posted somewhere
   shouldn't say where it was taken. Free.
 - A History button in the toolbar opens a sheet with the finished runs, newest first: server, date, download (and
-  upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes them all. Done sits on the
+  upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
@@ -338,8 +344,9 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   deleting the chosen server, against an in-memory database each test gets; a choice whose server is gone. The run on
   a picked server, with the catalog unimplemented, is a SpeedTestFeature test.
 - **HistoryFeature:** the live client saving a run the list shows first (its streams included), deleting a row, Clear
-  with its confirmation, Done, and a row's Stream Details and Export with and without Pro, against the in-memory
-  database every test gets; both export files byte for byte.
+  with its confirmation (of the kind on show only), the Tests / Served switch with each kind's own free limit, Done,
+  and a row's Stream Details and Export with and without Pro, against the in-memory database every test gets; the
+  export files of both kinds byte for byte.
 - **Sync:** the sync engine accepts the schema (it rejects one it can't sync when it's made), and the screen starts
   and stops sync as Pro and the switch change, against a fake `CloudSync`. CloudKit itself is checked by hand on two
   devices.

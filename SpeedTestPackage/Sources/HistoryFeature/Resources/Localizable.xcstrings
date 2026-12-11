@@ -284,13 +284,31 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Smazat všechny výsledky?"
+            "value" : "Smazat všechny výsledky testů?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear all results?"
+            "value" : "Clear all test results?"
+          }
+        }
+      }
+    },
+    "history.clear.title.served" : {
+      "comment" : "Title of the alert before deleting every served test.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat všechny testy z režimu Server?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all served tests?"
           }
         }
       }
@@ -367,6 +385,42 @@
         }
       }
     },
+    "history.empty.served.message" : {
+      "comment" : "Explains what appears in the served list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tady se zobrazí testy, které k tomuto zařízení spustí jiná zařízení."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests that other devices run against this one appear here."
+          }
+        }
+      }
+    },
+    "history.empty.served.title" : {
+      "comment" : "Shown when no served test has been saved yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádné testy v režimu Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Served Tests Yet"
+          }
+        }
+      }
+    },
     "history.empty.title" : {
       "comment" : "Shown when no test has finished yet.",
       "extractionState" : "manual",
@@ -435,6 +489,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON (with streams)"
+          }
+        }
+      }
+    },
+    "history.exportJSON.served" : {
+      "comment" : "Export menu item: the served tests as a JSON file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON"
           }
         }
       }
@@ -519,6 +591,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IP %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "history.kind.label" : {
+      "comment" : "Accessibility label of the switch between this device's tests and the tests it served.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "history.kind.served" : {
+      "comment" : "Segment of the History switch: the tests other devices ran against this one (Serve mode).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jako server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Served"
+          }
+        }
+      }
+    },
+    "history.kind.tests" : {
+      "comment" : "Segment of the History switch: the speed tests this device ran.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests"
+          }
+        }
+      }
+    },
+    "history.received.accessibility" : {
+      "comment" : "VoiceOver label of a served test's received speed. The argument is the speed in Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přijato v megabitech za sekundu: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Received %@ megabits per second"
+          }
+        }
+      }
+    },
+    "history.sent.accessibility" : {
+      "comment" : "VoiceOver label of a served test's sent speed. The argument is the speed in Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesláno v megabitech za sekundu: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent %@ megabits per second"
+          }
+        }
+      }
+    },
+    "history.served.client" : {
+      "comment" : "A served test's row title. The argument is the client's IP address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test s %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test with %@"
           }
         }
       }

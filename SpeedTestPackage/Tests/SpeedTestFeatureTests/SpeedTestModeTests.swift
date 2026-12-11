@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import HistoryFeature
 import Persistence
 import ProFeature
 import ServeFeature
@@ -62,6 +63,20 @@ import TestSupport
 
         await store.send(\.serve.view.unlockTapped) {
             $0.paywall = Paywall.State(reason: .serving)
+        }
+    }
+
+    /// History opens on the results of the screen it's opened from.
+    @Test(arguments: [(SpeedTest.Mode.test, History.Kind.tests), (.serve, .served)])
+    func historyOpensOnTheMode(mode: SpeedTest.Mode, kind: History.Kind) async {
+        var state = SpeedTest.State()
+        state.mode = mode
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        }
+
+        await store.send(\.view.historyTapped) {
+            $0.history = History.State(kind: kind)
         }
     }
 

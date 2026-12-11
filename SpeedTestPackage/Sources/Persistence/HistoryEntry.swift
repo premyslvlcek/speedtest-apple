@@ -9,8 +9,8 @@ import Foundation
 import SpeedTestKit
 import SQLiteData
 
-/// One finished run, as the history list shows it. The values are copied, not referenced: the server list
-/// changes, a past result doesn't.
+/// One finished run, or one test this device served (Pro), as the history list shows it. The values are copied, not
+/// referenced: the server list changes, a past result doesn't.
 @Table("historyEntries")
 public struct HistoryEntry: Hashable, Identifiable, Sendable {
     /// A UUID, not a row number, so iCloud sync can merge rows made on different devices.
@@ -32,6 +32,10 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
     /// The same for upload, with no retransmits (the app can't read its own).
     @Column(as: [StreamStat].JSONRepresentation.self)
     public var uploadStreams: [StreamStat] = []
+    /// A served test's average speed from the client, `nil` for a run and when the client didn't send.
+    public var receivedMbps: Double?
+    /// A served test's average speed to the client, `nil` for a run and when this device didn't send.
+    public var sentMbps: Double?
 
     public init(
         id: UUID,
@@ -44,7 +48,9 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         ipAddress: String?,
         ipProvider: String?,
         downloadStreams: [StreamStat] = [],
-        uploadStreams: [StreamStat] = []
+        uploadStreams: [StreamStat] = [],
+        receivedMbps: Double? = nil,
+        sentMbps: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -57,5 +63,32 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         self.ipProvider = ipProvider
         self.downloadStreams = downloadStreams
         self.uploadStreams = uploadStreams
+        self.receivedMbps = receivedMbps
+        self.sentMbps = sentMbps
+    }
+}
+
+public extension HistoryEntry {
+    /// A test this device served, with the client's address as the host. The run columns that must hold a value
+    /// hold none that means anything: an empty name and a download of 0, which no list shows for a served test.
+    init(id: UUID, recordedAt date: Date, served result: ServedTestResult) {
+        self.init(
+            id: id,
+            recordedAt: date,
+            serverName: "",
+            serverHost: result.info.peer,
+            pingMilliseconds: nil,
+            downloadMbps: 0,
+            uploadMbps: nil,
+            ipAddress: nil,
+            ipProvider: nil,
+            receivedMbps: result.receivedMbps,
+            sentMbps: result.sentMbps
+        )
+    }
+
+    /// A test this device served, not a run of its own.
+    var isServed: Bool {
+        receivedMbps != nil || sentMbps != nil
     }
 }

@@ -7,6 +7,8 @@
 
 import ComposableArchitecture
 import Foundation
+import HistoryFeature
+import Persistence
 import ProFeature
 import SpeedTestKit
 import SwiftUI
@@ -90,7 +92,10 @@ public struct Serve: Sendable {
         }
     }
 
+    @Dependency(\.date.now) var now
+    @Dependency(\.historyClient) var historyClient
     @Dependency(\.serveService) var serveService
+    @Dependency(\.uuid) var uuid
 
     public init() {}
 
@@ -99,8 +104,16 @@ public struct Serve: Sendable {
             switch action {
             case let .event(event):
                 state.apply(event)
+                // A test that ran to its end goes into History; one that ended early has nothing worth keeping.
+                guard case let .testFinished(result) = event, result.receivedMbps != nil || result.sentMbps != nil
+                else {
+                    return .none
+                }
 
-                return .none
+                let entry = HistoryEntry(id: uuid(), recordedAt: now, served: result)
+                return .run { _ in
+                    historyClient.save(entry)
+                }
 
             case let .proChanged(isPro):
                 guard isPro else {
