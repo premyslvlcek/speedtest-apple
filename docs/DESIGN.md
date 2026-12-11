@@ -65,7 +65,7 @@ Each numbered step is one effect and one action back into the reducer.
    failure. At the same time as the first step, `ClientIPLookup` asks our demo server for the public address
    (`GET https://iperf.silverden.cz/ip`, answering `{"ip":"…"}`) for the line under the card; it has its own effect,
    so a failed lookup only hides the line, and Stop doesn't cancel it.
-2. **Load the servers.** `ServerCatalog` reads `https://silverden.cz/lopecast/servers.json` with a 3 s timeout, so the
+2. **Load the servers.** `ServerCatalog` reads `https://iperf.silverden.cz/servers.json` with a 3 s timeout, so the
    hosted servers change without an app update. Anything else (offline, a timeout, a non-2xx answer, a file it can't
    read, or one with no usable server) means the list built into the app. Entries that don't decode, have an empty
    name or host, or ports that aren't a valid range are skipped, and so are repeats. It never fails.

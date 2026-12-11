@@ -8,18 +8,18 @@
 import Foundation
 
 public extension ServerCatalog {
-    /// The list on our website. Changing it changes the servers without an app update.
+    /// The list on the demo server, next to its `/ip`. Changing it changes the servers without an app update.
     static let remoteURL: URL = {
-        guard let url = URL(string: "https://silverden.cz/lopecast/servers.json") else {
+        guard let url = URL(string: "https://iperf.silverden.cz/servers.json") else {
             preconditionFailure("The catalog URL is a constant")
         }
         return url
     }()
 
-    /// The list built into the app, used whenever the remote one can't be read. The demo server's address works
-    /// once its DNS record points at the server.
+    /// The list built into the app, used whenever the remote one can't be read: the demo server, four ports, one
+    /// test per port at a time.
     static let bundled: [Server] = [
-        Server(name: "Silverden demo", host: "iperf.silverden.cz", ports: 5201 ... 5210, source: .hosted)
+        Server(name: "Silverden demo", host: "iperf.silverden.cz", ports: 5201 ... 5204, source: .hosted)
     ]
 
     /// The remote list, read with an ephemeral session and no cache, so a changed list takes effect at once. Any
