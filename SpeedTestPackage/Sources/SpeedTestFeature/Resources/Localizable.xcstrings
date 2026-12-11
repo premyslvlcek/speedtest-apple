@@ -595,6 +595,60 @@
         }
       }
     },
+    "mode.label" : {
+      "comment" : "Accessibility label of the Test / Serve switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Režim"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
+    "mode.serve" : {
+      "comment" : "Segmented switch at the top: let other devices measure to this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve"
+          }
+        }
+      }
+    },
+    "mode.test" : {
+      "comment" : "Segmented switch at the top: measure the speed from this device.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        }
+      }
+    },
     "note.icmpBlocked" : {
       "comment" : "Note when no server answered the ping.",
       "extractionState" : "manual",

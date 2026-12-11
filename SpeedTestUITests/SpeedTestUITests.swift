@@ -47,4 +47,20 @@ final class SpeedTestUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the finished run isn't in the history")
         XCTAssertTrue(row.label.contains("203.0.113.7"), "unexpected row: \(row.label)")
     }
+
+    /// The Test / Serve switch swaps the screen. The scripted run has no Pro, so Serve shows its lock and listens on
+    /// nothing.
+    @MainActor
+    func testTheSwitchShowsServeAndComesBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-scriptedRun", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        let picker = app.segmentedControls["modePicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        picker.buttons["Serve"].tap()
+        XCTAssertTrue(app.buttons["unlockServeButton"].waitForExistence(timeout: 5), "Serve isn't showing")
+        picker.buttons["Test"].tap()
+        XCTAssertTrue(app.buttons["startStopButton"].waitForExistence(timeout: 5), "the test didn't come back")
+    }
 }

@@ -11,7 +11,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 ## Layout
 
 - `SpeedTest/`: the app target (`@main`, scenes, assets). Kept thin.
-- `SpeedTestPackage/`: all the real code, in nine modules.
+- `SpeedTestPackage/`: all the real code, in ten modules.
   - `ICMP`: ICMP echo over unprivileged datagram sockets. No third-party dependencies.
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),
     pinned by fixtures captured from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework, tested
@@ -32,8 +32,10 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     Mac sidebar, and the iPhone's menu and sheet.
   - `ProFeature`: the Pro unlock: `PurchaseClient` (StoreKit 2, one non-consumable), the `isPro` shared flag and
     the paywall sheet.
-  - `SpeedTestFeature`: the reducer that drives a run step by step, and the screen.
-- `SpeedTestUITests/`: one XCUITest smoke test of the app's wiring against the scripted run (`-scriptedRun`, Debug
+  - `ServeFeature`: the Serve screen (Pro): this device as an iperf3 server while the screen is on and the app in
+    the foreground, its addresses and port, the client's test and the last one.
+  - `SpeedTestFeature`: the reducer that drives a run step by step, and the screen, with the Test / Serve switch.
+- `SpeedTestUITests/`: XCUITest smoke tests of the app's wiring against the scripted run (`-scriptedRun`, Debug
   builds only).
 - `docs/DESIGN.md`: the technical design.
 - `docs/icon/`: the app icon's sources (`icon.py` writes the SVGs) and how to regenerate the PNGs.
@@ -142,7 +144,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   `bigNumber` (its label is the phase), `uploadToggle`, `ipField`, `historyButton`, `historyRow`, `historyHiddenRow`, `serverPicker`
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
-  `exportButton`, `syncToggle`.
+  `exportButton`, `syncToggle`, `modePicker`, `serveAddress`, `servePortField`, `unlockServeButton`,
+  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

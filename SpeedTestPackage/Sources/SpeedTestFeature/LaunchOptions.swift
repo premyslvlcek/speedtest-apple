@@ -27,8 +27,8 @@ enum LaunchOptions {
         #endif
     }()
 
-    /// `-serve`: serves iperf3 tests on port 5201 from launch and logs them (category "Serve"), so `iperf3 -c` can
-    /// test against the app before the Serve screen exists.
+    /// `-serve`: opens on the Serve screen. With `-proOwned` it serves at once, so `iperf3 -c` can test against the
+    /// app without a tap.
     static let isServing: Bool = {
         #if DEBUG
             ProcessInfo.processInfo.arguments.contains("-serve")

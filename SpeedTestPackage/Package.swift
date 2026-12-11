@@ -33,6 +33,7 @@ let package = Package(
         .library(name: "HistoryFeature", targets: ["HistoryFeature"]),
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "ProFeature", targets: ["ProFeature"]),
+        .library(name: "ServeFeature", targets: ["ServeFeature"]),
         .library(name: "ServersFeature", targets: ["ServersFeature"]),
         .library(name: "SpeedTestFeature", targets: ["SpeedTestFeature"])
     ],
@@ -106,9 +107,16 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "ServeFeature",
+            dependencies: ["DesignSystem", "ProFeature", "SpeedTestKit", composableArchitecture],
+            resources: [.process("Resources")],
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "SpeedTestFeature",
             dependencies: [
                 "HistoryFeature",
+                "ServeFeature",
                 "Persistence",
                 "ProFeature",
                 "ServersFeature",
@@ -191,6 +199,18 @@ let package = Package(
                 composableArchitecture,
                 dependenciesTestSupport,
                 sqliteData
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "ServeFeatureTests",
+            dependencies: [
+                "ServeFeature",
+                "ProFeature",
+                "SpeedTestKit",
+                "TestSupport",
+                composableArchitecture,
+                dependenciesTestSupport
             ],
             swiftSettings: swiftSettings
         ),

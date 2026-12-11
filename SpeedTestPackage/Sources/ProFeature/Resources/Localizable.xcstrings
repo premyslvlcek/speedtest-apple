@@ -109,6 +109,24 @@
         }
       }
     },
+    "paywall.feature.serving" : {
+      "comment" : "Pro feature: this device as an iperf3 server.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše zařízení jako iperf3 servery pro sebe navzájem"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your devices as iperf3 servers for each other"
+          }
+        }
+      }
+    },
     "paywall.feature.sync" : {
       "comment" : "Pro feature: iCloud sync.",
       "extractionState" : "manual",
@@ -309,6 +327,24 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "paywall.reason.serving" : {
+      "comment" : "Pro sheet opened from the Serve screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měření rychlosti k tomuto zařízení z jiných zařízení je součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letting other devices measure their speed to this one is part of Pro."
           }
         }
       }

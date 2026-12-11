@@ -1,0 +1,402 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "serve.command" : {
+      "comment" : "Serve screen footer: the command to run on a computer, e.g. From a computer: iperf3 -c 192.168.1.20.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z počítače: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From a computer: %@"
+          }
+        }
+      }
+    },
+    "serve.device.header" : {
+      "comment" : "Serve screen: header over this device's addresses and port.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zařízení"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device"
+          }
+        }
+      }
+    },
+    "serve.end.clientGaveUp" : {
+      "comment" : "Serve screen: the client stopped the last test.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klient test zastavil."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The client stopped the test."
+          }
+        }
+      }
+    },
+    "serve.end.failed" : {
+      "comment" : "Serve screen: the last test's connection was lost.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spojení se přerušilo."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection was lost."
+          }
+        }
+      }
+    },
+    "serve.end.refused" : {
+      "comment" : "Serve screen: the last test was refused; the number is iperf3's error number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odmítnuto: klient chtěl volbu, kterou Lopecast nepodporuje (chyba iperf3 %lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused: the client asked for an option Lopecast doesn't serve (iperf3 error %lld)."
+          }
+        }
+      }
+    },
+    "serve.end.timedOut" : {
+      "comment" : "Serve screen: the client stopped answering, so the test was ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klient přestal odpovídat, test byl ukončen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The client stopped responding, so the test was ended."
+          }
+        }
+      }
+    },
+    "serve.error.localNetworkDenied" : {
+      "comment" : "Serve screen: the user didn't allow the local network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast nemá přístup k místní síti. Povolte ho v Nastavení › Soukromí a zabezpečení › Místní síť."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast can't use the local network. Allow it in Settings › Privacy & Security › Local Network."
+          }
+        }
+      }
+    },
+    "serve.error.portInUse" : {
+      "comment" : "Serve screen: another app listens on the port. The number is the port.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %lld používá jiná aplikace. Zvolte jiný port."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app uses port %lld. Choose another port."
+          }
+        }
+      }
+    },
+    "serve.error.stopped" : {
+      "comment" : "Serve screen: the server stopped (no network, say).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server se zastavil."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server stopped."
+          }
+        }
+      }
+    },
+    "serve.last.header" : {
+      "comment" : "Serve screen: header over the last test's result.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poslední test"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last test"
+          }
+        }
+      }
+    },
+    "serve.locked" : {
+      "comment" : "Serve screen without Pro: what serving does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiná zařízení a iperf3 můžou měřit rychlost k tomuto zařízení. Součást Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other devices and iperf3 can measure their speed to this one. Part of Pro."
+          }
+        }
+      }
+    },
+    "serve.noAddress" : {
+      "comment" : "Serve screen when the device has no Wi-Fi or Ethernet address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojte zařízení k Wi-Fi nebo Ethernetu, aby se k němu mohla připojit jiná zařízení."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Wi-Fi or Ethernet so other devices can reach this one."
+          }
+        }
+      }
+    },
+    "serve.now.header" : {
+      "comment" : "Serve screen: header over the test running now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Právě teď"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
+    "serve.port" : {
+      "comment" : "Serve screen: label of the port field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        }
+      }
+    },
+    "serve.received" : {
+      "comment" : "Serve screen: the speed this device receives at.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přijato"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Received"
+          }
+        }
+      }
+    },
+    "serve.retry" : {
+      "comment" : "Serve screen: button that starts the server again after it stopped.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkusit znovu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "serve.sent" : {
+      "comment" : "Serve screen: the speed this device sends at.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesláno"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        }
+      }
+    },
+    "serve.speed" : {
+      "comment" : "A speed on the Serve screen, e.g. 940 Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mbps"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mbps"
+          }
+        }
+      }
+    },
+    "serve.starting" : {
+      "comment" : "Serve screen while the server starts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spouští se…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        }
+      }
+    },
+    "serve.testWith" : {
+      "comment" : "Serve screen: the client's address during a test, e.g. Test with 192.168.1.30.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test s %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test with %@"
+          }
+        }
+      }
+    },
+    "serve.unlock" : {
+      "comment" : "Serve screen without Pro: the button that opens the Pro sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odemknout Pro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Pro"
+          }
+        }
+      }
+    },
+    "serve.waiting" : {
+      "comment" : "Serve screen: no client is testing yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čeká se na klienta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for a client"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

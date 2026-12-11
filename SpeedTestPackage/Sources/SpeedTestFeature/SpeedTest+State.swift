@@ -28,11 +28,19 @@ extension SpeedTest.State {
         isPro ? storedOptions?.options ?? .standard : .standard
     }
 
-    /// A clean screen for a new run. The servers stay: they're the user's, not the run's.
+    /// A clean screen for a new run. The servers stay: they're the user's, not the run's; and so does Serve, whose
+    /// listener keeps running.
     mutating func reset() {
-        let servers = servers
+        let (servers, mode, serve) = (servers, mode, serve)
         self = Self()
         self.servers = servers
+        self.mode = mode
+        self.serve = serve
+    }
+
+    /// The Test / Serve switch waits while a run or a client's test goes on.
+    var isModeLocked: Bool {
+        isRunning || serve.test != nil
     }
 
     mutating func select(_ candidate: Candidate, port: UInt16, reason: SelectionReason) {
