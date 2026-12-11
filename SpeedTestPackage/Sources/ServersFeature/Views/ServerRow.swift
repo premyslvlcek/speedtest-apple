@@ -38,3 +38,23 @@ struct AutomaticRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// A nearby device: its name, and its local host and port under it.
+struct NearbyRow: View {
+    let server: NearbyServer
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: server.name)
+                Text(verbatim: Server(nearby: server).address)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: "antenna.radiowaves.left.and.right")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("nearbyRow")
+    }
+}

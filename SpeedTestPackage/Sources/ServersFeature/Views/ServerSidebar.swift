@@ -63,7 +63,9 @@ public struct ServerSidebar: View {
                     Text(.serversEmptyMessage)
                 }
             }
+            nearbySection
         }
+        .task { await send(.task).finish() }
         .disabled(isLocked)
         .accessibilityIdentifier("serverSidebar")
         .toolbar {
@@ -87,6 +89,29 @@ public struct ServerSidebar: View {
         }
     }
 
+    /// The devices found with Lopecast in Serve mode, or the button that starts looking for them.
+    private var nearbySection: some View {
+        Section {
+            if store.findsNearby {
+                ForEach(store.nearby) { server in
+                    NearbyRow(server: server)
+                        .tag(ServerChoice.nearby(server.name))
+                }
+            } else {
+                Button {
+                    send(.findNearbyTapped)
+                } label: {
+                    Text(.serversNearbyFind)
+                }
+                .accessibilityIdentifier("findNearbyButton")
+            }
+        } header: {
+            Text(.serversNearbyHeader)
+        } footer: {
+            NearbyFooter(store: store)
+        }
+    }
+
     /// Choosing a row; a list can't choose nothing, so the binding is never set to `nil`.
     private var selection: Binding<ServerChoice?> {
         Binding {
@@ -95,6 +120,21 @@ public struct ServerSidebar: View {
             if let choice {
                 send(.chosen(choice))
             }
+        }
+    }
+}
+
+/// Under the nearby devices: what finding them means before it's on, what appears once it is, or why nothing can.
+struct NearbyFooter: View {
+    let store: StoreOf<ServerList>
+
+    var body: some View {
+        if !store.findsNearby {
+            Text(.serversNearbyExplain)
+        } else if store.nearbyStatus == .denied {
+            Text(.serversNearbyDenied)
+        } else if store.nearby.isEmpty {
+            Text(.serversNearbyEmpty)
         }
     }
 }

@@ -38,14 +38,14 @@ App target (iOS universal + macOS)
 |---|---|---|
 | `ICMP` | Darwin, Foundation | Sending and parsing ICMP echo requests, usable by any app. |
 | `IPerf3` | Foundation, Network | An iperf3 client and server: the protocol's messages, pinned by captures from iperf 3.22.1; `ClientSession`, one TCP test on Network.framework; `IPerf3Listener` and `ServerSession`, the server side. |
-| `SpeedTestKit` | ICMP, IPerf3, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping; `ServeService`, which serves iperf3 tests. No UI, no TCA. |
+| `SpeedTestKit` | ICMP, IPerf3, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping; `ServeService`, which serves iperf3 tests; `NearbyBrowser`, which finds the devices that do. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
 | `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, `testOptions` (one row), all with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
 | `ServeFeature` | SpeedTestKit, ProFeature, DesignSystem, TCA | The Serve screen (Pro): serving while it's on screen and the app is in the foreground, the addresses and the port (per device, not synced), the client's test live and the last one. |
-| `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
+| `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers and nearby devices: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
 prepares the dependencies right before it: the database; for the UI test, the scripted clients and an in-memory
@@ -185,6 +185,13 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   columns that must hold a value hold an empty name and a download of 0, which nothing shows for a served test.
   History shows runs or served tests, never both (their numbers mean different things), with a Tests / Served switch
   that opens on the main screen's mode; each kind has its own free limit, Clear and export.
+- **Nearby** (free): the server list's Nearby section (the sidebar on iPad and Mac, the menu on iPhone) lists the
+  devices advertising `_lopecast._tcp`, found with `NWBrowser` (`NearbyBrowser`). Each is resolved to its
+  `Name.local` host and port with DNS-SD (`BonjourResolver`), which sends nothing to the device: Network.framework
+  resolves a service only by connecting to it, which would be an iperf3 connection without a cookie. A picked device
+  is measured like a saved server (pinged, then tested on its port) and isn't remembered between launches. The list
+  looks only after the user taps Find Nearby Devices (`findsNearby`, remembered), so the local network prompt comes
+  from that tap; a denial shows where to allow it.
 - **macOS sandbox:** `ENABLE_INCOMING_NETWORK_CONNECTIONS` (the `network.server` entitlement). `NSBonjourServices`
   lists `_lopecast._tcp`, and the local network text covers serving.
 

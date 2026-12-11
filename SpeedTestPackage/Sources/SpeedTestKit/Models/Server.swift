@@ -14,6 +14,8 @@ public struct Server: Sendable, Hashable, Identifiable {
         case hosted
         /// One the user added.
         case saved
+        /// Another device with Lopecast in Serve mode, found on the local network.
+        case nearby
     }
 
     /// What the app shows, as the catalog or the user wrote it.
