@@ -1,0 +1,21 @@
+//
+//  ClientIPDTOTests.swift
+//  LopecastKitTests
+//
+//  Created by Premysl Vlcek on 02.10.2026.
+//
+
+import Foundation
+import Testing
+
+@testable import LopecastKit
+
+@Suite struct ClientIPDTOTests {
+    @Test func anEmptyProviderCountsAsUnknown() throws {
+        let data = Data(#"{"ip":"2001:db8::7","isp":""}"#.utf8)
+
+        let clientIP = try ClientIP(dto: JSONDecoder().decode(ClientIPDTO.self, from: data))
+
+        #expect(clientIP == ClientIP(address: "2001:db8::7", provider: nil))
+    }
+}
