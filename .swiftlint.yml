@@ -3,10 +3,10 @@
 #
 
 included:
-  - SpeedTest
-  - SpeedTestPackage/Sources
-  - SpeedTestPackage/Tests
-  - SpeedTestUITests
+  - Lopecast
+  - LopecastPackage/Sources
+  - LopecastPackage/Tests
+  - LopecastUITests
 
 excluded:
   - "**/.build"

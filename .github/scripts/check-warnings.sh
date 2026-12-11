@@ -10,7 +10,7 @@ set -eo pipefail
 
 log="$1"
 root="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}"
-pattern="^${root}/(SpeedTest|SpeedTestUITests|SpeedTestPackage/Sources|SpeedTestPackage/Tests)/[^:]+:[0-9]+:[0-9]+: warning: "
+pattern="^${root}/(Lopecast|LopecastUITests|LopecastPackage/Sources|LopecastPackage/Tests)/[^:]+:[0-9]+:[0-9]+: warning: "
 
 if grep -E "$pattern" "$log" | sort -u; then
     echo "error: compiler warnings in this repository's sources (listed above)"

@@ -10,8 +10,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 
 ## Layout
 
-- `SpeedTest/`: the app target (`@main`, scenes, assets). Kept thin.
-- `SpeedTestPackage/`: all the real code, in ten modules.
+- `Lopecast/`: the app target (`@main`, scenes, assets). Kept thin.
+- `LopecastPackage/`: all the real code, in ten modules.
   - `ICMP`: ICMP echo over unprivileged datagram sockets. No third-party dependencies.
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),
     pinned by fixtures captured from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework, tested
@@ -19,7 +19,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     by cookie), `ServerSession` (one test), `ClientRequest` and `ServerLimits` (what it refuses, with iperf3's error
     numbers), tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
     third-party dependencies.
-  - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
+  - `LopecastKit`: the dependency clients of a run, the transfer meter and the pure rules (server
     selection, throughput sampling, error mapping), `ServeService`, which serves iperf3 tests (Pro), and
     `NearbyBrowser`, which finds the devices that do. No UI and no
     TCA.
@@ -36,14 +36,14 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     the paywall sheet.
   - `ServeFeature`: the Serve screen (Pro): this device as an iperf3 server while the screen is on and the app in
     the foreground, its addresses and port, the client's test and the last one.
-  - `SpeedTestFeature`: the reducer that drives a run step by step, and the screen, with the Test / Serve switch.
-- `SpeedTestUITests/`: XCUITest smoke tests of the app's wiring against the scripted run (`-scriptedRun`, Debug
+  - `LopecastFeature`: the reducer that drives a run step by step, and the screen, with the Test / Serve switch.
+- `LopecastUITests/`: XCUITest smoke tests of the app's wiring against the scripted run (`-scriptedRun`, Debug
   builds only).
 - `docs/DESIGN.md`: the technical design.
 - `docs/icon/`: the app icon's sources (`icon.py` writes the SVGs) and how to regenerate the PNGs.
-- `SpeedTest/SpeedTest.entitlements` (iOS) and `SpeedTest-macOS.entitlements`: iCloud (CloudKit,
+- `Lopecast/Lopecast.entitlements` (iOS) and `Lopecast-macOS.entitlements`: iCloud (CloudKit,
   `iCloud.cz.silverden.lopecast`) and push. The app is `cz.silverden.lopecast`, signed by team `AXJ7TW34PH`.
-- `StoreKit/Lopecast.storekit`: the Pro product for local purchases. Pick it in the SpeedTest scheme (Edit Scheme ›
+- `StoreKit/Lopecast.storekit`: the Pro product for local purchases. Pick it in the Lopecast scheme (Edit Scheme ›
   Run › Options › StoreKit Configuration) to buy and restore without App Store Connect.
 
 ## Build and test
@@ -52,28 +52,28 @@ Run from the repository root. The package is built and tested with `xcodebuild`,
 SwiftPM on the command line doesn't compile String Catalogs or generate their symbols.
 
 ```bash
-# All package tests on macOS (run inside SpeedTestPackage/)
-xcodebuild test -scheme SpeedTestPackage-Package -destination 'platform=macOS' -skipMacroValidation
+# All package tests on macOS (run inside LopecastPackage/)
+xcodebuild test -scheme LopecastPackage-Package -destination 'platform=macOS' -skipMacroValidation
 
 # One test target, or one suite
-xcodebuild test -scheme SpeedTestPackage-Package -destination 'platform=macOS' -skipMacroValidation \
+xcodebuild test -scheme LopecastPackage-Package -destination 'platform=macOS' -skipMacroValidation \
   -only-testing:ICMPTests
-xcodebuild test -scheme SpeedTestPackage-Package -destination 'platform=macOS' -skipMacroValidation \
-  -only-testing:SpeedTestKitTests/TransferMeterTests
+xcodebuild test -scheme LopecastPackage-Package -destination 'platform=macOS' -skipMacroValidation \
+  -only-testing:LopecastKitTests/TransferMeterTests
 
-# Package tests on the iOS simulator (run inside SpeedTestPackage/)
-xcodebuild test -scheme SpeedTestPackage-Package \
+# Package tests on the iOS simulator (run inside LopecastPackage/)
+xcodebuild test -scheme LopecastPackage-Package \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -skipMacroValidation
 
 # The app
-xcodebuild build -project SpeedTest.xcodeproj -scheme SpeedTest \
+xcodebuild build -project Lopecast.xcodeproj -scheme Lopecast \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -skipMacroValidation
-xcodebuild build -project SpeedTest.xcodeproj -scheme SpeedTest -destination 'platform=macOS' \
+xcodebuild build -project Lopecast.xcodeproj -scheme Lopecast -destination 'platform=macOS' \
   -skipMacroValidation CODE_SIGNING_ALLOWED=NO
 
 # The UI test (iOS simulator, scripted run)
-xcodebuild test -project SpeedTest.xcodeproj -scheme SpeedTest \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -only-testing:SpeedTestUITests -skipMacroValidation
+xcodebuild test -project Lopecast.xcodeproj -scheme Lopecast \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -only-testing:LopecastUITests -skipMacroValidation
 
 # Format and lint (both must be clean before a commit)
 ./swiftformat.sh && ./swiftlint.sh
@@ -184,7 +184,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   the trait keeps it on until the last test using it has finished. A suite that creates a `TestStore` gets the trait
   too: a `TestStore` turns the switch on and, when released, puts back what it found, which could switch it off
   under another suite. `TestClock` wakes sleepers on time, so a rule about late wake-ups is tested as a pure
-  function, or on `LateClock` (`SpeedTestKitTests`), an `ImmediateClock` that wakes every sleeper 1 ms late.
+  function, or on `LateClock` (`LopecastKitTests`), an `ImmediateClock` that wakes every sleeper 1 ms late.
 - Every test and every assertion must be able to fail for a plausible bug in this repository's code. No
   tautologies: don't restate a literal or a one-line computed property, don't test the standard library or a
   dependency, and don't round-trip our own encoder and decoder when fixtures already pin both directions.

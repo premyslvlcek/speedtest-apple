@@ -2,7 +2,7 @@
 #
 # python3 icon.py writes final-{light,dark,tinted,mac}.svg. To render them (WebKit, so the gradient survives):
 #   for f in light dark tinted mac; do qlmanage -t -s 1024 -o . final-$f.svg; done
-# then mask the Mac corners and resize into SpeedTest/Assets.xcassets/AppIcon.appiconset (see docs/icon/README.md).
+# then mask the Mac corners and resize into Lopecast/Assets.xcassets/AppIcon.appiconset (see docs/icon/README.md).
 import math,sys
 STOPS=[('0','#00f0fc'),('0.5','#1673e4'),('1','#a035f8')]
 def pt(cx,cy,r,a): return (cx+r*math.cos(math.radians(a)),cy-r*math.sin(math.radians(a)))

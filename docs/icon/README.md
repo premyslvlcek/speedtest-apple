@@ -10,7 +10,7 @@ To update the asset catalog:
 ```sh
 cd docs/icon && python3 icon.py
 for f in light dark tinted mac; do qlmanage -t -s 1024 -o . final-$f.svg; done
-A=../../SpeedTest/Assets.xcassets/AppIcon.appiconset
+A=../../Lopecast/Assets.xcassets/AppIcon.appiconset
 for f in light dark tinted; do magick final-$f.svg.png -alpha off PNG24:final-$f.png; done
 cp final-light.png $A/AppIcon.png; cp final-dark.png $A/AppIcon-Dark.png; cp final-tinted.png $A/AppIcon-Tinted.png
 magick final-mac.svg.png \( -size 1024x1024 xc:black -fill white -draw "roundrectangle 100,100,923,923,185,185" \) \

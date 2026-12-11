@@ -2,7 +2,7 @@
 #
 # Formats Swift sources with the SwiftFormat version pinned in the Mintfile.
 #
-#   ./swiftformat.sh                 format SpeedTest, SpeedTestPackage and SpeedTestUITests
+#   ./swiftformat.sh                 format Lopecast, LopecastPackage and LopecastUITests
 #   ./swiftformat.sh --lint          report what would change and fail instead of rewriting (CI)
 #   ./swiftformat.sh [--lint] paths  only the given paths
 #
@@ -18,7 +18,7 @@ fi
 
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 ]]; then
-    for path in SpeedTest SpeedTestPackage SpeedTestUITests; do
+    for path in Lopecast LopecastPackage LopecastUITests; do
         if [[ -e "$path" ]]; then
             targets+=("$path")
         fi

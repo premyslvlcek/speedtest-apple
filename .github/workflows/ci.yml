@@ -60,22 +60,22 @@ jobs:
       # Through xcodebuild, not `swift test`: SwiftPM on the command line doesn't compile String Catalogs or
       # generate their symbols.
       - name: Package tests (macOS)
-        working-directory: SpeedTestPackage
+        working-directory: LopecastPackage
         run: |
           set -o pipefail
           xcodebuild test \
-            -scheme SpeedTestPackage-Package \
+            -scheme LopecastPackage-Package \
             -destination 'platform=macOS' \
             -skipMacroValidation \
             -quiet 2>&1 | tee ../package-tests-macos.log
           ../.github/scripts/check-warnings.sh ../package-tests-macos.log
 
       - name: Package tests (iOS)
-        working-directory: SpeedTestPackage
+        working-directory: LopecastPackage
         run: |
           set -o pipefail
           xcodebuild test \
-            -scheme SpeedTestPackage-Package \
+            -scheme LopecastPackage-Package \
             -destination "$IOS_DESTINATION" \
             -skipMacroValidation \
             -quiet 2>&1 | tee ../package-tests-ios.log
@@ -85,8 +85,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project SpeedTest.xcodeproj \
-            -scheme SpeedTest \
+            -project Lopecast.xcodeproj \
+            -scheme Lopecast \
             -destination "$IOS_DESTINATION" \
             -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
@@ -97,8 +97,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project SpeedTest.xcodeproj \
-            -scheme SpeedTest \
+            -project Lopecast.xcodeproj \
+            -scheme Lopecast \
             -destination 'platform=macOS' \
             -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
@@ -110,10 +110,10 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project SpeedTest.xcodeproj \
-            -scheme SpeedTest \
+            -project Lopecast.xcodeproj \
+            -scheme Lopecast \
             -destination "$IOS_DESTINATION" \
-            -only-testing:SpeedTestUITests \
+            -only-testing:LopecastUITests \
             -skipMacroValidation \
             -resultBundlePath build/UITests.xcresult \
             -quiet 2>&1 | tee ui-tests.log

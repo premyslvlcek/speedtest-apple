@@ -29,11 +29,11 @@ closest to you, pings each of them with real ICMP, and measures the download spe
 
 | File | What's there |
 |---|---|
-| [`SpeedTest+Run.swift`](SpeedTestPackage/Sources/SpeedTestFeature/SpeedTest+Run.swift) | The run as reducer steps: fetch, ping, choose, measure, fail over |
-| [`Pinger.swift`](SpeedTestPackage/Sources/ICMP/Pinger.swift), [`PingSession.swift`](SpeedTestPackage/Sources/ICMP/PingSession.swift) | ICMP echo over unprivileged sockets, and the reply matching |
-| [`ServerSelector.swift`](SpeedTestPackage/Sources/SpeedTestKit/ServerSelector.swift) | The five closest, and the ranking by ping |
-| [`TransferMeterLive.swift`](SpeedTestPackage/Sources/SpeedTestKit/TransferMeter/TransferMeterLive.swift) | First byte against the stall timeout, then a sample every 250 ms |
-| [`SpeedTestTransferTests.swift`](SpeedTestPackage/Tests/SpeedTestFeatureTests/SpeedTestTransferTests.swift) | What an exhaustive `TestStore` test of the run looks like |
+| [`SpeedTest+Run.swift`](LopecastPackage/Sources/LopecastFeature/SpeedTest+Run.swift) | The run as reducer steps: fetch, ping, choose, measure, fail over |
+| [`Pinger.swift`](LopecastPackage/Sources/ICMP/Pinger.swift), [`PingSession.swift`](LopecastPackage/Sources/ICMP/PingSession.swift) | ICMP echo over unprivileged sockets, and the reply matching |
+| [`ServerSelector.swift`](LopecastPackage/Sources/LopecastKit/ServerSelector.swift) | The five closest, and the ranking by ping |
+| [`TransferMeterLive.swift`](LopecastPackage/Sources/LopecastKit/TransferMeter/TransferMeterLive.swift) | First byte against the stall timeout, then a sample every 250 ms |
+| [`SpeedTestTransferTests.swift`](LopecastPackage/Tests/LopecastFeatureTests/SpeedTestTransferTests.swift) | What an exhaustive `TestStore` test of the run looks like |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | The full design: flow, measurement rules, concurrency, errors, testing |
 
 ## What it does
@@ -65,7 +65,7 @@ the task asks.
 ## Running it
 
 - **Xcode 27 or newer;** iOS 17 or macOS 14. CI builds and tests with the newest Xcode on its runner.
-- Open `SpeedTest.xcodeproj`, pick your own team under Signing & Capabilities, and run the `SpeedTest` scheme on an
+- Open `Lopecast.xcodeproj`, pick your own team under Signing & Capabilities, and run the `Lopecast` scheme on an
   iPhone, an iPad, a simulator or "My Mac".
 - **ICMP works on a device, in the Simulator and in the sandboxed Mac app;** unprivileged ICMP sockets need no
   entitlement.
@@ -132,7 +132,7 @@ say what happened. Errors appear inline with Try Again, never as alerts.
 **Privacy.** Only `https` hosts under `wifiman.me` are accepted from the directory. Nothing is sent anywhere else, and
 nothing is cached: the directory and the transfers use ephemeral sessions. History stays on the device, in the app's
 container (encrypted at rest on iOS; on a Mac, with FileVault). The app's privacy manifest
-(`SpeedTest/PrivacyInfo.xcprivacy`) declares no tracking and no collected data, and one required-reason API:
+(`Lopecast/PrivacyInfo.xcprivacy`) declares no tracking and no collected data, and one required-reason API:
 `UserDefaults`, which keeps the upload switch.
 
 **Beyond the brief, kept out of the way.** The main screen is the brief's screen. Upload is a switch below the card
