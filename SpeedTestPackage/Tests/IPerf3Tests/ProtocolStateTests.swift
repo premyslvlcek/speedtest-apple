@@ -50,4 +50,11 @@ import Testing
     @Test func aPayloadOfAnotherLengthIsRejected() {
         #expect(IPerf3Error(serverErrorPayload: Data([0x00, 0x00, 0x00, 0x07])) == nil)
     }
+
+    @Test func theRefusalOfATooLongTestMatchesIPerf3sOwnServer() throws {
+        let reply = Data([ProtocolState.parameterExchange.byte, ProtocolState.serverError.byte])
+            + IPerf3Error.serverErrorPayload(code: ErrorNumber.durationExceeded)
+
+        #expect(try reply == Fixture.data("over-cap-reply", extension: "bin"))
+    }
 }

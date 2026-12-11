@@ -13,9 +13,20 @@ import Testing
 ///
 /// - `reverse-*`: `iperf3 -c 127.0.0.1 -t 1 -P 3 -R` (download)
 /// - `upload-parameters`: `iperf3 -c 127.0.0.1 -t 1 -P 3`
+///
+/// And on 2026-12-11, for the server side:
+///
+/// - `bidir-parameters`: `iperf3 -c 127.0.0.1 -t 1 -P 2 --bidir`
+/// - `udp-parameters`: `iperf3 -c 127.0.0.1 -u -t 1`
+/// - `bytes-parameters`: `iperf3 -c 127.0.0.1 -n 1M`
+/// - `options-parameters`: `iperf3 -c 127.0.0.1 -t 1 --get-server-output -O 1 -b 100M -w 256K`
+/// - `over-cap-reply.bin`: every byte the server sent for `iperf3 -c 127.0.0.1 -t 10` to
+///   `iperf3 -s --server-max-duration 5`
 enum Fixture {
-    static func data(_ name: String) throws -> Data {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+    static func data(_ name: String, extension: String = "json") throws -> Data {
+        let url = try #require(
+            Bundle.module.url(forResource: name, withExtension: `extension`, subdirectory: "Fixtures")
+        )
         return try Data(contentsOf: url)
     }
 

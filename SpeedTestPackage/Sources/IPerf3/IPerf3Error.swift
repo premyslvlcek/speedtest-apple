@@ -44,4 +44,13 @@ public extension IPerf3Error {
         let systemError = bytes[4 ..< 8].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
         self = .serverError(code: Int32(bitPattern: code), systemError: Int32(bitPattern: systemError))
     }
+
+    /// The 8 bytes a server writes after a `serverError` state byte: `code` (`i_errno`), then `systemError`, both
+    /// big-endian.
+    static func serverErrorPayload(code: Int32, systemError: Int32 = 0) -> Data {
+        Data([code, systemError].flatMap { value in
+            let bits = UInt32(bitPattern: value)
+            return [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: bits >> $0) }
+        })
+    }
 }
