@@ -306,7 +306,11 @@ private extension ServerSession {
 
         try await control.send(.exchangeResults)
         let theirs = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
-        try await control.sendFrame(TestResults.measured(streamBytes: streamBytes, endTime: elapsed.seconds))
+        try await control.sendFrame(TestResults.measured(
+            streamBytes: streamBytes,
+            endTime: elapsed.seconds,
+            isSender: request.direction != .clientSends
+        ))
         try await control.send(.displayResults)
         // iperf3's client sends `done` and closes; one that closes without it has still seen the results.
         _ = try? await control.receiveState()

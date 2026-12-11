@@ -37,8 +37,14 @@ public final class IPerf3Listener: Sendable {
     private let state = OSAllocatedUnfairLock(initialState: State())
 
     /// A listener on `port` (0 for any free port) of every interface, or of 127.0.0.1 only with `loopbackOnly`.
-    /// Not started yet: `start()` starts it.
-    public init(port: UInt16, limits: ServerLimits = ServerLimits(), loopbackOnly: Bool = false) throws {
+    /// With `bonjourType` (`_lopecast._tcp`) it's advertised under the device's name while it listens. Not started
+    /// yet: `start()` starts it.
+    public init(
+        port: UInt16,
+        limits: ServerLimits = ServerLimits(),
+        loopbackOnly: Bool = false,
+        bonjourType: String? = nil
+    ) throws {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         let parameters = NWParameters(tls: nil, tcp: tcp)
@@ -50,19 +56,23 @@ public final class IPerf3Listener: Sendable {
         } else {
             listener = try NWListener(using: parameters, on: endpointPort)
         }
+        if let bonjourType {
+            listener.service = NWListener.Service(type: bonjourType)
+        }
         self.limits = limits
         (events, continuation) = AsyncStream.makeStream(of: Event.self)
     }
 
     /// Starts listening and returns the port, once the listener is ready. Throws the listener's error, such as the
-    /// port being in use.
+    /// port being in use. A listener that fails later (the network went away, the app was suspended) finishes
+    /// `events`.
     public func start() async throws -> UInt16 {
         listener.newConnectionHandler = { [weak self] connection in
             self?.admit(Connection(connection))
         }
         let resumed = OSAllocatedUnfairLock(initialState: false)
         return try await withCheckedThrowingContinuation { (ready: CheckedContinuation<UInt16, any Error>) in
-            listener.stateUpdateHandler = { [listener] state in
+            listener.stateUpdateHandler = { [listener, continuation] state in
                 let result: Result<UInt16, any Error>? = switch state {
                 case .ready:
                     .success(listener.port?.rawValue ?? 0)
@@ -79,14 +89,18 @@ public final class IPerf3Listener: Sendable {
                 @unknown default:
                     nil
                 }
-                guard let result, resumed.withLock({ resumed in
-                    defer { resumed = true }
-                    return !resumed
-                }) else {
+                guard let result else {
                     return
                 }
-
-                ready.resume(with: result)
+                let isFirst = resumed.withLock { resumed in
+                    defer { resumed = true }
+                    return !resumed
+                }
+                if isFirst {
+                    ready.resume(with: result)
+                } else if case .failure = result {
+                    continuation.finish()
+                }
             }
             listener.start(queue: DispatchQueue(label: "IPerf3.Listener"))
         }

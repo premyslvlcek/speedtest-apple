@@ -54,8 +54,27 @@ public struct SpeedTestScene: Scene {
                 }
             }
         }
+        if LaunchOptions.isServing {
+            serveForDebugging()
+        }
         return Store(initialState: SpeedTest.State()) {
             SpeedTest()
+        }
+    }
+
+    /// `-serve`: serves on port 5201 for the app's lifetime and logs what happens.
+    @MainActor private static func serveForDebugging() {
+        @Dependency(\.serveService) var serveService
+        let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Serve")
+        logger.notice("Addresses: \(serveService.localAddresses().joined(separator: ", "), privacy: .public)")
+        Task {
+            do {
+                for try await event in serveService.serve(5201) {
+                    logger.notice("\(String(describing: event), privacy: .public)")
+                }
+            } catch {
+                logger.error("Serving stopped: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 

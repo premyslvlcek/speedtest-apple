@@ -36,9 +36,10 @@ public struct TestResults: Sendable, Equatable {
 
 public extension TestResults {
     /// This app's results, as the client or the server: the bytes each data connection carried, in the order the
-    /// connections were opened. No CPU figures and no retransmit counts, which an app can't read; the other side
-    /// shows them as unknown.
-    static func measured(streamBytes: [Int64], endTime: Double) -> TestResults {
+    /// connections were opened. No CPU figures and no retransmit counts, which an app can't read. A side that sent
+    /// says so with `sender_has_retransmits` 0, as iperf3 does where it can't read them, so the other side shows no
+    /// retransmits column rather than a sum of the unknown -1s; a side that only received sends -1.
+    static func measured(streamBytes: [Int64], endTime: Double, isSender: Bool) -> TestResults {
         let streams = zip(StreamID.ids(count: streamBytes.count), streamBytes).map { id, bytes in
             StreamResult(id: id, bytes: bytes, retransmits: -1, startTime: 0, endTime: endTime)
         }
@@ -46,7 +47,7 @@ public extension TestResults {
             cpuUtilTotal: 0,
             cpuUtilUser: 0,
             cpuUtilSystem: 0,
-            senderHasRetransmits: -1,
+            senderHasRetransmits: isSender ? 0 : -1,
             streams: streams
         )
     }

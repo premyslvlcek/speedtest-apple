@@ -20,7 +20,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     numbers), tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
     third-party dependencies.
   - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
-    selection, throughput sampling, error mapping). No UI and no TCA.
+    selection, throughput sampling, error mapping), and `ServeService`, which serves iperf3 tests (Pro). No UI and no
+    TCA.
   - `DesignSystem`: formatting, colors, button and card styles, the speed chart, the share card. Takes plain values.
   - `HistoryFeature`: past results, read from the database with `@FetchAll`, with a reducer and a sheet, and the
     Stream Details sheet (per-stream speeds and retransmits, Pro) and the CSV/JSON export (Pro).

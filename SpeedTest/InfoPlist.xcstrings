@@ -41,13 +41,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lopecast měří rychlost k iperf3 serverům, které přidáte ve vaší místní síti."
+            "value" : "Lopecast měří rychlost k iperf3 serverům ve vaší místní síti, najde zařízení s Lopecastem poblíž a umožní jim měřit rychlost k tomuto zařízení."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lopecast measures the speed to the iperf3 servers you add on your local network."
+            "value" : "Lopecast measures the speed to iperf3 servers on your local network, finds nearby devices with Lopecast, and lets them measure the speed to this device."
           }
         }
       }
