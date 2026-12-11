@@ -105,7 +105,7 @@ jobs:
             -quiet 2>&1 | tee build-macos.log
           .github/scripts/check-warnings.sh build-macos.log
 
-      # A smoke test of the real app against the scripted run (no network, location or ICMP).
+      # A smoke test of the real app against the scripted run (no network or ICMP).
       - name: UI tests
         run: |
           set -o pipefail

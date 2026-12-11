@@ -38,9 +38,6 @@ extension SpeedTest.State.PhaseLabel {
         case let .interrupted(reason, average: .download):
             .phaseInterruptedDownloadAverage(String(localized: reason.resource))
 
-        case .locating:
-            .phaseLocating
-
         case let .pinging(serverCount):
             .phasePinging(serverCount)
 
@@ -89,12 +86,6 @@ extension SpeedTest.State.Note {
         switch self {
         case .icmpBlocked:
             Text(.noteIcmpBlocked)
-
-        case .locationOff:
-            Text(.noteLocationOff)
-
-        case .locationUnavailable:
-            Text(.noteLocationUnavailable)
         }
     }
 
@@ -102,9 +93,6 @@ extension SpeedTest.State.Note {
         switch self {
         case .icmpBlocked:
             "wifi.exclamationmark"
-
-        case .locationOff, .locationUnavailable:
-            "location.slash"
         }
     }
 }
@@ -261,7 +249,7 @@ extension SpeedTest.State {
         case let .failed(error):
             [String(localized: phaseLabel.resource), String(localized: error.messageResource)].joined(separator: ". ")
 
-        case .connecting, .downloading, .fetchingServers, .idle, .locating, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .idle, .pinging, .uploading:
             nil
         }
     }

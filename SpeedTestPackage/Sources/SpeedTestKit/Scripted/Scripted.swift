@@ -8,20 +8,9 @@
 import Dependencies
 import ICMP
 
-// Scripted dependency clients: together they play a whole run in about 5 s with no network, no location prompt and
-// no ICMP. Xcode previews get them as the preview values; the UI test switches them on at launch. Their delays
-// run on the registered `continuousClock`, resolved when each value is created.
-
-public extension Locator {
-    /// Finds Prague after a short moment.
-    static var scripted: Locator {
-        @Dependency(\.continuousClock) var clock
-        return Locator(locate: { _ in
-            try? await clock.sleep(for: .milliseconds(400))
-            return .located(Fixtures.prague)
-        })
-    }
-}
+// Scripted dependency clients: together they play a whole run in about 5 s with no network and no ICMP. Xcode
+// previews get them as the preview values; the UI test switches them on at launch. Their delays run on the registered
+// `continuousClock`, resolved when each value is created.
 
 public extension ServerCatalog {
     /// Lists the fixture servers after a short moment.

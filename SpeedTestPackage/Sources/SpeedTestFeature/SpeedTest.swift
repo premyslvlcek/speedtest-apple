@@ -24,7 +24,6 @@ public struct SpeedTest: Sendable {
     @ObservableState
     public struct State: Equatable {
         public var phase: Phase = .idle
-        public var location: LocationOutcome?
         public var candidates: IdentifiedArrayOf<Candidate> = []
         public var selection: Selection?
         public var downloadSamples: [ThroughputSample] = []
@@ -69,7 +68,6 @@ public struct SpeedTest: Sendable {
 
     public enum Phase: Sendable, Equatable {
         case idle
-        case locating
         case fetchingServers
         case pinging
         case connecting(TransferDirection)
@@ -106,7 +104,6 @@ public struct SpeedTest: Sendable {
         case clientIPResponse(Result<ClientIP, any Error>)
         case details(PresentationAction<StreamDetails.Action>)
         case history(PresentationAction<History.Action>)
-        case located(LocationOutcome)
         case entitlementChanged(Bool)
         /// Pro or the iCloud switch changed (and once at launch): sync starts or stops to match.
         case syncSettingsChanged
@@ -126,7 +123,6 @@ public struct SpeedTest: Sendable {
             case detailsTapped
             case historyTapped
             case manageServersChanged(Bool)
-            case openSettingsTapped
             case optionsTapped
             case proTapped
             case retryTapped
@@ -140,16 +136,9 @@ public struct SpeedTest: Sendable {
 
     static let configuration = SpeedTestConfiguration.standard
 
-    /// Whether a run locates the device before it loads the servers. Off: servers are chosen by ping alone, so the
-    /// app never asks for location. A server list too long to ping every server (a community list, later) turns it
-    /// back on, to ping only the nearest ones.
-    let locatesDevice: Bool
-
     @Dependency(\.clientIPLookup) var clientIPLookup
     @Dependency(\.date.now) var now
     @Dependency(\.historyClient) var historyClient
-    @Dependency(\.locator) var locator
-    @Dependency(\.openURL) var openURL
     @Dependency(\.pingService) var pingService
     @Dependency(\.purchaseClient) var purchaseClient
     @Dependency(\.cloudSync) var cloudSync
@@ -157,9 +146,7 @@ public struct SpeedTest: Sendable {
     @Dependency(\.transferMeter) var transferMeter
     @Dependency(\.uuid) var uuid
 
-    public init(locatesDevice: Bool = false) {
-        self.locatesDevice = locatesDevice
-    }
+    public init() {}
 
     public var body: some Reducer<State, Action> {
         Scope(\.servers, action: \.servers) {
@@ -178,9 +165,6 @@ public struct SpeedTest: Sendable {
 
             case .details, .history:
                 return .none
-
-            case let .located(outcome):
-                return located(outcome, state: &state)
 
             case let .entitlementChanged(isPro):
                 state.$isPro.withLock { $0 = isPro }
@@ -294,11 +278,6 @@ public struct SpeedTest: Sendable {
                     .cancellable(id: SyncSettingsId(), cancelInFlight: true)
                 )
 
-            case .view(.openSettingsTapped):
-                return .run { _ in
-                    await openURL(Self.settingsURL)
-                }
-
             case .view(.retryTapped):
                 return start(state: &state)
 
@@ -353,19 +332,3 @@ struct SyncSettingsId: Hashable, Sendable {}
 
 /// Starting or stopping sync: a newer decision replaces one still in flight.
 struct CloudSyncId: Hashable, Sendable {}
-
-extension SpeedTest {
-    /// The app's own settings page on iOS; the Location Services privacy pane on macOS.
-    static let settingsURL: URL = {
-        #if os(iOS)
-            // The value of `UIApplication.openSettingsURLString`, which is main-actor isolated.
-            let string = "app-settings:"
-        #else
-            let string = "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices"
-        #endif
-        guard let url = URL(string: string) else {
-            preconditionFailure("The settings URL is a constant")
-        }
-        return url
-    }()
-}

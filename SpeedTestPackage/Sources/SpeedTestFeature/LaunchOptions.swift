@@ -9,7 +9,7 @@ import Foundation
 
 /// Launch arguments for the UI test and for trying the app out. Debug builds only: a release build ignores them.
 enum LaunchOptions {
-    /// Runs on the scripted clients (no network, location or ICMP) with a history kept in memory.
+    /// Runs on the scripted clients (no network or ICMP) with a history kept in memory.
     static let isScriptedRun: Bool = {
         #if DEBUG
             ProcessInfo.processInfo.arguments.contains("-scriptedRun")

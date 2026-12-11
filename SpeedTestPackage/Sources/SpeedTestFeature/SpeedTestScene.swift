@@ -26,10 +26,8 @@ public struct SpeedTestScene: Scene {
     @MainActor private static func makeStore() -> StoreOf<SpeedTest> {
         prepareDependencies {
             if LaunchOptions.isScriptedRun {
-                // A run of a few seconds with no network, location or ICMP, and a history and servers that aren't
-                // saved.
+                // A run of a few seconds with no network or ICMP, and a history and servers that aren't saved.
                 $0.defaultDatabase = AppDatabase.inMemory()
-                $0.locator = .scripted
                 $0.serverCatalog = .scripted
                 $0.clientIPLookup = .scripted
                 $0.pingService = .scripted

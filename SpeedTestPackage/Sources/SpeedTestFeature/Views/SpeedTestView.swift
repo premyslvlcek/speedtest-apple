@@ -213,9 +213,7 @@ struct SpeedTestView: View {
     }
 
     private var measurementPanel: some View {
-        MeasurementPanel(store: store) {
-            send(.openSettingsTapped)
-        }
+        MeasurementPanel(store: store)
     }
 
     private var uploadSection: some View {

@@ -13,8 +13,8 @@ import SwiftUI
 
 /// The steps of a run. Each handler updates the state and starts the next step's effect.
 extension SpeedTest {
-    /// Start and Retry: a clean screen, then the picked saved server straight away; for Automatic, locate when the
-    /// run does, or load the hosted servers.
+    /// Start and Retry: a clean screen, then the picked saved server straight away; for Automatic, the hosted
+    /// servers.
     func start(state: inout State) -> Effect<Action> {
         state.reset()
         state.runOptions = state.nextRunOptions
@@ -25,26 +25,8 @@ extension SpeedTest {
         if let server = state.servers.chosenServer {
             return .merge(serversFound([server], state: &state), lookUpIP)
         }
-        guard locatesDevice else {
-            return .merge(loadServers(state: &state), lookUpIP)
-        }
 
-        state.phase = .locating
-        let timeout = Self.configuration.locationTimeout
-
-        return .merge(
-            .run { send in
-                await send(.located(locator.locate(timeout)))
-            }
-            .cancellable(id: SpeedTestId(), cancelInFlight: true),
-            lookUpIP
-        )
-    }
-
-    func located(_ outcome: LocationOutcome, state: inout State) -> Effect<Action> {
-        state.location = outcome
-
-        return loadServers(state: &state)
+        return .merge(loadServers(state: &state), lookUpIP)
     }
 
     func loadServers(state: inout State) -> Effect<Action> {
@@ -208,8 +190,8 @@ extension SpeedTest {
         .cancellable(id: SpeedTestId())
     }
 
-    /// Going to the background stops a run on iOS only. `.inactive` never does: Control Center and the location
-    /// prompt both make the scene inactive.
+    /// Going to the background stops a run on iOS only. `.inactive` never does: Control Center and the system's
+    /// permission prompts make the scene inactive.
     func scenePhaseChanged(_ scenePhase: ScenePhase, state: inout State) -> Effect<Action> {
         #if os(iOS)
             guard scenePhase == .background, state.isRunning else {

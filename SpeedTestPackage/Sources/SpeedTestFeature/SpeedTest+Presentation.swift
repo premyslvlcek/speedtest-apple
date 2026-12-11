@@ -15,7 +15,6 @@ import SpeedTestKit
 extension SpeedTest.State {
     enum PhaseLabel: Equatable, Sendable {
         case ready
-        case locating
         case findingServers
         case pinging(serverCount: Int)
         case connecting
@@ -64,8 +63,6 @@ extension SpeedTest.State {
     }
 
     enum Note: Equatable, Hashable, Sendable {
-        case locationOff
-        case locationUnavailable
         case icmpBlocked
     }
 
@@ -99,9 +96,6 @@ extension SpeedTest.State {
         case let .interrupted(reason):
             interruptionLabel(reason)
 
-        case .locating:
-            .locating
-
         case .pinging:
             .pinging(serverCount: candidates.count)
 
@@ -122,7 +116,7 @@ extension SpeedTest.State {
         case .finished, .interrupted:
             download?.averageMbps
 
-        case .connecting, .failed, .fetchingServers, .idle, .locating, .pinging:
+        case .connecting, .failed, .fetchingServers, .idle, .pinging:
             // While the upload connects, the download average under "Connecting…" would read as the upload's.
             nil
         }
@@ -182,27 +176,7 @@ extension SpeedTest.State {
     }
 
     var notes: [Note] {
-        // A run that failed before it had servers (offline, say) gets no note on how they were picked.
-        guard failure == nil || !candidates.isEmpty else {
-            return []
-        }
-
-        var notes: [Note] = []
-        switch location {
-        case .notAuthorized:
-            notes.append(.locationOff)
-
-        case .unavailable:
-            notes.append(.locationUnavailable)
-
-        case .located, .none:
-            break
-        }
-
-        if selection?.reason == .icmpBlocked {
-            notes.append(.icmpBlocked)
-        }
-        return notes
+        selection?.reason == .icmpBlocked ? [.icmpBlocked] : []
     }
 
     var failure: SpeedTestError? {
@@ -231,7 +205,7 @@ extension SpeedTest.State {
         case .failed:
             return .tryAgain
 
-        case .connecting, .downloading, .fetchingServers, .idle, .locating, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .idle, .pinging, .uploading:
             return .start
         }
     }
@@ -311,7 +285,7 @@ extension SpeedTest.State.PhaseLabel {
         case let .stopped(atSeconds: seconds):
             seconds
 
-        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .locating, .pinging, .ready,
+        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .pinging, .ready,
              .stoppedAfterDownload:
             nil
         }
@@ -329,7 +303,7 @@ extension SpeedTest.State.PhaseLabel {
         case .stopped(atSeconds: .some):
             .stopped(atSeconds: seconds)
 
-        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .locating, .pinging, .ready,
+        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .pinging, .ready,
              .stopped(atSeconds: .none), .stoppedAfterDownload:
             self
         }

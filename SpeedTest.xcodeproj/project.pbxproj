@@ -400,13 +400,10 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
-				"ENABLE_RESOURCE_ACCESS_LOCATION[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SpeedTest/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Speed Test";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Speed Test measures the speed to the iperf3 servers you add on your local network.";
-				INFOPLIST_KEY_NSLocationUsageDescription = "Speed Test sends your approximate location to the speed test server directory to find the servers closest to you.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Speed Test sends your approximate location to the speed test server directory to find the servers closest to you.";
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
@@ -452,13 +449,10 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
 				ENABLE_PREVIEWS = YES;
-				"ENABLE_RESOURCE_ACCESS_LOCATION[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SpeedTest/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Speed Test";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Speed Test measures the speed to the iperf3 servers you add on your local network.";
-				INFOPLIST_KEY_NSLocationUsageDescription = "Speed Test sends your approximate location to the speed test server directory to find the servers closest to you.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Speed Test sends your approximate location to the speed test server directory to find the servers closest to you.";
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;

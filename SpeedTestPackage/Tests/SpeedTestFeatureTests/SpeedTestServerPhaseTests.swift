@@ -21,12 +21,10 @@ import TestSupport
 @testable import ServersFeature
 @testable import SpeedTestFeature
 
-/// From Start to the chosen server: load the catalog (after locating, when the run does), ping each host once, choose, start the download. The
-/// selection rules themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives
-/// the steps.
+/// From Start to the chosen server: load the catalog, ping each host once, choose, start the download. The selection
+/// rules themselves are `ServerSelector`'s (ServerSelectorTests); these tests check that the reducer drives the steps.
 @MainActor
 @Suite(.mainSerialExecutor, .dependency(\.defaultDatabase, AppDatabase.inMemory())) struct SpeedTestServerPhaseTests {
-    /// The locator is left unimplemented: a run that doesn't locate never asks.
     @Test func startLoadsPingsChoosesTheFastestAndStartsOnItsFirstPort() async {
         let catalog = RunFakes.Catalog()
         let pings = RunFakes.Pings()
@@ -136,31 +134,6 @@ import TestSupport
         }
     }
 
-    /// A run that locates the device does so first, and keeps the outcome for the notes.
-    @Test func aRunThatLocatesTheDeviceDoesSoBeforeLoadingTheServers() async {
-        let store = TestStore(initialState: SpeedTest.State()) {
-            SpeedTest(locatesDevice: true)
-        } withDependencies: {
-            $0.locator = RunFakes.locator(.notAuthorized)
-            $0.serverCatalog = RunFakes.Catalog([]).client
-            $0.clientIPLookup = RunFakes.clientIPLookup()
-        }
-
-        await store.send(\.view.startStopTapped) {
-            $0.phase = .locating
-        }
-        await store.receive(\.located) {
-            $0.location = .notAuthorized
-            $0.phase = .fetchingServers
-        }
-        await store.receive(\.clientIPResponse.success) {
-            $0.clientIP = Fixtures.clientIP
-        }
-        await store.receive(\.serversLoaded) {
-            $0.phase = .failed(.noServers)
-        }
-    }
-
     /// A picked saved server is the only one the run pings and measures; the hosted list isn't loaded (the catalog
     /// is left unimplemented).
     @Test func aPickedSavedServerIsMeasuredWithoutTheCatalog() async throws {
@@ -228,7 +201,7 @@ import TestSupport
         }
     #endif
 
-    /// Control Center and the location prompt make the scene inactive; neither may stop a run. On the Mac even
+    /// Control Center and the system's permission prompts make the scene inactive; neither may stop a run. On the Mac even
     /// the background doesn't.
     @Test func becomingInactiveDoesNotInterrupt() async {
         let store = TestStore(initialState: SpeedTest.State()) {
@@ -384,22 +357,6 @@ import TestSupport
         }
 
         await store.send(\.view.uploadToggled, true)
-    }
-
-    @Test func openSettingsOpensTheSettingsURL() async {
-        let opened = LockIsolated<URL?>(nil)
-        let store = TestStore(initialState: SpeedTest.State()) {
-            SpeedTest()
-        } withDependencies: {
-            $0.openURL = OpenURLEffect { url in
-                opened.setValue(url)
-                return true
-            }
-        }
-
-        await store.send(\.view.openSettingsTapped)
-
-        #expect(opened.value == SpeedTest.settingsURL)
     }
 
     /// The fallback order the reducer is expected to keep: the selector's, with the standard reply threshold.
