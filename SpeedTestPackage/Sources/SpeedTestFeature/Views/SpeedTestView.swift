@@ -9,6 +9,7 @@ import ComposableArchitecture
 import DesignSystem
 import HistoryFeature
 import ProFeature
+import ServeFeature
 import ServersFeature
 import SwiftUI
 
@@ -90,12 +91,12 @@ struct SpeedTestView: View {
                     .navigationTitle(Text(.serversTitle))
                     .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
             } detail: {
-                titled(detail)
+                titled(modeContent(detail))
             }
             .navigationSplitViewStyle(.balanced)
         } else {
             NavigationStack {
-                titled(singleColumn(showsServerPicker: true))
+                titled(modeContent(singleColumn(showsServerPicker: true)))
             }
             .sheet(isPresented: $store.isManagingServers.sending(\.view.manageServersChanged)) {
                 ServerManagerView(store: store.scope(\.servers, action: \.servers))
@@ -121,7 +122,19 @@ struct SpeedTestView: View {
         }
     }
 
-    /// The app's title and the History button over the measurement.
+    /// The test, or the Serve screen in its place.
+    @ViewBuilder
+    private func modeContent(_ test: some View) -> some View {
+        switch store.mode {
+        case .test:
+            test
+
+        case .serve:
+            ServeView(store: store.scope(\.serve, action: \.serve))
+        }
+    }
+
+    /// The app's title, the Test / Serve switch and the buttons over the content.
     private func titled(_ content: some View) -> some View {
         content
             .navigationTitle(Text(.appTitle))
@@ -129,13 +142,18 @@ struct SpeedTestView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    modePicker
+                }
                 if !store.isPro {
                     ToolbarItem(placement: .primaryAction) {
                         proButton
                     }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    optionsButton
+                if store.mode == .test {
+                    ToolbarItem(placement: .primaryAction) {
+                        optionsButton
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     historyButton
@@ -271,6 +289,20 @@ struct SpeedTestView: View {
                 .accessibilityIdentifier("detailsButton")
             }
         }
+    }
+
+    /// Test from this device, or let others test to it. Locked while a run or a client's test goes on.
+    private var modePicker: some View {
+        Picker(selection: Binding(get: { store.mode }, set: { send(.modeChanged($0)) })) {
+            Text(.modeTest).tag(SpeedTest.Mode.test)
+            Text(.modeServe).tag(SpeedTest.Mode.serve)
+        } label: {
+            Text(.modeLabel)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(store.isModeLocked)
+        .accessibilityIdentifier("modePicker")
     }
 
     /// Opens the Pro sheet; gone once Pro is unlocked.

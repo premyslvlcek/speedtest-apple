@@ -12,6 +12,7 @@ import HistoryFeature
 import ICMP
 import Persistence
 import ProFeature
+import ServeFeature
 import ServersFeature
 import SpeedTestKit
 import SQLiteData
@@ -62,8 +63,17 @@ public struct SpeedTest: Sendable {
         var hasChangedHost = false
         /// When the run finished, as its history entry and share card record it.
         var finishedAt: Date?
+        /// Test from this device, or serve tests to others (Pro). Starts on Test at every launch.
+        public var mode: Mode = .test
+        public var serve = Serve.State()
 
         public init() {}
+    }
+
+    /// The switch at the top of the screen.
+    public enum Mode: Sendable, Equatable, CaseIterable {
+        case test
+        case serve
     }
 
     public enum Phase: Sendable, Equatable {
@@ -109,6 +119,7 @@ public struct SpeedTest: Sendable {
         case syncSettingsChanged
         case options(PresentationAction<TestOptionsForm.Action>)
         case paywall(PresentationAction<Paywall.Action>)
+        case serve(Serve.Action)
         case servers(ServerList.Action)
         case serversLoaded([Server])
         case pinged(host: String, PingResult)
@@ -123,6 +134,7 @@ public struct SpeedTest: Sendable {
             case detailsTapped
             case historyTapped
             case manageServersChanged(Bool)
+            case modeChanged(Mode)
             case optionsTapped
             case proTapped
             case retryTapped
@@ -152,6 +164,9 @@ public struct SpeedTest: Sendable {
         Scope(\.servers, action: \.servers) {
             ServerList()
         }
+        Scope(\.serve, action: \.serve) {
+            Serve()
+        }
         Reduce { state, action in
             switch action {
             case let .clientIPResponse(.success(clientIP)):
@@ -174,7 +189,12 @@ public struct SpeedTest: Sendable {
             case .options, .paywall:
                 return .none
 
-            case .servers:
+            case .serve(.view(.unlockTapped)):
+                state.paywall = Paywall.State(reason: .serving)
+
+                return .none
+
+            case .serve, .servers:
                 return .none
 
             case let .serversLoaded(servers):
@@ -232,6 +252,16 @@ public struct SpeedTest: Sendable {
 
             case let .view(.manageServersChanged(isPresented)):
                 state.isManagingServers = isPresented
+
+                return .none
+
+            case let .view(.modeChanged(mode)):
+                // Neither a run nor a client's test is cut off by the switch: it's locked while one goes on.
+                guard !state.isModeLocked else {
+                    return .none
+                }
+
+                state.mode = mode
 
                 return .none
 

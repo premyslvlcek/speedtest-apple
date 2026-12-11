@@ -28,6 +28,7 @@ App target (iOS universal + macOS)
   └─▶ SpeedTestFeature ──▶ SpeedTestKit ──▶ ICMP
           │                            └──▶ IPerf3
           ├─▶ ServersFeature ──▶ Persistence ──▶ sqlite-data (GRDB), SpeedTestKit
+          ├─▶ ServeFeature ──▶ SpeedTestKit, ProFeature
           ├─▶ ProFeature ──▶ StoreKit
           ├─▶ HistoryFeature ──▶ Persistence
           └─▶ DesignSystem   (also used by HistoryFeature and ServersFeature)
@@ -36,13 +37,14 @@ App target (iOS universal + macOS)
 | Module | Depends on | Purpose |
 |---|---|---|
 | `ICMP` | Darwin, Foundation | Sending and parsing ICMP echo requests, usable by any app. |
-| `IPerf3` | Foundation, Network | An iperf3 client: the protocol's messages, pinned by captures from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework. |
-| `SpeedTestKit` | ICMP, IPerf3, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
+| `IPerf3` | Foundation, Network | An iperf3 client and server: the protocol's messages, pinned by captures from iperf 3.22.1; `ClientSession`, one TCP test on Network.framework; `IPerf3Listener` and `ServerSession`, the server side. |
+| `SpeedTestKit` | ICMP, IPerf3, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping; `ServeService`, which serves iperf3 tests. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
 | `Persistence` | SpeedTestKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, `testOptions` (one row), all with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
+| `ServeFeature` | SpeedTestKit, ProFeature, DesignSystem, TCA | The Serve screen (Pro): serving while it's on screen and the app is in the foreground, the addresses and the port (per device, not synced), the client's test live and the last one. |
 | `ServersFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | Saved servers: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
@@ -147,7 +149,7 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **After the first byte:** a lost data connection means `.connectionLost`; a change of the primary network interface
   means `.networkChanged`. Both are interruptions with a partial result.
 
-### Serving (Pro, in progress)
+### Serving (Pro)
 
 The device can be the iperf3 server: `iperf3 -c <address>` from any computer, and other Lopecast devices, test
 against it. Only TCP, one test at a time, as iperf3's own server runs it.
@@ -173,6 +175,11 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   instead of adding up the -1s.
 - **Addresses shown:** Wi-Fi, Ethernet and hotspot (`en…`, `bridge…`), IPv4 first; not cellular, VPNs, self-assigned
   IPv4 or link-local IPv6.
+- **The screen** (`ServeFeature`): a Test / Serve switch at the top, locked while a run or a client's test goes on.
+  Serve listens while its screen is on and the app is in the foreground, and only with Pro (without it, the screen
+  says what serving is and opens the paywall). The background stops it, so a client is told at once rather than
+  timing out, and the foreground starts it again; a running test keeps the iPhone awake. The port (5201) is per
+  device and not synced: a port taken by another app, or a firewall rule, is that device's.
 - **macOS sandbox:** `ENABLE_INCOMING_NETWORK_CONNECTIONS` (the `network.server` entitlement). `NSBonjourServices`
   lists `_lopecast._tcp`, and the local network text covers serving.
 
