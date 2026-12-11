@@ -9,7 +9,7 @@ import Foundation
 
 /// The catalog file:
 ///
-///     {"servers": [{"name": "Silverden demo", "host": "iperf.silverden.cz", "ports": [5201, 5210]}]}
+///     {"servers": [{"name": "Silverden demo", "host": "iperf.silverden.cz", "ports": [5201, 5204]}]}
 ///
 /// `ports` is the first and the last port of the range; one port is `[5201, 5201]`. Fields the app doesn't know are
 /// ignored, so the file can grow without breaking older versions.
