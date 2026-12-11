@@ -50,7 +50,7 @@ struct HistoryExportTests {
 
     /// Numbers with a dot whatever the user's locale, no thousands separator, empty fields for what's missing.
     @Test func theCSVHasARowPerRun() {
-        let export = HistoryExport(Self.runs, format: .csv, exportedAt: .now)
+        let export = HistoryExport(Self.runs, kind: .tests, format: .csv, exportedAt: .now)
 
         // Split only to fit the line length; the file has one line per run.
         #expect(export.csv() == """
@@ -64,7 +64,7 @@ struct HistoryExportTests {
 
     /// Every run with its streams; a retransmit count that's unknown is left out, not written as null.
     @Test func theJSONHasEveryRunWithItsStreams() throws {
-        let export = HistoryExport(Self.runs, format: .json, exportedAt: .now)
+        let export = HistoryExport(Self.runs, kind: .tests, format: .json, exportedAt: .now)
 
         let json = try #require(String(data: export.json(), encoding: .utf8))
 
@@ -120,9 +120,86 @@ struct HistoryExportTests {
     @Test func theFileIsNamedForTheLocalDay() throws {
         let prague = try #require(TimeZone(identifier: "Europe/Prague"))
 
-        let export = HistoryExport([], format: .json, exportedAt: Date(timeIntervalSince1970: 1_796_684_400))
+        let date = Date(timeIntervalSince1970: 1_796_684_400)
 
-        #expect(export.fileName(in: prague) == "Lopecast History 2026-12-08.json")
+        let tests = HistoryExport([], kind: .tests, format: .json, exportedAt: date)
+        let served = HistoryExport([], kind: .served, format: .csv, exportedAt: date)
+
+        #expect(tests.fileName(in: prague) == "Lopecast History 2026-12-08.json")
+        #expect(served.fileName(in: prague) == "Lopecast Served Tests 2026-12-08.csv")
+    }
+
+    /// A bidirectional test, and one where only the client sent.
+    static let servedTests = [
+        HistoryEntry(
+            id: UUID(4),
+            recordedAt: Date(timeIntervalSince1970: 1_796_684_400),
+            served: ServedTestResult(
+                info: ServedTestInfo(
+                    peer: "192.0.2.30",
+                    directions: [.received, .sent],
+                    streams: 2,
+                    duration: .seconds(10)
+                ),
+                receivedMbps: 941.256,
+                sentMbps: 87.5,
+                duration: .seconds(10)
+            )
+        ),
+        HistoryEntry(
+            id: UUID(3),
+            recordedAt: Date(timeIntervalSince1970: 1_796_598_000),
+            served: ServedTestResult(
+                info: ServedTestInfo(
+                    peer: "fd00::30",
+                    directions: [.received],
+                    streams: 1,
+                    duration: .seconds(10)
+                ),
+                receivedMbps: 48,
+                sentMbps: nil,
+                duration: .seconds(10)
+            )
+        )
+    ]
+
+    /// The served tests' own columns: no server, ping or address, which they don't have.
+    @Test func theServedCSVHasARowPerTest() {
+        let export = HistoryExport(Self.servedTests, kind: .served, format: .csv, exportedAt: .now)
+
+        #expect(export.csv() == """
+        date,client,received_mbps,sent_mbps\r
+        2026-12-07T23:00:00Z,192.0.2.30,941.26,87.50\r
+        2026-12-06T23:00:00Z,fd00::30,48.00,\r
+
+        """)
+    }
+
+    @Test func theServedJSONHasEveryTest() throws {
+        let export = HistoryExport(Self.servedTests, kind: .served, format: .json, exportedAt: .now)
+
+        let json = try #require(String(data: export.json(), encoding: .utf8))
+
+        #expect(json == """
+        {
+          "servedTests" : [
+            {
+              "client" : "192.0.2.30",
+              "date" : "2026-12-07T23:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000004",
+              "receivedMbps" : 941.256,
+              "sentMbps" : 87.5
+            },
+            {
+              "client" : "fd00::30",
+              "date" : "2026-12-06T23:00:00Z",
+              "id" : "00000000-0000-0000-0000-000000000003",
+              "receivedMbps" : 48
+            }
+          ],
+          "version" : 1
+        }
+        """)
     }
 
     /// Without Pro, Export opens the paywall; with it the view shares the file and the action changes nothing.

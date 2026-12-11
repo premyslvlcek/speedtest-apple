@@ -11,10 +11,17 @@ import Persistence
 import ProFeature
 import SQLiteData
 
-/// Past results, newest first, from the database. The speed-test feature adds to it; this one lists and deletes,
-/// and neither knows the other's state.
+/// Past results, newest first, from the database: this device's runs, or the tests it served (Pro), one kind at a
+/// time. The speed-test and Serve features add to it; this one lists and deletes, and none knows the others' state.
 @Reducer
 public struct History: Sendable {
+    /// Which results the list shows. Their numbers mean different things (download and upload here, received and
+    /// sent by this device there), so they're never mixed.
+    public enum Kind: Sendable, Equatable, CaseIterable {
+        case tests
+        case served
+    }
+
     @ObservableState
     public struct State: Equatable {
         @ObservationStateIgnored
@@ -23,18 +30,28 @@ public struct History: Sendable {
         @Presents public var paywall: Paywall.State?
         @Presents public var details: StreamDetails.State?
         @SharedReader(.isPro) var isPro
+        public var kind: Kind
 
-        public init() {}
-
-        /// What the list shows: everything with Pro, the newest runs up to the free limit without it. The rest stay
-        /// stored, so buying Pro brings them back.
-        public var visibleEntries: ArraySlice<HistoryEntry> {
-            isPro ? entries[...] : entries.prefix(ProLimits.freeHistoryRuns)
+        /// Opens on the kind of the screen it's opened from.
+        public init(kind: Kind = .tests) {
+            self.kind = kind
         }
 
-        /// The stored runs the free limit hides.
+        /// The stored results of the kind on show, newest first.
+        public var shownEntries: [HistoryEntry] {
+            entries.filter { $0.isServed == (kind == .served) }
+        }
+
+        /// What the list shows: everything with Pro, the newest results up to the free limit without it. The rest
+        /// stay stored, so buying Pro brings them back.
+        public var visibleEntries: ArraySlice<HistoryEntry> {
+            let shown = shownEntries
+            return isPro ? shown[...] : shown.prefix(ProLimits.freeHistoryRuns)
+        }
+
+        /// The stored results of the kind on show that the free limit hides.
         public var hiddenCount: Int {
-            entries.count - visibleEntries.count
+            shownEntries.count - visibleEntries.count
         }
     }
 
@@ -55,6 +72,7 @@ public struct History: Sendable {
             case deleteTapped(IndexSet)
             case doneTapped
             case exportTapped
+            case kindChanged(Kind)
             case rowTapped(HistoryEntry)
             case unlockTapped
         }
@@ -69,13 +87,13 @@ public struct History: Sendable {
         Reduce { state, action in
             switch action {
             case .alert(.presented(.clearAll)):
-                return delete(.all)
+                return delete(.kind(state.kind))
 
             case .alert, .details, .paywall:
                 return .none
 
             case .view(.clearTapped):
-                state.alert = .clearAll
+                state.alert = .clearAll(state.kind)
 
                 return .none
 
@@ -97,6 +115,11 @@ public struct History: Sendable {
                 }
 
                 state.paywall = Paywall.State(reason: .historyExport)
+
+                return .none
+
+            case let .view(.kindChanged(kind)):
+                state.kind = kind
 
                 return .none
 
@@ -130,7 +153,8 @@ public struct History: Sendable {
     }
 
     private enum Deletion: Sendable {
-        case all
+        /// Every stored result of one kind, the rows the free limit hides included.
+        case kind(Kind)
         case rows([HistoryEntry.ID])
     }
 
@@ -140,8 +164,12 @@ public struct History: Sendable {
             await withErrorReporting {
                 try await database.write { db in
                     switch deletion {
-                    case .all:
-                        try HistoryEntry.delete().execute(db)
+                    case .kind(.tests):
+                        try HistoryEntry.where { $0.receivedMbps.is(nil) && $0.sentMbps.is(nil) }.delete().execute(db)
+
+                    case .kind(.served):
+                        try HistoryEntry.where { $0.receivedMbps.isNot(nil) || $0.sentMbps.isNot(nil) }.delete()
+                            .execute(db)
 
                     case let .rows(ids):
                         try HistoryEntry.where { $0.id.in(ids) }.delete().execute(db)
@@ -155,16 +183,25 @@ public struct History: Sendable {
 /// An alert, not a confirmation dialog: one irreversible action, laid out full width at any text size, and not
 /// a popover pointing at whatever the dialog was attached to.
 extension AlertState where Action == History.Action.Alert {
-    static let clearAll = AlertState {
-        TextState(.historyClearTitle)
-    } actions: {
-        ButtonState(role: .cancel) {
-            TextState(.historyCancel)
+    /// Clears the kind on show only: the other is out of sight.
+    static func clearAll(_ kind: History.Kind) -> Self {
+        AlertState {
+            switch kind {
+            case .tests:
+                TextState(.historyClearTitle)
+
+            case .served:
+                TextState(.historyClearTitleServed)
+            }
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState(.historyCancel)
+            }
+            ButtonState(role: .destructive, action: .clearAll) {
+                TextState(.historyClearConfirm)
+            }
+        } message: {
+            TextState(.historyClearMessage)
         }
-        ButtonState(role: .destructive, action: .clearAll) {
-            TextState(.historyClearConfirm)
-        }
-    } message: {
-        TextState(.historyClearMessage)
     }
 }

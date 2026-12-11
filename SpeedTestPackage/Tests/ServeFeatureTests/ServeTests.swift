@@ -8,6 +8,9 @@
 import ComposableArchitecture
 import ConcurrencyExtras
 import DependenciesTestSupport
+import Foundation
+import HistoryFeature
+import Persistence
 import ProFeature
 import SpeedTestKit
 import Testing
@@ -21,14 +24,20 @@ import TestSupport
 @Suite(.mainSerialExecutor) struct ServeTests {
     let info = ServedTestInfo(peer: "192.0.2.30", directions: [.received], streams: 2, duration: .seconds(10))
 
+    /// A test that ran to its end goes into History; one the client gave up on doesn't.
     @Test func withProTheScreenServesAndFollowsEachTest() async {
         @Shared(.isPro) var isPro
         $isPro.withLock { $0 = true }
         let serving = FakeServing()
+        let saved = LockIsolated<[HistoryEntry]>([])
+        let finishedAt = Date(timeIntervalSince1970: 1_796_684_400)
         let store = TestStore(initialState: Serve.State()) {
             Serve()
         } withDependencies: {
             $0.serveService = serving.client
+            $0.historyClient.save = { entry in saved.withValue { $0.append(entry) } }
+            $0.uuid = .incrementing
+            $0.date.now = finishedAt
         }
 
         await store.send(\.view.task) {
@@ -78,6 +87,7 @@ import TestSupport
         }
 
         #expect(serving.ports.value == [5201])
+        #expect(saved.value == [HistoryEntry(id: UUID(0), recordedAt: finishedAt, served: result)])
     }
 
     @Test func withoutProNothingIsServedUntilProIsBought() async {

@@ -11,7 +11,8 @@ import Persistence
 import SpeedTestKit
 import UniformTypeIdentifiers
 
-/// Every stored run as a file for a spreadsheet or a script, written only when the share sheet asks for it.
+/// Every stored result of one kind (runs, or served tests) as a file for a spreadsheet or a script, written only
+/// when the share sheet asks for it. Each kind has its own columns, so no row has half of them empty.
 /// Machine-readable in every locale: UTC ISO 8601 dates, dots for decimals, English column names.
 public struct HistoryExport: Transferable, Sendable {
     public enum Format: Sendable {
@@ -22,12 +23,15 @@ public struct HistoryExport: Transferable, Sendable {
     }
 
     let entries: [HistoryEntry]
+    let kind: History.Kind
     let format: Format
     /// The day in the file's name, in the user's time zone.
     let exportedAt: Date
 
-    public init(_ entries: [HistoryEntry], format: Format, exportedAt: Date) {
+    /// `entries` are all of `kind`, as `History.State.shownEntries` gives them.
+    public init(_ entries: [HistoryEntry], kind: History.Kind, format: Format, exportedAt: Date) {
         self.entries = entries
+        self.kind = kind
         self.format = format
         self.exportedAt = exportedAt
     }
@@ -47,7 +51,8 @@ public struct HistoryExport: Transferable, Sendable {
 
     func fileName(in timeZone: TimeZone = .current) -> String {
         let day = exportedAt.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
-        return "Lopecast History \(day).\(format == .csv ? "csv" : "json")"
+        let name = kind == .tests ? "Lopecast History" : "Lopecast Served Tests"
+        return "\(name) \(day).\(format == .csv ? "csv" : "json")"
     }
 }
 
@@ -56,20 +61,17 @@ extension HistoryExport {
         "date", "server_name", "server_host", "ping_ms", "download_mbps", "upload_mbps", "ip_address", "ip_provider"
     ]
 
+    static let servedCSVHeader = ["date", "client", "received_mbps", "sent_mbps"]
+
     func csv() -> String {
-        let rows = entries.map { entry in
-            [
-                Self.timestamp(entry.date),
-                entry.serverName,
-                entry.serverHost,
-                entry.pingMilliseconds.map { Self.number($0, decimals: 1) } ?? "",
-                Self.number(entry.downloadMbps, decimals: 2),
-                entry.uploadMbps.map { Self.number($0, decimals: 2) } ?? "",
-                entry.ipAddress ?? "",
-                entry.ipProvider ?? ""
-            ]
+        let rows = switch kind {
+        case .tests:
+            [Self.csvHeader] + entries.map(Self.runFields)
+
+        case .served:
+            [Self.servedCSVHeader] + entries.map(Self.servedFields)
         }
-        return ([Self.csvHeader] + rows)
+        return rows
             .map { $0.map(Self.field).joined(separator: ",") + "\r\n" }
             .joined()
     }
@@ -78,7 +80,35 @@ extension HistoryExport {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
-        return try encoder.encode(ExportedHistory(runs: entries.map(ExportedRun.init)))
+        return switch kind {
+        case .tests:
+            try encoder.encode(ExportedHistory(runs: entries.map(ExportedRun.init)))
+
+        case .served:
+            try encoder.encode(ExportedServedTests(servedTests: entries.map(ExportedServedTest.init)))
+        }
+    }
+
+    private static func runFields(_ entry: HistoryEntry) -> [String] {
+        [
+            timestamp(entry.date),
+            entry.serverName,
+            entry.serverHost,
+            entry.pingMilliseconds.map { number($0, decimals: 1) } ?? "",
+            number(entry.downloadMbps, decimals: 2),
+            entry.uploadMbps.map { number($0, decimals: 2) } ?? "",
+            entry.ipAddress ?? "",
+            entry.ipProvider ?? ""
+        ]
+    }
+
+    private static func servedFields(_ entry: HistoryEntry) -> [String] {
+        [
+            timestamp(entry.date),
+            entry.serverHost,
+            entry.receivedMbps.map { number($0, decimals: 2) } ?? "",
+            entry.sentMbps.map { number($0, decimals: 2) } ?? ""
+        ]
     }
 
     /// A field as RFC 4180 writes it: in quotes, with its quotes doubled, when it holds a comma, a quote or a line
@@ -133,5 +163,29 @@ private struct ExportedRun: Encodable {
         ipProvider = entry.ipProvider
         downloadStreams = entry.downloadStreams
         uploadStreams = entry.uploadStreams
+    }
+}
+
+/// The served tests' JSON file: versioned like the runs', under its own key, so a reader can't take one for the
+/// other.
+private struct ExportedServedTests: Encodable {
+    var version = 1
+    var servedTests: [ExportedServedTest]
+}
+
+private struct ExportedServedTest: Encodable {
+    var id: UUID
+    var date: Date
+    /// The client's address.
+    var client: String
+    var receivedMbps: Double?
+    var sentMbps: Double?
+
+    init(_ entry: HistoryEntry) {
+        id = entry.id
+        date = entry.date
+        client = entry.serverHost
+        receivedMbps = entry.receivedMbps
+        sentMbps = entry.sentMbps
     }
 }
