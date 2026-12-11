@@ -136,7 +136,7 @@ struct Conversation: Sendable {
         let end = try await control.receiveState()
         try await control.send(.exchangeResults)
         let results = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
-        try await control.send(JSONFrame.encode(JSONEncoder().encode(FakeServer.results(streams: streams.count))))
+        try await control.sendFrame(FakeServer.results(streams: streams.count))
         try await control.send(.displayResults)
         let last = try await control.receiveState()
         return (end, results, last)
@@ -152,23 +152,6 @@ struct Conversation: Sendable {
 struct ReceivedParameters: Decodable, Sendable, Equatable {
     let parallel: Int
     let reverse: Bool?
-}
-
-extension Connection {
-    func send(_ state: ProtocolState) async throws {
-        try await send(Data([state.byte]))
-    }
-
-    func receiveState() async throws -> ProtocolState {
-        let byte = try #require(try await receive(exactly: 1).first)
-        return try #require(ProtocolState(byte: byte))
-    }
-
-    /// Reads one JSON frame and returns its body.
-    func receiveFrame() async throws -> Data {
-        let length = try await JSONFrame.bodyLength(header: receive(exactly: JSONFrame.headerLength))
-        return try await receive(exactly: length)
-    }
 }
 
 /// Runs a closure at most once, from any thread.

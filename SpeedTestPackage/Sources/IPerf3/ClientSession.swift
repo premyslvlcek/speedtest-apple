@@ -67,7 +67,7 @@ public final class ClientSession: Sendable {
         self.port = port
         self.parameters = parameters
         self.cookie = cookie
-        block = parameters.direction == .upload ? Self.randomBlock(count: parameters.blockSize) : Data()
+        block = parameters.direction == .upload ? .randomBlock(count: parameters.blockSize) : Data()
     }
 
     /// The bytes each data connection moved so far, in the order they were opened. An upload counts bytes as
@@ -207,7 +207,7 @@ private extension ClientSession {
             let next = try await control.receiveState()
             switch next {
             case .parameterExchange:
-                try await control.send(JSONFrame.encode(JSONEncoder().encode(parameters)))
+                try await control.sendFrame(parameters)
 
             case .createStreams:
                 try await openStreams()
@@ -274,10 +274,8 @@ private extension ClientSession {
 
         try await control.send(ProtocolState.testEnd)
         try await control.expect(.exchangeResults, session: self)
-        let ours = TestResults.client(streamBytes: streamBytes, endTime: elapsed.seconds)
-        try await control.send(JSONFrame.encode(JSONEncoder().encode(ours)))
-        let length = try await JSONFrame.bodyLength(header: control.receive(exactly: JSONFrame.headerLength))
-        let theirs = try await JSONDecoder().decode(TestResults.self, from: control.receive(exactly: length))
+        try await control.sendFrame(TestResults.measured(streamBytes: streamBytes, endTime: elapsed.seconds))
+        let theirs = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
         try await control.expect(.displayResults, session: self)
         try await control.send(ProtocolState.done)
 
@@ -403,49 +401,16 @@ private extension ClientSession {
         let waiters = state.withLock { $0.takeWaiters() }
         waiters.forEach { $0.resume(with: result) }
     }
-
-    static func randomBlock(count: Int) -> Data {
-        var data = Data(count: count)
-        data.withUnsafeMutableBytes { buffer in
-            guard let base = buffer.baseAddress else {
-                return
-            }
-
-            arc4random_buf(base, buffer.count)
-        }
-        return data
-    }
 }
 
 // MARK: - Control messages
 
 private extension Connection {
-    func send(_ state: ProtocolState) async throws {
-        try await send(Data([state.byte]))
-    }
-
-    func receiveState() async throws -> ProtocolState {
-        guard let byte = try await receive(exactly: 1).first else {
-            throw IPerf3Error.connectionClosed
-        }
-        guard let state = ProtocolState(byte: byte) else {
-            throw IPerf3Error.unexpectedState(byte)
-        }
-
-        return state
-    }
-
     /// Reads the next state byte and throws unless it's `expected`.
     func expect(_ expected: ProtocolState, session: ClientSession) async throws {
         let next = try await receiveState()
         guard next == expected else {
             throw try await session.failure(at: next, on: self)
         }
-    }
-}
-
-private extension Duration {
-    var seconds: Double {
-        Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
 }

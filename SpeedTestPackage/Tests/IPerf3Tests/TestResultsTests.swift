@@ -37,7 +37,7 @@ import Testing
         let captured = try Fixture.object("reverse-client-results")
         let capturedStreams = try #require(captured["streams"] as? [NSDictionary])
 
-        let encoded = try JSONEncoder().encode(TestResults.client(streamBytes: [30, 20, 10], endTime: 1.004))
+        let encoded = try JSONEncoder().encode(TestResults.measured(streamBytes: [30, 20, 10], endTime: 1.004))
         let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary)
         let streams = try #require(object["streams"] as? [NSDictionary])
 

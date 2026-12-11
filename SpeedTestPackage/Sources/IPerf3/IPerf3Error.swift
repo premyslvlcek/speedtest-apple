@@ -26,6 +26,10 @@ public enum IPerf3Error: Error, Sendable, Equatable {
     case connectionClosed
     /// `finish()` was called on a session whose test isn't running: not started, failed or already ended.
     case testNotRunning
+    /// Server side: the client ended the test on its own (`CLIENT_TERMINATE`), as iperf3's client does on Ctrl-C.
+    case clientTerminated
+    /// Server side: the request was refused with this `i_errno` (see `ServerLimits`); the client was told.
+    case requestRefused(code: Int32)
 }
 
 public extension IPerf3Error {

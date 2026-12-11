@@ -35,9 +35,10 @@ public struct TestResults: Sendable, Equatable {
 }
 
 public extension TestResults {
-    /// This client's results: the bytes each data connection carried, in the order the connections were opened.
-    /// No CPU figures and no retransmit counts, which an app can't read; the server shows them as unknown.
-    static func client(streamBytes: [Int64], endTime: Double) -> TestResults {
+    /// This app's results, as the client or the server: the bytes each data connection carried, in the order the
+    /// connections were opened. No CPU figures and no retransmit counts, which an app can't read; the other side
+    /// shows them as unknown.
+    static func measured(streamBytes: [Int64], endTime: Double) -> TestResults {
         let streams = zip(StreamID.ids(count: streamBytes.count), streamBytes).map { id, bytes in
             StreamResult(id: id, bytes: bytes, retransmits: -1, startTime: 0, endTime: endTime)
         }

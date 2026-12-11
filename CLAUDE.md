@@ -15,9 +15,10 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `ICMP`: ICMP echo over unprivileged datagram sockets. No third-party dependencies.
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),
     pinned by fixtures captured from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework, tested
-    against a fake server on loopback. The server side is being added: `ClientRequest` (the client's parameters as
-    the server reads them) and `ServerLimits` (what it refuses, with iperf3's error numbers). No third-party
-    dependencies.
+    against a fake server on loopback. The server side: `IPerf3Listener` (one test at a time, routes connections
+    by cookie), `ServerSession` (one test), `ClientRequest` and `ServerLimits` (what it refuses, with iperf3's error
+    numbers), tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
+    third-party dependencies.
   - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
     selection, throughput sampling, error mapping). No UI and no TCA.
   - `DesignSystem`: formatting, colors, button and card styles, the speed chart, the share card. Takes plain values.
