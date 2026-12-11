@@ -30,11 +30,33 @@ public struct ServerPicker: View {
                     Text(verbatim: server.name)
                         .tag(ServerChoice.saved(server.id))
                 }
+                // The menu's sections are the picker's own: nearby devices are a group under the saved servers.
+                if !store.nearby.isEmpty {
+                    Section {
+                        ForEach(store.nearby) { server in
+                            Label {
+                                Text(verbatim: server.name)
+                            } icon: {
+                                Image(systemName: "antenna.radiowaves.left.and.right")
+                            }
+                            .tag(ServerChoice.nearby(server.name))
+                        }
+                    } header: {
+                        Text(.serversNearbyHeader)
+                    }
+                }
             } label: {
                 Text(.serversPicker)
             }
             .pickerStyle(.inline)
             Divider()
+            if !store.findsNearby {
+                Button {
+                    send(.findNearbyTapped)
+                } label: {
+                    Text(.serversNearbyFind)
+                }
+            }
             Button(action: manage) {
                 Text(.serversManage)
             }
@@ -60,6 +82,7 @@ public struct ServerPicker: View {
         .tint(.primary)
         .disabled(isLocked)
         .accessibilityIdentifier("serverPicker")
+        .task { await send(.task).finish() }
     }
 
     private var choice: Binding<ServerChoice> {

@@ -20,7 +20,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     numbers), tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
     third-party dependencies.
   - `SpeedTestKit`: the dependency clients of a run, the transfer meter and the pure rules (server
-    selection, throughput sampling, error mapping), and `ServeService`, which serves iperf3 tests (Pro). No UI and no
+    selection, throughput sampling, error mapping), `ServeService`, which serves iperf3 tests (Pro), and
+    `NearbyBrowser`, which finds the devices that do. No UI and no
     TCA.
   - `DesignSystem`: formatting, colors, button and card styles, the speed chart, the share card. Takes plain values.
   - `HistoryFeature`: past results (runs, and served tests on their own), read from the database with `@FetchAll`,
@@ -29,8 +30,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `Persistence`: the app's SQLite database (Point-Free's sqlite-data on GRDB): its tables (saved servers,
     history, the test options) and their migrations, in plain SQL that never changes once shipped, and `CloudSync`, which starts and
     stops their iCloud sync (`SyncEngine`, Pro). Synced tables follow sqlite-data's rules: see `docs/DESIGN.md`.
-  - `ServersFeature`: the user's saved servers and the choice between them and Automatic: the form, the iPad and
-    Mac sidebar, and the iPhone's menu and sheet.
+  - `ServersFeature`: the user's saved servers, the nearby devices in Serve mode, and the choice between them and
+    Automatic: the form, the iPad and Mac sidebar, and the iPhone's menu and sheet.
   - `ProFeature`: the Pro unlock: `PurchaseClient` (StoreKit 2, one non-consumable), the `isPro` shared flag and
     the paywall sheet.
   - `ServeFeature`: the Serve screen (Pro): this device as an iperf3 server while the screen is on and the app in
@@ -146,7 +147,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
   `exportButton`, `syncToggle`, `modePicker`, `serveAddress`, `servePortField`, `unlockServeButton`,
-  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`.
+  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

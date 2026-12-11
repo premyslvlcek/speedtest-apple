@@ -379,6 +379,96 @@
         }
       }
     },
+    "servers.nearby.denied" : {
+      "comment" : "Footer when the local network permission is denied.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast nemá přístup k místní síti. Povolte ho v Nastavení › Soukromí a zabezpečení › Místní síť."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopecast can't use the local network. Allow it in Settings › Privacy & Security › Local Network."
+          }
+        }
+      }
+    },
+    "servers.nearby.empty" : {
+      "comment" : "Footer while looking for nearby devices and none is found yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tady se zobrazí zařízení v této síti, na kterých běží Lopecast v režimu Server."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices with Lopecast in Serve mode on this network appear here."
+          }
+        }
+      }
+    },
+    "servers.nearby.explain" : {
+      "comment" : "Footer under Find Nearby Devices, before the user has tapped it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měřte rychlost k dalším svým zařízením s Lopecastem v režimu Server. Lopecast požádá o přístup k místní síti."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test against your other devices with Lopecast in Serve mode. Lopecast asks to use the local network."
+          }
+        }
+      }
+    },
+    "servers.nearby.find" : {
+      "comment" : "Button that starts looking for nearby devices with Lopecast in Serve mode (asks for the local network the first time).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najít zařízení poblíž"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Nearby Devices"
+          }
+        }
+      }
+    },
+    "servers.nearby.header" : {
+      "comment" : "Header of the section listing other devices with Lopecast in Serve mode on the local network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poblíž"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nearby"
+          }
+        }
+      }
+    },
     "servers.picker" : {
       "comment" : "Label of the row that picks which server the next test uses.",
       "extractionState" : "manual",
