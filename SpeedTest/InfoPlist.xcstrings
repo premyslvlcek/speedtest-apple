@@ -7,13 +7,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test rychlosti"
+            "value" : "Lopecast"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speed Test"
+            "value" : "Lopecast"
           }
         }
       }
@@ -24,13 +24,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test rychlosti"
+            "value" : "Lopecast"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speed Test"
+            "value" : "Lopecast"
           }
         }
       }
@@ -41,13 +41,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test rychlosti měří rychlost k iperf3 serverům, které přidáte ve vaší místní síti."
+            "value" : "Lopecast měří rychlost k iperf3 serverům, které přidáte ve vaší místní síti."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speed Test measures the speed to the iperf3 servers you add on your local network."
+            "value" : "Lopecast measures the speed to the iperf3 servers you add on your local network."
           }
         }
       }

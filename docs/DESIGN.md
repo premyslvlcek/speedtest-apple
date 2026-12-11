@@ -1,6 +1,6 @@
 # Design
 
-The technical design behind Speed Test: how the app is structured, the rules the test follows, and why.
+The technical design behind Lopecast: how the app is structured, the rules the test follows, and why.
 
 ## 1. Principles
 

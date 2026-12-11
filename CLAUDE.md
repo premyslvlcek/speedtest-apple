@@ -4,7 +4,7 @@ Guidance for Claude Code, and for anyone else, working in this repository.
 
 ## What this is
 
-Speed Test is an iOS, iPadOS and macOS app, on its way to becoming an iperf3-compatible speed test. It loads its list
+Lopecast is an iOS, iPadOS and macOS app, on its way to becoming an iperf3-compatible speed test. It loads its list
 of iperf3 servers, pings them over real ICMP, and measures download and upload speed over iperf3 on the one with the
 lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small local Swift package.
 
@@ -32,6 +32,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 - `SpeedTestUITests/`: one XCUITest smoke test of the app's wiring against the scripted run (`-scriptedRun`, Debug
   builds only).
 - `docs/DESIGN.md`: the technical design.
+- `docs/icon/`: the app icon's sources (`icon.py` writes the SVGs) and how to regenerate the PNGs.
 - `SpeedTest/SpeedTest.entitlements` (iOS) and `SpeedTest-macOS.entitlements`: iCloud (CloudKit,
   `iCloud.cz.silverden.lopecast`) and push. The app is `cz.silverden.lopecast`, signed by team `AXJ7TW34PH`.
 - `StoreKit/Lopecast.storekit`: the Pro product for local purchases. Pick it in the SpeedTest scheme (Edit Scheme ›

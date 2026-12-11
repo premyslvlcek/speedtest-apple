@@ -116,13 +116,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test rychlosti"
+            "value" : "Lopecast"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speed Test"
+            "value" : "Lopecast"
           }
         }
       }

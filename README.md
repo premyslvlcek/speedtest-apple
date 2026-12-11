@@ -1,4 +1,4 @@
-# Speed Test
+# Lopecast
 
 [![CI](https://github.com/premyslvlcek/speedtest-apple/actions/workflows/ci.yml/badge.svg)](https://github.com/premyslvlcek/speedtest-apple/actions/workflows/ci.yml)
 
