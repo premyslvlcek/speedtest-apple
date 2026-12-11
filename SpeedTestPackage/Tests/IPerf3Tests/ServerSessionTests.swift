@@ -23,7 +23,7 @@ import Testing
         let streams = try await client.start(on: control, parameters: "upload-parameters", streams: 3)
         try await streams[0].send(Data(count: 64 * 1024))
         try await session.waitForFirstByte()
-        let ours = TestResults.measured(streamBytes: [65536, 0, 0], endTime: 1)
+        let ours = TestResults.measured(streamBytes: [65536, 0, 0], endTime: 1, isSender: true)
         let theirs = try await client.finish(on: control, sending: ours)
         let test = try await served
 
@@ -48,7 +48,8 @@ import Testing
         for stream in streams {
             _ = try await stream.receive(exactly: 1)
         }
-        _ = try await client.finish(on: control, sending: .measured(streamBytes: [1, 1, 1], endTime: 1))
+        let ours = TestResults.measured(streamBytes: [1, 1, 1], endTime: 1, isSender: false)
+        _ = try await client.finish(on: control, sending: ours)
         let test = try await served
 
         #expect(test.receivedBytes.isEmpty)
@@ -67,7 +68,8 @@ import Testing
         for stream in streams[2...] {
             _ = try await stream.receive(exactly: 1)
         }
-        let theirs = try await client.finish(on: control, sending: .measured(streamBytes: [0, 0, 1, 1], endTime: 1))
+        let ours = TestResults.measured(streamBytes: [0, 0, 1, 1], endTime: 1, isSender: true)
+        let theirs = try await client.finish(on: control, sending: ours)
         let test = try await served
 
         #expect(test.receivedBytes.count == 2)

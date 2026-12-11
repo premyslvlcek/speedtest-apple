@@ -147,6 +147,35 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **After the first byte:** a lost data connection means `.connectionLost`; a change of the primary network interface
   means `.networkChanged`. Both are interruptions with a partial result.
 
+### Serving (Pro, in progress)
+
+The device can be the iperf3 server: `iperf3 -c <address>` from any computer, and other Lopecast devices, test
+against it. Only TCP, one test at a time, as iperf3's own server runs it.
+
+- **The listener** (`IPerf3Listener`) listens on one port (5201 by default) of every interface and advertises it over
+  Bonjour as `_lopecast._tcp` under the device's name. It reads the cookie that starts every connection: with no test
+  going, the connection starts one (`ServerSession`); the running test's cookie, while it waits for its data
+  connections, joins it; anything else gets iperf3's "server is busy". Unlike iperf3, the port stays open between
+  tests.
+- **The request** is checked before any data connection opens and refused with iperf3's own error number, so the
+  client prints iperf3's message: UDP, a byte or block count (`-n`, `-k`), omitted seconds (`-O`) and a rate limit on
+  what the server sends are "not implemented yet"; more than 80 s (the demo server's cap) or no time at all exceeds
+  the maximum duration; streams outside 1–128 and writes outside 1 B–1 MiB are iperf3's own limits.
+- **Time limits** (`ServeMeasurement`, on the injected clock): no first byte within the stall timeout (10 s) after the
+  request, or a test still going a stall timeout after the length it asked for, is ended, and the client is told
+  (`SERVER_TERMINATE`).
+- **Sampling** follows §4: every 250 ms from the first byte, each direction on its own (`--bidir` has two). What this
+  device sends counts as the network stack takes it, so, as for an upload, its first second is left out of the
+  samples and the average. The result is the average from the first byte (or the warm-up's end) to the client's
+  `testEnd`.
+- **Retransmits:** an app can't read them. The server reports each stream's as unknown (-1) and, when it sent,
+  `sender_has_retransmits` 0, as iperf3 does where it can't read them, so the client shows no retransmits column
+  instead of adding up the -1s.
+- **Addresses shown:** Wi-Fi, Ethernet and hotspot (`en…`, `bridge…`), IPv4 first; not cellular, VPNs, self-assigned
+  IPv4 or link-local IPv6.
+- **macOS sandbox:** `ENABLE_INCOMING_NETWORK_CONNECTIONS` (the `network.server` entitlement). `NSBonjourServices`
+  lists `_lopecast._tcp`, and the local network text covers serving.
+
 ## 5. Concurrency
 
 - The hot path never goes through the reducer. `NWConnection` callbacks add to a counter behind `OSAllocatedUnfairLock`;

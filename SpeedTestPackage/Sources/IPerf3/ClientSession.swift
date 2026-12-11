@@ -274,7 +274,11 @@ private extension ClientSession {
 
         try await control.send(ProtocolState.testEnd)
         try await control.expect(.exchangeResults, session: self)
-        try await control.sendFrame(TestResults.measured(streamBytes: streamBytes, endTime: elapsed.seconds))
+        try await control.sendFrame(TestResults.measured(
+            streamBytes: streamBytes,
+            endTime: elapsed.seconds,
+            isSender: parameters.direction == .upload
+        ))
         let theirs = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
         try await control.expect(.displayResults, session: self)
         try await control.send(ProtocolState.done)

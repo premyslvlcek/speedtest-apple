@@ -27,6 +27,16 @@ enum LaunchOptions {
         #endif
     }()
 
+    /// `-serve`: serves iperf3 tests on port 5201 from launch and logs them (category "Serve"), so `iperf3 -c` can
+    /// test against the app before the Serve screen exists.
+    static let isServing: Bool = {
+        #if DEBUG
+            ProcessInfo.processInfo.arguments.contains("-serve")
+        #else
+            false
+        #endif
+    }()
+
     /// `-iperf3Server <host>`: runs against the iperf3 server on that host, port 5201 (`iperf3 -s`), instead of the
     /// catalog's servers.
     static let iperf3Server: String? = {

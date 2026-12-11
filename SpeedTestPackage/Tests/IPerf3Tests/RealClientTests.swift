@@ -41,6 +41,9 @@
             let end = try #require(report["end"] as? [String: Any])
             let received = try #require(end["sum_received"] as? [String: Any])
             #expect(try #require(received["bytes"] as? Int64) > 0)
+            // The app can't read retransmits: the client must not add up unknown counts into a negative number.
+            let sent = try #require(end["sum_sent"] as? [String: Any])
+            #expect((sent["retransmits"] as? Int ?? 0) >= 0)
             #expect(test.request.direction == direction)
             #expect(test.request.parallelStreams == 3)
             let receivesFromClient = direction != .serverSends

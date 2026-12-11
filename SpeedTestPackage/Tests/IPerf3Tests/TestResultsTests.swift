@@ -37,7 +37,11 @@ import Testing
         let captured = try Fixture.object("reverse-client-results")
         let capturedStreams = try #require(captured["streams"] as? [NSDictionary])
 
-        let encoded = try JSONEncoder().encode(TestResults.measured(streamBytes: [30, 20, 10], endTime: 1.004))
+        let encoded = try JSONEncoder().encode(TestResults.measured(
+            streamBytes: [30, 20, 10],
+            endTime: 1.004,
+            isSender: false
+        ))
         let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary)
         let streams = try #require(object["streams"] as? [NSDictionary])
 
@@ -47,5 +51,12 @@ import Testing
         #expect(streams.map { $0["id"] as? Int } == capturedStreams.map { $0["id"] as? Int })
         #expect(streams.map { $0["bytes"] as? Int } == [30, 20, 10])
         #expect(object["sender_has_retransmits"] as? Int == captured["sender_has_retransmits"] as? Int)
+    }
+
+    @Test func aSenderSaysItHasNoRetransmitCounts() {
+        // -1 would make iperf3's client add up the unknown per-stream -1s and print a negative retransmit count.
+        let results = TestResults.measured(streamBytes: [30, 20], endTime: 1, isSender: true)
+
+        #expect(results.senderHasRetransmits == 0)
     }
 }
