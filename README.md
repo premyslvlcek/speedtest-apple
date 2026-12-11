@@ -29,7 +29,7 @@ closest to you, pings each of them with real ICMP, and measures the download spe
 
 | File | What's there |
 |---|---|
-| [`SpeedTest+Run.swift`](SpeedTestPackage/Sources/SpeedTestFeature/SpeedTest+Run.swift) | The run as reducer steps: locate, fetch, ping, choose, measure, fail over |
+| [`SpeedTest+Run.swift`](SpeedTestPackage/Sources/SpeedTestFeature/SpeedTest+Run.swift) | The run as reducer steps: fetch, ping, choose, measure, fail over |
 | [`Pinger.swift`](SpeedTestPackage/Sources/ICMP/Pinger.swift), [`PingSession.swift`](SpeedTestPackage/Sources/ICMP/PingSession.swift) | ICMP echo over unprivileged sockets, and the reply matching |
 | [`ServerSelector.swift`](SpeedTestPackage/Sources/SpeedTestKit/ServerSelector.swift) | The five closest, and the ranking by ping |
 | [`TransferMeterLive.swift`](SpeedTestPackage/Sources/SpeedTestKit/TransferMeter/TransferMeterLive.swift) | First byte against the stall timeout, then a sample every 250 ms |
@@ -38,7 +38,7 @@ closest to you, pings each of them with real ICMP, and measures the download spe
 
 ## What it does
 
-1. On the first Start it asks for your location, then fetches the list of speed-test servers.
+1. On Start it fetches the list of speed-test servers.
 2. It takes the five closest servers and pings each of them over ICMP, five times.
 3. It picks the server with the lowest median ping.
 4. It downloads from that server for 15 seconds over parallel connections. The Download field and a big number show
@@ -69,8 +69,6 @@ the task asks.
   iPhone, an iPad, a simulator or "My Mac".
 - **ICMP works on a device, in the Simulator and in the sandboxed Mac app;** unprivileged ICMP sockets need no
   entitlement.
-- **Location:** the Simulator uses its own location (Features › Location); a Mac needs Wi-Fi switched on to find
-  one, even when it's online over Ethernet. Without a location the app picks servers by IP and says so.
 - **A test uses real data:** 15 s at 300 Mbps is about 560 MB.
 - **Package tests run through `xcodebuild`**, not `swift test`: SwiftPM on the command line doesn't compile String
   Catalogs. The commands are in `CLAUDE.md`.
@@ -79,13 +77,9 @@ the task asks.
 
 ```mermaid
 flowchart TD
-    A[Start] --> B{Location}
-    B -- located --> C["GET /api/v2/servers?secured=only&latitude&longitude"]
-    B -- "denied, or no fix in 10 s" --> C2["GET /api/v2/servers?secured=only<br/>(approximate mode: the directory locates by IP)"]
-    C --> D[5 closest by great-circle distance]
-    C2 --> D2[Up to 10 servers, in the directory's order]
+    A[Start] --> C["GET /api/v2/servers?secured=only"]
+    C --> D[Up to 10 servers, in the directory's order]
     D --> E["ICMP: 5 echo requests per host, 100 ms apart, 1 s timeout"]
-    D2 --> E
     E --> F{Any replies?}
     F -- yes --> G["Lowest median ping, servers with at least 3 replies first"]
     F -- no --> G2["Nearest server, marked 'ICMP blocked'"]
@@ -135,11 +129,11 @@ to the next server. After the first byte a dropped connection isn't retried, so 
 over mobile data: Stop, the background on iOS, a network change or a lost connection keep the partial average and
 say what happened. Errors appear inline with Try Again, never as alerts.
 
-**Privacy.** Only `https` hosts under `wifiman.me` are accepted from the directory. The coordinates sent are rounded to
-about 1 km. Nothing is sent anywhere else, and nothing is cached: the directory and the transfers use ephemeral
-sessions. History stays on the device, in the app's container (encrypted at rest on iOS; on a Mac, with FileVault).
-The app's privacy manifest (`SpeedTest/PrivacyInfo.xcprivacy`) declares no tracking and no collected data, and one
-required-reason API: `UserDefaults`, which keeps the upload switch.
+**Privacy.** Only `https` hosts under `wifiman.me` are accepted from the directory. Nothing is sent anywhere else, and
+nothing is cached: the directory and the transfers use ephemeral sessions. History stays on the device, in the app's
+container (encrypted at rest on iOS; on a Mac, with FileVault). The app's privacy manifest
+(`SpeedTest/PrivacyInfo.xcprivacy`) declares no tracking and no collected data, and one required-reason API:
+`UserDefaults`, which keeps the upload switch.
 
 **Beyond the brief, kept out of the way.** The main screen is the brief's screen. Upload is a switch below the card
 (off by default), history a sheet behind a toolbar button, the IP one quiet line. On iPad and the Mac the same screen
@@ -155,14 +149,14 @@ The reducer, the dependency clients, concurrency, the ICMP details and the small
 | Unit tests | ICMP packets against captured bytes, the reply matching, the pinger against a fake socket and the real loopback (IPv4 and IPv6, three pingers at once), server selection, the real directory JSON, the error mapping, the throughput sampler, and the transfer meter's sampling, stall race and failures against a test clock. |
 | Reducer tests | The run step by step with TCA's exhaustive `TestStore`: Start to the chosen server, download and upload, failover, Stop while connecting, downloading and uploading, background, retry, the upload switch, the IP lookup, which runs are saved. Plus the screen's text, the graph's data and what VoiceOver announces. |
 | History tests | Saving puts a run first, deleting, Clear with its confirmation, against in-memory file storage. |
-| UI test | One smoke test of the real app on a scripted run (no network, location or ICMP): the three fields fill, the address shows, the run lands in the history. |
+| UI test | One smoke test of the real app on a scripted run (no network or ICMP): the three fields fill, the address shows, the run lands in the history. |
 
 CI runs lint, then on the **newest Xcode** its runner has (the newest iOS simulator, macOS) the package tests on macOS
 and the iOS simulator, both app builds and the UI test, whose screenshot shows how the newest iOS draws the screen. Any
 compiler warning in this repository's sources fails CI.
 
 Checked by hand on an iPhone 14 Pro and an Intel Mac: ICMP over Wi-Fi and mobile data, ICMP from the sandboxed Mac
-app, the location dialogs, and the throughput path against `curl` and the web client.
+app, and the throughput path against `curl` and the web client.
 
 The screenshots and the GIF are real runs on a wired line on 3 and 4 October 2026, measured against Ubiquiti's
 servers listed near Prague. Two things are replaced, so nothing private shows: the public IP lookup answers with the
@@ -174,10 +168,6 @@ there.
 - The upload counts bytes handed to the network stack, not bytes the server confirmed. Leaving the first second out
   of the average cancels the head start that gives, as long as it stays the same through the test.
 - The stall timeout is 5 s: on a satellite link (about 600 ms round trip) a slow server can still trip it.
-- "Closest" means closest by the directory's coordinates. A few entries carry wrong ones (two servers about 130 km
-  from Prague are listed a few kilometres away), so one can take the place of a closer server among the five. Ping
-  still picks the fastest of them.
-- In approximate mode the servers are only as close as the directory's IP geolocation.
 - NAT64 (IPv6-only networks) is handled in code and tested on the loopback, not on a real IPv6-only network.
 - Ubiquiti's test servers listen on ports other than 443 (80, 4780 and others), so a firewall that allows only
   port 443 stops the transfer and the app shows that it couldn't start. A network that drops ICMP gets the nearest

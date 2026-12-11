@@ -96,11 +96,10 @@ extension SpeedTest.State {
         return state
     }
 
-    /// Degraded: location off, ICMP blocked, still downloading.
+    /// Degraded: ICMP blocked, still downloading.
     static var degradedFixture: Self {
         var state = Self()
         state.phase = .downloading
-        state.location = .notAuthorized
         let approximate = Fixtures.candidates.map {
             Candidate(server: $0.server, ping: .finished(.noReply(sent: 5)))
         }

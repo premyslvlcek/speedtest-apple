@@ -11,8 +11,6 @@ import ICMP
 /// Sample data for previews, the scripted clients and tests. The hosts are fake (`.example.invalid`); the ping
 /// pattern mirrors real servers: one never answers ICMP, and one host serves two port ranges.
 public enum Fixtures {
-    public static let prague = Coordinate(latitude: 50.0755, longitude: 14.4378)
-
     /// An address from the documentation range (RFC 5737), never a real device's.
     public static let clientIP = ClientIP(address: "203.0.113.7", provider: "Example Networks")
 

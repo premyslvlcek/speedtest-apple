@@ -595,48 +595,6 @@
         }
       }
     },
-    "note.enableInSettings" : {
-      "comment" : "Button under the location-off note; opens Settings. On the Mac the app is System Settings.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "variations" : {
-            "device" : {
-              "mac" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zapnout v Nastavení systému"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zapnout v Nastavení"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "device" : {
-              "mac" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Enable in System Settings"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Enable in Settings"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "note.icmpBlocked" : {
       "comment" : "Note when no server answered the ping.",
       "extractionState" : "manual",
@@ -651,42 +609,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None of the servers answered ICMP. This network probably blocks ping, so the first server in the list is used instead."
-          }
-        }
-      }
-    },
-    "note.locationOff" : {
-      "comment" : "Note when the user didn't allow location access.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poloha je vypnutá, servery byly vybrány podle IP adresy (přibližně)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Location is off, so servers were picked by IP (approximate)."
-          }
-        }
-      }
-    },
-    "note.locationUnavailable" : {
-      "comment" : "Note when no location fix arrived in time.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Polohu se nepodařilo zjistit, servery byly vybrány podle IP adresy."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't get your location, so servers were picked by IP."
           }
         }
       }
@@ -1119,24 +1041,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · partial average"
-          }
-        }
-      }
-    },
-    "phase.locating" : {
-      "comment" : "Phase label while the device's location is found.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zjišťování polohy…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Locating…"
           }
         }
       }

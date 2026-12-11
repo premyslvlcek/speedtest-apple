@@ -47,7 +47,7 @@ extension SpeedTest.State {
                 direction: .download
             )
 
-        case .failed, .fetchingServers, .idle, .locating, .pinging:
+        case .failed, .fetchingServers, .idle, .pinging:
             return nil
         }
     }

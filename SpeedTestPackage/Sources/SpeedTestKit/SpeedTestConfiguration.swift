@@ -10,9 +10,6 @@ import ICMP
 /// The numbers that shape a run: timeouts, counts and sampling. Ping details sit in `PingConfiguration`, which this
 /// holds; the streams and the transfers' lengths are the run's `TestOptions`.
 public struct SpeedTestConfiguration: Sendable, Equatable {
-    /// For a run that locates the device (`SpeedTest.locatesDevice`). Starts only once location permission is
-    /// resolved, so the user reading the dialog never times out.
-    public let locationTimeout: Duration = .seconds(10)
     /// The remote server list and the address lookup. Short: the built-in list is always there to fall back on.
     public let catalogTimeout: Duration = .seconds(3)
     /// The most servers a run pings, in the catalog's order.

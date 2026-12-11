@@ -15,7 +15,7 @@ extension SpeedTest.State {
     /// From Start until the run finishes, fails or is interrupted.
     public var isRunning: Bool {
         switch phase {
-        case .connecting, .downloading, .fetchingServers, .locating, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .pinging, .uploading:
             true
 
         case .failed, .finished, .idle, .interrupted:

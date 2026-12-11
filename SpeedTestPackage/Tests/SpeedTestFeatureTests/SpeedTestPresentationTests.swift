@@ -174,27 +174,11 @@ import Testing
         #expect(pinging.phaseLabel == .interrupted(.networkChanged, average: nil))
     }
 
-    @Test func locationOffAndICMPBlocked() {
+    @Test func icmpBlockedHasItsNote() {
         let state = SpeedTest.State.degradedFixture
 
-        #expect(state.notes == [.locationOff, .icmpBlocked])
+        #expect(state.notes == [.icmpBlocked])
         #expect(state.pingValue == .noReply)
-    }
-
-    @Test func locationUnavailableHasItsOwnNote() {
-        var state = SpeedTest.State.downloadingFixture
-        state.location = .unavailable
-
-        #expect(state.notes == [.locationUnavailable])
-    }
-
-    /// Offline, the location times out and then the server list fails: no servers were picked, so no note says how.
-    @Test func aRunThatFailedBeforeItHadServersHasNoLocationNote() {
-        var state = SpeedTest.State()
-        state.location = .unavailable
-        state.phase = .failed(.offline)
-
-        #expect(state.notes.isEmpty)
     }
 
     /// The download average stays in its row; under "Connecting…" it would read as the upload's speed.

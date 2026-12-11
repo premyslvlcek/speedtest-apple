@@ -8,8 +8,8 @@ The technical design behind Speed Test: how the app is structured, the rules the
   of the `SpeedTest` reducer. Each step's effect does one piece of I/O and sends the result back as an action; the
   reducer decides what happens next. Every decision is in one place and every step is visible in an exhaustive
   `TestStore` test.
-- **A dependency wraps one piece of I/O, or one piece of concurrency that can't live in `State`.** The locator, the
-  server catalog, the address lookup, the ping service and the history client are plain I/O. The transfer meter is the one exception:
+- **A dependency wraps one piece of I/O, or one piece of concurrency that can't live in `State`.** The server
+  catalog, the address lookup, the ping service and the history client are plain I/O. The transfer meter is the one exception:
   it holds the live connections, races the first byte against the stall timeout and owns the 250 ms tick, none of
   which is a value.
 - **Take dependencies for broad, well-maintained infrastructure; write small, domain-critical code yourself when the
@@ -37,7 +37,7 @@ App target (iOS universal + macOS)
 |---|---|---|
 | `ICMP` | Darwin, Foundation | Sending and parsing ICMP echo requests, usable by any app. |
 | `IPerf3` | Foundation, Network | An iperf3 client: the protocol's messages, pinned by captures from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework. |
-| `SpeedTestKit` | ICMP, IPerf3, CoreLocation, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
+| `SpeedTestKit` | ICMP, IPerf3, Network, swift-dependencies | The dependency clients of a run (live and scripted), the transfer meter, and the pure rules: server selection, throughput sampling, error mapping. No UI, no TCA. |
 | `SpeedTestFeature` | SpeedTestKit, ICMP, HistoryFeature, DesignSystem, TCA | The reducer that drives a run, and the screen. It saves a finished run through `HistoryClient` and never sees where runs are kept. |
 | `DesignSystem` | SwiftUI, Charts | Formatting, colors, the button and card styles, the animated number, the speed chart, the share card and its PNG. It takes plain values. |
 | `HistoryFeature` | Persistence, ProFeature, SpeedTestKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
@@ -57,14 +57,9 @@ and the iPad has multiple scenes off, so one window going to the background can'
 
 Each numbered step is one effect and one action back into the reducer.
 
-1. **Locate (off).** Servers are chosen by ping alone, so a run doesn't locate the device and the app never asks for
-   location. The step stays behind `SpeedTest.locatesDevice` for a server list too long to ping every server (a
-   community list, later), where it would pick the nearest ones to ping. When on: permission is requested on the
-   first Start, not at launch; the locator waits for the user's answer with no timeout, and a 10 s timeout starts
-   only once authorization is resolved. The outcome is `.located`, `.notAuthorized` or `.unavailable`, never a
-   failure. At the same time as the first step, `ClientIPLookup` asks our demo server for the public address
-   (`GET https://iperf.silverden.cz/ip`, answering `{"ip":"…"}`) for the line under the card; it has its own effect,
-   so a failed lookup only hides the line, and Stop doesn't cancel it.
+1. **Look up the address**, at the same time as the next step. `ClientIPLookup` asks our demo server for the public
+   address (`GET https://iperf.silverden.cz/ip`, answering `{"ip":"…"}`) for the line under the card; it has its own
+   effect, so a failed lookup only hides the line, and Stop doesn't cancel it.
 2. **Load the servers.** `ServerCatalog` reads `https://iperf.silverden.cz/servers.json` with a 3 s timeout, so the
    hosted servers change without an app update. Anything else (offline, a timeout, a non-2xx answer, a file it can't
    read, or one with no usable server) means the list built into the app. Entries that don't decode, have an empty
@@ -94,7 +89,7 @@ connections and the network watch. The partial result is the last sample of whic
 straight after Stop begins a clean run: the start effect uses `cancelInFlight: true`.
 
 **Background.** On iOS, the scene going to the background interrupts the run the same way. `.inactive` doesn't:
-Control Center and the location prompt both make the scene inactive. On the Mac nothing interrupts but Stop.
+Control Center and the system's permission prompts make the scene inactive. On the Mac nothing interrupts but Stop.
 
 **Units.** Megabits per second in decimal (10⁶). Values of 100 and above are whole numbers, smaller ones get one
 decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in the user's locale.
@@ -254,7 +249,7 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   single screen.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
 - **States:** idle; loading servers and pinging; finished; interrupted, with the partial average and the reason; degraded,
-  with inline notes (ICMP blocked; location off or unavailable, when a run locates); failed, with an inline message and Try Again.
+  with an inline note (ICMP blocked); failed, with an inline message and Try Again.
   No modal alerts.
 - On iOS the screen stays awake during a test and a haptic marks the end. VoiceOver reads values with units ("6 ms,
   3 of 5 replies" rather than "3/5") and announces the end of a run once: the averages, the reason it stopped with what
@@ -269,7 +264,7 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 
 | Kind | Cases | What the user sees |
 |---|---|---|
-| Degraded (the test goes on) | no location (when a run locates); some pings time out; no ping replies at all | an inline note |
+| Degraded (the test goes on) | some pings time out; no ping replies at all | an inline note |
 | Interrupted (partial result) | Stop; background on iOS; network changed; connection lost | the partial average and the reason |
 | Failed | offline, no servers, server busy, transfer failed | an inline message and Try Again |
 
@@ -320,8 +315,8 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 - **Persistence:** the history file imported once, with the keys from before iperf3, and deleted; a file that
   doesn't decode kept and nothing imported.
 - **UI test:** one smoke test of the real app, launched with `-scriptedRun` (Debug builds only): the four dependency
-  clients (location, servers, address, ping and the meter) are swapped for their scripted versions and the history is kept in memory, so a run takes a few seconds
-  with no network, location or ICMP, and never touches the saved history. It checks only the wiring no package test
+  clients (servers, address, ping and the meter) are swapped for their scripted versions and the history is kept in memory, so a run takes a few seconds
+  with no network or ICMP, and never touches the saved history. It checks only the wiring no package test
   can: a run fills the three fields and the address, and the run lands in the history. What a run
   does, Stop included, is pinned in the reducer tests.
 - **Time:** tests never sleep or read the wall clock. They use `TestClock` on the main serial executor, so a slow CI

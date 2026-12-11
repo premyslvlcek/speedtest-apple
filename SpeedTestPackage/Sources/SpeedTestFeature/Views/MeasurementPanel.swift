@@ -15,14 +15,9 @@ struct MeasurementPanel: View {
     /// Read through the store, not a copy of its state: every value read here is observed, so each new sample
     /// redraws the live number and the elapsed time.
     let store: StoreOf<SpeedTest>
-    let onOpenSettings: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
-            ForEach(store.notes.filter { $0 != .icmpBlocked }, id: \.self) { note in
-                NoteView(note: note, onOpenSettings: onOpenSettings)
-            }
-
             BigNumber(store: store)
 
             LiveChart(store: store)
@@ -48,8 +43,8 @@ struct MeasurementPanel: View {
                 ClientIPLine(clientIP: clientIP)
             }
 
-            if store.notes.contains(.icmpBlocked) {
-                NoteView(note: .icmpBlocked, onOpenSettings: onOpenSettings)
+            ForEach(store.notes, id: \.self) { note in
+                MessageView(text: note.text, systemImage: note.systemImage, tint: Palette.warning)
             }
 
             if let failure = store.failure {
@@ -218,8 +213,8 @@ private struct BigNumber: View {
                 // Light, so the dash doesn't read as a solid bar at this size.
                 .fontWeight(.light)
                 .foregroundStyle(Palette.secondaryText)
-                // While a run works towards its first number (locating, pinging, connecting), a static dash reads
-                // as frozen: a spinner in its place, in the same space, so nothing moves when the number arrives.
+                // While a run works towards its first number (finding servers, pinging, connecting), a static dash
+                // reads as frozen: a spinner in its place, in the same space, so nothing moves when the number arrives.
                 .opacity(store.isRunning ? 0 : 1)
                 .overlay {
                     if store.isRunning {
@@ -262,26 +257,6 @@ private struct LiveChart: View {
         } else {
             Color.clear
                 .frame(height: SpeedChart.height)
-        }
-    }
-}
-
-private struct NoteView: View {
-    let note: SpeedTest.State.Note
-    let onOpenSettings: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            MessageView(text: note.text, systemImage: note.systemImage, tint: Palette.warning)
-
-            if note == .locationOff {
-                Button(action: onOpenSettings) {
-                    Text(.noteEnableInSettings)
-                }
-                .buttonStyle(.borderless)
-                .font(.footnote.weight(.semibold))
-                .padding(.leading, 10)
-            }
         }
     }
 }
