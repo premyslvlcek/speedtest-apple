@@ -65,6 +65,11 @@ import Testing
         #expect(SpeedFormat.percent(value, locale: Self.english) == expected)
     }
 
+    /// An axis mark is whole, where a loss below 10 % would get a decimal.
+    @Test func anAxisPercentIsWhole() {
+        #expect(SpeedFormat.axisPercent(4, locale: Self.english) == "4%")
+    }
+
     @Test func pingSummaryWithEveryReply() {
         #expect(SpeedFormat.pingSummary(milliseconds: 5.8, received: 5, sent: 5, locale: Self.english) == "6\u{00A0}ms")
     }

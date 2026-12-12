@@ -53,7 +53,7 @@ public struct UDPLossChart: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let percent = value.as(Double.self) {
-                        Text(verbatim: SpeedFormat.percent(percent))
+                        Text(verbatim: SpeedFormat.axisPercent(percent))
                     }
                 }
             }
