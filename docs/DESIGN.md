@@ -363,6 +363,15 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   direction's) and the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
+- **Shortcuts and Siri** (free; App Intents in the app target, `LopecastShortcuts.swift`): **Run Speed Test** opens the
+  app and starts a run as Start does, from the Test screen (`runRequested`); it leaves a run or a client's test going
+  on alone. **Get Last Result** answers without opening the app: the newest finished run (`LastRun`) as a value for
+  the next action (date, server, speeds in Mbps, ping in ms) and a sentence for Siri ("Download 412 Mbps, upload 88
+  Mbps, ping 6 ms."); with Pro also the higher ping under load and the UDP test's higher loss and jitter, as History
+  shows them. Both ask StoreKit for Pro first: the app's flag is set only once its screen has appeared, and a run
+  started by a launch through the shortcut would otherwise leave out its Pro parts. Both
+  have Siri phrases and Spotlight tiles (`AppShortcuts.xcstrings`); the app target's `Localizable.xcstrings` holds
+  the actions' names.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
 - **States:** idle; loading servers and pinging; finished; interrupted, with the partial average and the reason; degraded,
   with an inline note (ICMP blocked); failed, with an inline message and Try Again.
@@ -374,7 +383,8 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
 - **Localization:** English (the default) and Czech. Strings live in each module's String Catalog under stable keys
   and are used through Xcode's generated symbols; plurals use the catalog's variants (Czech has one, few and other).
   The app target's own `InfoPlist.xcstrings` translates the permission texts and is what makes iOS offer Czech at
-  all.
+  all; its `Localizable.xcstrings` and `AppShortcuts.xcstrings` translate the Shortcuts actions and Siri phrases,
+  which App Intents reads from the app's bundle.
 
 ## 8. Errors
 

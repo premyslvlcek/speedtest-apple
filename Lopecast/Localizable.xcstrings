@@ -1,0 +1,294 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "entity.speedTestResult.date" : {
+      "comment" : "Shortcuts: a speed test result's date and time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.download" : {
+      "comment" : "Shortcuts: a speed test result's download speed, a number in Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stahování (Mb/s)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download (Mbps)"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.loadedPing" : {
+      "comment" : "Shortcuts: the higher ping while the download or upload ran (latency under load), in milliseconds. Pro.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping při zátěži (ms)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping Under Load (ms)"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.ping" : {
+      "comment" : "Shortcuts: a speed test result's ping, a number in milliseconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping (ms)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping (ms)"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.server" : {
+      "comment" : "Shortcuts: the name of the server a speed test ran against.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.type" : {
+      "comment" : "Shortcuts: the kind of value Get Last Result gives.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výsledek testu rychlosti"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed Test Result"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.udpJitter" : {
+      "comment" : "Shortcuts: the UDP test's jitter (variation in delay), the higher of its two directions, in milliseconds. Pro.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolísání UDP (ms)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP Jitter (ms)"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.udpLoss" : {
+      "comment" : "Shortcuts: the UDP test's loss, the higher of its two directions, in percent. Pro.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta UDP (%)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP Loss (%)"
+          }
+        }
+      }
+    },
+    "entity.speedTestResult.upload" : {
+      "comment" : "Shortcuts: a speed test result's upload speed, a number in Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesílání (Mb/s)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload (Mbps)"
+          }
+        }
+      }
+    },
+    "intent.getLastResult.description" : {
+      "comment" : "Shortcuts action: what Get Last Result gives.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejnovější dokončený test rychlosti: rychlosti a ping, s Pro i ping při zátěži a UDP."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest finished speed test: its speeds and ping, and with Pro its ping under load and UDP."
+          }
+        }
+      }
+    },
+    "intent.getLastResult.noRun" : {
+      "comment" : "Shortcuts: Get Last Result before any speed test has finished.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím neskončil žádný test rychlosti."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No speed test has finished yet."
+          }
+        }
+      }
+    },
+    "intent.getLastResult.shortTitle" : {
+      "comment" : "Shortcuts and Spotlight: the short name of Get Last Result, on its tile.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poslední výsledek"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Result"
+          }
+        }
+      }
+    },
+    "intent.getLastResult.title" : {
+      "comment" : "Shortcuts action: its name. Gives the newest finished speed test without opening the app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Získat poslední výsledek"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Last Result"
+          }
+        }
+      }
+    },
+    "intent.runSpeedTest.description" : {
+      "comment" : "Shortcuts action: what Run Speed Test does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře Lopecast a spustí test rychlosti."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Lopecast and starts a speed test."
+          }
+        }
+      }
+    },
+    "intent.runSpeedTest.shortTitle" : {
+      "comment" : "Shortcuts and Spotlight: the short name of Run Speed Test, on its tile.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test rychlosti"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed Test"
+          }
+        }
+      }
+    },
+    "intent.runSpeedTest.title" : {
+      "comment" : "Shortcuts action: its name. Opens the app and starts a speed test.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustit test rychlosti"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run Speed Test"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

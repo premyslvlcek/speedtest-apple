@@ -10,6 +10,7 @@ import HistoryFeature
 import LopecastKit
 import OSLog
 import Persistence
+import ProFeature
 import SQLiteData
 import SwiftUI
 
@@ -63,6 +64,43 @@ public struct SpeedTestScene: Scene {
         return Store(initialState: state) {
             SpeedTest()
         }
+    }
+
+    /// Shortcuts' "Run Speed Test", once the app is open: starts a run as Start does, on the Test screen. Nothing
+    /// while a run or a client's test goes on. Pro is known first: on a launch by the shortcut, the run could start
+    /// before the screen has asked StoreKit, and a Pro run would leave out its Pro parts.
+    @MainActor public static func runFromShortcut() async {
+        await store.send(.entitlementChanged(ownsPro()))
+        store.send(.runRequested)
+    }
+
+    /// Shortcuts' "Get Last Result", which may run without the app on screen: the newest finished run, or `nil` before
+    /// the first. Pro is asked of StoreKit: the app's own flag is set only once its screen has appeared.
+    @MainActor public static func lastRun() async throws -> LastRun? {
+        // The store's creation prepares the dependencies: the database is the app's.
+        _ = store
+        @Dependency(\.defaultDatabase) var database
+        let entry = try await database.read { db in
+            try HistoryEntry
+                .where { $0.receivedMbps.is(nil) && $0.sentMbps.is(nil) }
+                .order { $0.date.desc() }
+                .fetchOne(db)
+        }
+        guard let entry else {
+            return nil
+        }
+
+        return await LastRun(entry, isPro: ownsPro())
+    }
+
+    /// StoreKit's current answer: the entitlement's first value.
+    @MainActor private static func ownsPro() async -> Bool {
+        _ = store
+        @Dependency(\.purchaseClient) var purchaseClient
+        for await owned in purchaseClient.entitlement() {
+            return owned
+        }
+        return false
     }
 
     /// The database on disk, with the history from before it imported once; one in memory if the file can't be

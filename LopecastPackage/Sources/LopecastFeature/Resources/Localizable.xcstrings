@@ -1597,6 +1597,42 @@
         }
       }
     },
+    "shortcuts.summary" : {
+      "comment" : "Siri and Shortcuts: the last run's download and upload in Mbps (numbers only), then its ping with its unit, e.g. Download 412 Mbps, upload 88 Mbps, ping 6 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stahování %1$@ Mb/s, odesílání %2$@ Mb/s, ping %3$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download %1$@ Mbps, upload %2$@ Mbps, ping %3$@."
+          }
+        }
+      }
+    },
+    "shortcuts.summaryWithoutUpload" : {
+      "comment" : "Siri and Shortcuts: the last run's download in Mbps (a number only), then its ping with its unit, when upload wasn't measured, e.g. Download 412 Mbps, ping 6 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stahování %1$@ Mb/s, ping %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download %1$@ Mbps, ping %2$@."
+          }
+        }
+      }
+    },
     "tag.average" : {
       "comment" : "Tag next to a speed that is a transfer's average.",
       "extractionState" : "manual",
