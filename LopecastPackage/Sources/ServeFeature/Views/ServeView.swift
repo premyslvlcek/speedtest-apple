@@ -14,7 +14,8 @@ import SwiftUI
     import UIKit
 #endif
 
-/// The Serve screen: the addresses and port to test against, the test running now and the last one.
+/// The Serve screen: Start / Stop at the bottom, the addresses and port to test against, the test running now and the
+/// last one.
 @ViewAction(for: Serve.self)
 public struct ServeView: View {
     @Bindable public var store: StoreOf<Serve>
@@ -33,27 +34,75 @@ public struct ServeView: View {
                 locked
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if store.isPro {
+                startStopButton
+                    .frame(maxWidth: 360)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
+            }
+        }
         .task {
             await send(.task).finish()
         }
         .onDisappear {
             send(.disappeared)
+            #if os(iOS)
+                UIApplication.shared.isIdleTimerDisabled = false
+            #endif
         }
         .onChange(of: scenePhase) { _, newValue in
             send(.scenePhaseChanged(newValue))
         }
         #if os(iOS)
-        .onChange(of: store.test != nil) { _, isTesting in
-            // Keep the screen awake while a client tests: a locked iPhone stops serving.
-            UIApplication.shared.isIdleTimerDisabled = isTesting
+        .onChange(of: store.isServing) { _, isServing in
+            // Keep the screen awake while serving: a locked iPhone goes to the background and stops.
+            UIApplication.shared.isIdleTimerDisabled = isServing
         }
         #endif
+    }
+
+    /// Start Serving, Stop Serving, or Try Again after serving failed.
+    private var startStopButton: some View {
+        Button {
+            send(store.isServing ? .stopTapped : .startTapped)
+        } label: {
+            buttonTitle
+                .frame(maxWidth: .infinity)
+        }
+        .startStopButtonStyle(store.isServing ? .stop : .start)
+        .accessibilityIdentifier("serveStartStopButton")
+    }
+
+    private var buttonTitle: Text {
+        switch store.status {
+        case .listening, .starting:
+            Text(.serveStop)
+
+        case .idle:
+            Text(.serveStart)
+
+        case .failed:
+            Text(.serveRetry)
+        }
     }
 
     @ViewBuilder
     private var content: some View {
         switch store.status {
-        case .idle, .starting:
+        case .idle:
+            Section {
+                Text(.serveIdle)
+                portField
+            } footer: {
+                #if os(iOS)
+                    Text(.serveAwake)
+                #endif
+            }
+
+        case .starting:
             Section {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -70,11 +119,6 @@ public struct ServeView: View {
         case let .failed(error):
             Section {
                 Text(message(for: error))
-                Button {
-                    send(.retryTapped)
-                } label: {
-                    Text(.serveRetry)
-                }
             }
             if case .portInUse = error {
                 portSection

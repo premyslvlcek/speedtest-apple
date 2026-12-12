@@ -44,7 +44,7 @@ App target (iOS universal + macOS)
 | `HistoryFeature` | Persistence, ProFeature, LopecastKit, DesignSystem, TCA | The history, the `historyEntries` table read with `@FetchAll`, newest first, capped in the free version; `HistoryClient` (save a run), the reducer and the sheet; the Stream Details sheet, also used by the main screen. |
 | `ProFeature` | DesignSystem, StoreKit, TCA | The Pro unlock: `PurchaseClient` (the product's price, purchase, restore, and the entitlement as a stream), the in-memory `isPro` flag, and the paywall sheet. |
 | `Persistence` | LopecastKit, sqlite-data | The app's SQLite database: the tables (`savedServers`, `historyEntries`, `testOptions` (one row), all with UUID ids and synced through iCloud; a run's per-stream results are JSON columns) and their migrations, in plain SQL that never changes once shipped. `CloudSync` starts and stops the `SyncEngine`. A migration imports the history file from before the database (`history.json`) once and deletes it after the commit; a file that doesn't decode is left in place. On disk in Application Support; in memory for the scripted run, tests, and if the file can't be opened. |
-| `ServeFeature` | LopecastKit, ProFeature, DesignSystem, TCA | The Serve screen (Pro): serving while it's on screen and the app is in the foreground, the addresses and the port (per device, not synced), the client's test live and the last one. |
+| `ServeFeature` | LopecastKit, ProFeature, DesignSystem, TCA | The Serve screen (Pro): serving from Start until Stop, on screen and in the foreground, the addresses and the port (per device, not synced), the client's test live and the last one. |
 | `ServersFeature` | Persistence, ProFeature, LopecastKit, DesignSystem, TCA | Saved servers and nearby devices: the form and its rules, the list that observes the table (`@FetchAll`), the remembered choice (Automatic or one saved server), the sidebar, the iPhone menu and sheet. |
 
 The app target is thin: the scene and the localized Info.plist texts. The scene creates the root store once, and
@@ -176,10 +176,12 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
 - **Addresses shown:** Wi-Fi, Ethernet and hotspot (`en…`, `bridge…`), IPv4 first; not cellular, VPNs, self-assigned
   IPv4 or link-local IPv6.
 - **The screen** (`ServeFeature`): a Test / Serve switch at the top, locked while a run or a client's test goes on.
-  Serve listens while its screen is on and the app is in the foreground, and only with Pro (without it, the screen
-  says what serving is and opens the paywall). The background stops it, so a client is told at once rather than
-  timing out, and the foreground starts it again; a running test keeps the iPhone awake. The port (5201) is per
-  device and not synced: a port taken by another app, or a firewall rule, is that device's.
+  Serve listens only after Start Serving (the bottom button, like Start on the Test screen), and only with Pro
+  (without it, the screen says what serving is and opens the paywall; buying Pro shows Start, it doesn't serve).
+  It stops on Stop Serving, on leaving the screen and in the background, so a client is told at once rather than
+  timing out; nothing restarts it on its own, and back in the app Start shows again. While serving, the iPhone and
+  iPad stay awake, since a locked screen sends the app to the background. The port (5201) is per device and not
+  synced: a port taken by another app, or a firewall rule, is that device's.
 - **History:** a test that ran to its end is saved as a `historyEntries` row with `receivedMbps` and `sentMbps` (one
   or both set; a run has neither) and the client's address as `serverHost`. A test that ended early isn't. The run
   columns that must hold a value hold an empty name and a download of 0, which nothing shows for a served test.

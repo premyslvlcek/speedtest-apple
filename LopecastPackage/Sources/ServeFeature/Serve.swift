@@ -13,8 +13,8 @@ import Persistence
 import ProFeature
 import SwiftUI
 
-/// The Serve screen: this device as an iperf3 server (Pro). It listens while the screen is on and the app is in the
-/// foreground, shows the addresses to test against, and follows each client's test.
+/// The Serve screen: this device as an iperf3 server (Pro). It listens from Start until Stop, as long as the screen is
+/// on and the app in the foreground, shows the addresses to test against, and follows each client's test.
 @Reducer
 public struct Serve: Sendable {
     @ObservableState
@@ -31,9 +31,6 @@ public struct Serve: Sendable {
         /// Per device, not synced: a port taken by another app, or a firewall rule, is this device's.
         @Shared(.appStorage("servePort")) var port = 5201
         @Shared(.isPro) var isPro
-        /// The screen is showing: serving runs only then, and only in the foreground.
-        var isVisible = false
-        var isInForeground = true
 
         public init() {}
 
@@ -83,9 +80,11 @@ public struct Serve: Sendable {
             case disappeared
             case portChanged(String)
             case portSubmitted
-            case retryTapped
             case scenePhaseChanged(ScenePhase)
-            /// The screen appeared: serve, with Pro, for as long as it's there.
+            /// Start Serving, or Try Again after serving failed.
+            case startTapped
+            case stopTapped
+            /// The screen appeared: follow Pro for as long as it's there.
             case task
             /// Opens the Pro sheet; the parent presents it.
             case unlockTapped
@@ -116,11 +115,12 @@ public struct Serve: Sendable {
                 }
 
             case let .proChanged(isPro):
-                guard isPro else {
-                    return stop(state: &state)
+                // Buying Pro shows Start; it doesn't serve on its own.
+                guard !isPro else {
+                    return .none
                 }
 
-                return startIfPossible(state: &state)
+                return stop(state: &state)
 
             case .serveResponse(.success):
                 state.status = .idle
@@ -135,8 +135,6 @@ public struct Serve: Sendable {
                 return .none
 
             case .view(.disappeared):
-                state.isVisible = false
-
                 return .merge(stop(state: &state), .cancel(id: ProWatchId()))
 
             case let .view(.portChanged(text)):
@@ -163,24 +161,24 @@ public struct Serve: Sendable {
 
                 return start(state: &state)
 
-            case .view(.retryTapped):
-                return startIfPossible(state: &state)
-
             case .view(.scenePhaseChanged(.background)):
-                state.isInForeground = false
-
+                // Back in the app, Start is showing again: serving never restarts on its own.
                 return stop(state: &state)
-
-            case .view(.scenePhaseChanged(.active)):
-                state.isInForeground = true
-
-                return startIfPossible(state: &state)
 
             case .view(.scenePhaseChanged):
                 return .none
 
+            case .view(.startTapped):
+                guard state.isPro, !state.isServing else {
+                    return .none
+                }
+
+                return start(state: &state)
+
+            case .view(.stopTapped):
+                return stop(state: &state)
+
             case .view(.task):
-                state.isVisible = true
                 state.portText = String(state.port)
 
                 return .run { [isPro = state.$isPro] send in
@@ -209,15 +207,6 @@ public struct Serve: Sendable {
 }
 
 private extension Serve {
-    /// Serves when it can: with Pro, on screen, in the foreground, and not serving already.
-    func startIfPossible(state: inout State) -> Effect<Action> {
-        guard state.isPro, state.isVisible, state.isInForeground, !state.isServing else {
-            return .none
-        }
-
-        return start(state: &state)
-    }
-
     /// Starts serving on the saved port, ending what ran before.
     func start(state: inout State) -> Effect<Action> {
         state.status = .starting
@@ -271,7 +260,7 @@ private extension Serve.State {
     }
 }
 
-/// Serving, for as long as the screen is on and the app in the foreground.
+/// Serving, from Start until Stop, the screen closing or the app going to the background.
 struct ServeId: Hashable, Sendable {}
 
 /// Following Pro, for as long as the screen is on.

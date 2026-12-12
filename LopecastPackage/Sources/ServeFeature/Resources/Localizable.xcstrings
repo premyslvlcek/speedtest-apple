@@ -1,6 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "serve.awake" : {
+      "comment" : "Serve screen before Start, iPhone and iPad: the screen stays on while serving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrazovka zůstane zapnutá, dokud server běží. Odchodem z aplikace se zastaví."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The screen stays on while serving. Leaving the app stops it."
+          }
+        }
+      }
+    },
     "serve.command" : {
       "comment" : "Serve screen footer: the command to run on a computer, e.g. From a computer: iperf3 -c 192.168.1.20.",
       "extractionState" : "manual",
@@ -163,6 +181,24 @@
         }
       }
     },
+    "serve.idle" : {
+      "comment" : "Serve screen before Start: what serving does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po spuštění serveru můžou jiná zařízení a iperf3 měřit rychlost k tomuto zařízení."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start serving to let other devices and iperf3 measure their speed to this one."
+          }
+        }
+      }
+    },
     "serve.last.header" : {
       "comment" : "Serve screen: header over the last test's result.",
       "extractionState" : "manual",
@@ -272,7 +308,7 @@
       }
     },
     "serve.retry" : {
-      "comment" : "Serve screen: button that starts the server again after it stopped.",
+      "comment" : "Serve screen: the button that starts serving again after it failed.",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -325,6 +361,24 @@
         }
       }
     },
+    "serve.start" : {
+      "comment" : "Serve screen: the button that starts serving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustit server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Serving"
+          }
+        }
+      }
+    },
     "serve.starting" : {
       "comment" : "Serve screen while the server starts.",
       "extractionState" : "manual",
@@ -339,6 +393,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting…"
+          }
+        }
+      }
+    },
+    "serve.stop" : {
+      "comment" : "Serve screen: the button that stops serving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastavit server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Serving"
           }
         }
       }

@@ -34,7 +34,7 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
     Automatic: the form, the iPad and Mac sidebar, and the iPhone's menu and sheet.
   - `ProFeature`: the Pro unlock: `PurchaseClient` (StoreKit 2, one non-consumable), the `isPro` shared flag and
     the paywall sheet.
-  - `ServeFeature`: the Serve screen (Pro): this device as an iperf3 server while the screen is on and the app in
+  - `ServeFeature`: the Serve screen (Pro): this device as an iperf3 server from Start until Stop, on screen and in
     the foreground, its addresses and port, the client's test and the last one.
   - `LopecastFeature`: the reducer that drives a run step by step, and the screen, with the Test / Serve switch.
 - `LopecastUITests/`: XCUITest smoke tests of the app's wiring against the scripted run (`-scriptedRun`, Debug
@@ -147,7 +147,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
   `exportButton`, `syncToggle`, `modePicker`, `serveAddress`, `servePortField`, `unlockServeButton`,
-  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`.
+  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`, `serveStartStopButton`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,
