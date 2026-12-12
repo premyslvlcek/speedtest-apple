@@ -117,6 +117,21 @@ struct Connection: Sendable {
         connection.cancel()
     }
 
+    /// The next datagram. Throws the connection's error, or `connectionClosed` when it ends.
+    func receiveDatagram() async throws -> Data {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, any Error>) in
+            connection.receiveMessage { data, _, _, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let data {
+                    continuation.resume(returning: data)
+                } else {
+                    continuation.resume(throwing: IPerf3Error.connectionClosed)
+                }
+            }
+        }
+    }
+
     /// Hands every datagram to `handle` as it arrives, until the connection fails or is cancelled; then calls
     /// `ended` once.
     func receiveDatagrams(_ handle: @escaping @Sendable (Data) -> Void, ended: @escaping @Sendable () -> Void) {

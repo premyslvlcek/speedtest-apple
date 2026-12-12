@@ -36,6 +36,28 @@ struct FakeClient: Sendable {
         return opened
     }
 
+    /// A UDP test's start: the parameters, then the one UDP stream, connected with iperf3's handshake once the server
+    /// asks for streams. Returns it once the server says the test is running.
+    func startUDP(on control: Connection, parameters fixture: String) async throws -> Connection {
+        try await sendParameters(fixture, on: control)
+        try await control.expect(.createStreams)
+        let stream = try await handshake()
+        try await control.expect(.testStart)
+        try await control.expect(.testRunning)
+        return stream
+    }
+
+    /// Opens a UDP flow to the listener's port and sends iperf3's handshake; fails unless the reply comes back.
+    func handshake() async throws -> Connection {
+        let stream = Connection(udpHost: "127.0.0.1", port: port)
+        try await stream.open()
+        stream.connection.send(content: UDPHandshake.connect, completion: .idempotent)
+        guard try await stream.receiveDatagram() == UDPHandshake.reply else {
+            throw IPerf3Error.udpNoReply
+        }
+        return stream
+    }
+
     func sendParameters(_ fixture: String, on control: Connection) async throws {
         try await control.expect(.parameterExchange)
         try await control.send(JSONFrame.encode(Fixture.data(fixture)))

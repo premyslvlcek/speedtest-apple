@@ -79,6 +79,77 @@ import Testing
         #expect(theirs.streams.map(\.bytes) == test.receivedBytes + test.sentBytes)
     }
 
+    /// A UDP client's datagrams are counted by iperf3's rules (a gap is lost), reported in the exchange with the
+    /// text report it asked for, and kept as the test's UDP totals.
+    @Test func aUDPClientsDatagramsAreCountedWithTheirLoss() async throws {
+        let (listener, client) = try await listening()
+        defer { listener.stop() }
+
+        let control = try await client.connect()
+        let session = try await listener.nextSession()
+        async let served = session.run()
+        let stream = try await client.startUDP(on: control, parameters: "udp-server-output-parameters")
+        // Datagram 3 never comes.
+        for sequence: UInt32 in [1, 2, 4] {
+            var datagram = Data(count: 1400)
+            UDPDatagramHeader(sentAt: .zero, sequence: sequence).write(into: &datagram)
+            stream.connection.send(content: datagram, completion: .idempotent)
+        }
+        while session.receivedBytes < 3 * 1400 {
+            await Task.yield()
+        }
+        let ours = TestResults.measuredUDP(sent: (bytes: 4200, packets: 4), endTime: 1)
+        let theirs = try await client.finish(on: control, sending: ours)
+        let test = try await served
+
+        #expect(test.udp?.packets == 4)
+        #expect(test.udp?.lost == 1)
+        #expect(theirs.streams.map(\.errors) == [1])
+        #expect(theirs.serverOutputText?.contains("1/4 (25%)  receiver") == true)
+    }
+
+    /// In reverse the server numbers and paces its own datagrams; the test keeps what the client counted.
+    @Test func inReverseTheServerSendsNumberedDatagrams() async throws {
+        let (listener, client) = try await listening()
+        defer { listener.stop() }
+
+        let control = try await client.connect()
+        let session = try await listener.nextSession()
+        async let served = session.run()
+        let stream = try await client.startUDP(on: control, parameters: "udp-reverse-parameters")
+        var sequences: [UInt32] = []
+        for _ in 0 ..< 2 {
+            let datagram = try await stream.receiveDatagram()
+            try sequences.append(#require(UDPDatagramHeader(datagram: datagram)).sequence)
+        }
+        var ledger = UDPReceiveLedger()
+        ledger.record(UDPDatagramHeader(sentAt: .zero, sequence: 2), size: 1400, arrivedAt: 0)
+        _ = try await client.finish(on: control, sending: .measuredUDP(received: ledger, endTime: 1))
+        let test = try await served
+
+        #expect(sequences == [1, 2])
+        #expect(test.udp == UDPTotals(jitter: 0, lost: 1, packets: 2))
+    }
+
+    /// A handshake sent again (its reply was lost) gets the reply again, on the same stream.
+    @Test func aRepeatedHandshakeIsAnsweredAgain() async throws {
+        let (listener, client) = try await listening()
+        defer { listener.stop() }
+
+        let control = try await client.connect()
+        let session = try await listener.nextSession()
+        async let served = session.run()
+        try await client.sendParameters("udp-upload-parameters", on: control)
+        try await control.expect(.createStreams)
+        let stream = try await client.handshake()
+        stream.connection.send(content: UDPHandshake.connect, completion: .idempotent)
+        let again = try await stream.receiveDatagram()
+        session.cancel()
+        _ = try? await served
+
+        #expect(again == UDPHandshake.reply)
+    }
+
     @Test func aSecondClientIsToldTheServerIsBusy() async throws {
         let (listener, client) = try await listening()
         defer { listener.stop() }
@@ -105,16 +176,17 @@ import Testing
         let control = try await client.connect()
         let session = try await listener.nextSession()
         async let served = session.run()
+        // iperf3's own UDP test over loopback: 16 KB datagrams, more than the server takes.
         try await client.sendParameters("udp-parameters", on: control)
         try await control.expect(.serverError)
         let payload = try await control.receive(exactly: IPerf3Error.serverErrorPayloadLength)
 
-        #expect(payload == IPerf3Error.serverErrorPayload(code: ErrorNumber.notImplemented))
+        #expect(payload == IPerf3Error.serverErrorPayload(code: ErrorNumber.udpBlockSize))
         do {
             _ = try await served
-            Issue.record("The server ran a UDP test")
+            Issue.record("The server ran a test with 16 KB datagrams")
         } catch {
-            #expect(error as? IPerf3Error == .requestRefused(code: ErrorNumber.notImplemented))
+            #expect(error as? IPerf3Error == .requestRefused(code: ErrorNumber.udpBlockSize))
         }
     }
 
