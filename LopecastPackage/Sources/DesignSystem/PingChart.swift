@@ -48,6 +48,12 @@ public struct PingChart: View {
                 RuleMark(y: .value(Text(.chartIdlePing), value))
                     .foregroundStyle(Palette.secondaryText)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    // The dashed line says what it is; the dots need no label, their colors are the transfers'.
+                    .annotation(position: .top, alignment: .leading, spacing: 2) {
+                        Text(.chartIdlePing)
+                            .font(.caption2)
+                            .foregroundStyle(Palette.secondaryText)
+                    }
             }
         }
         .chartXScale(domain: 0 ... max(duration, 0.1))

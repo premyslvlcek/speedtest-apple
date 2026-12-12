@@ -429,9 +429,7 @@ public struct SpeedTest: Sendable {
                     return start(state: &state)
                 }
 
-                state.interrupt(.stopped)
-
-                return .cancel(id: SpeedTestId())
+                return stop(.stopped, state: &state)
             }
         }
         .ifLet(\.$history, action: \.history) {
