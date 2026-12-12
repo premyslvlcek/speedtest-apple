@@ -25,7 +25,7 @@ import TestSupport
     let info = ServedTestInfo(peer: "192.0.2.30", directions: [.received], streams: 2, duration: .seconds(10))
 
     /// A test that ran to its end goes into History; one the client gave up on doesn't.
-    @Test func withProTheScreenServesAndFollowsEachTest() async {
+    @Test func startServesAndFollowsEachTestUntilStop() async {
         @Shared(.isPro) var isPro
         $isPro.withLock { $0 = true }
         let serving = FakeServing()
@@ -41,10 +41,10 @@ import TestSupport
         }
 
         await store.send(\.view.task) {
-            $0.isVisible = true
             $0.portText = "5201"
         }
-        await store.receive(\.proChanged) {
+        await store.receive(\.proChanged)
+        await store.send(\.view.startTapped) {
             $0.status = .starting
             $0.addresses = ["192.0.2.20"]
         }
@@ -81,16 +81,17 @@ import TestSupport
             $0.test = nil
             $0.lastTest = .ended(peer: self.info.peer, .clientGaveUp)
         }
-        await store.send(\.view.disappeared) {
-            $0.isVisible = false
+        await store.send(\.view.stopTapped) {
             $0.status = .idle
         }
+        await store.send(\.view.disappeared)
 
         #expect(serving.ports.value == [5201])
         #expect(saved.value == [HistoryEntry(id: UUID(0), recordedAt: finishedAt, served: result)])
     }
 
-    @Test func withoutProNothingIsServedUntilProIsBought() async {
+    /// Buying Pro shows Start; serving waits for it.
+    @Test func withoutProStartDoesNothingAndBuyingProDoesNotServe() async {
         @Shared(.isPro) var isPro
         let serving = FakeServing()
         let store = TestStore(initialState: Serve.State()) {
@@ -100,26 +101,26 @@ import TestSupport
         }
 
         await store.send(\.view.task) {
-            $0.isVisible = true
             $0.portText = "5201"
         }
         await store.receive(\.proChanged)
-        #expect(serving.ports.value.isEmpty)
+        await store.send(\.view.startTapped)
         $isPro.withLock { $0 = true }
-        await store.receive(\.proChanged) {
+        await store.receive(\.proChanged)
+        #expect(serving.ports.value.isEmpty)
+        await store.send(\.view.startTapped) {
             $0.status = .starting
             $0.addresses = ["192.0.2.20"]
         }
         await store.send(\.view.disappeared) {
-            $0.isVisible = false
             $0.status = .idle
         }
 
         #expect(serving.ports.value == [5201])
     }
 
-    /// iOS stops a backgrounded app's listener anyway; the client is told at once instead.
-    @Test func theBackgroundStopsServingAndTheForegroundStartsItAgain() async {
+    /// iOS stops a backgrounded app's listener anyway; the client is told at once instead, and coming back shows Start.
+    @Test func theBackgroundStopsServingAndComingBackDoesNotRestartIt() async {
         @Shared(.isPro) var isPro
         $isPro.withLock { $0 = true }
         let serving = FakeServing()
@@ -130,10 +131,10 @@ import TestSupport
         }
 
         await store.send(\.view.task) {
-            $0.isVisible = true
             $0.portText = "5201"
         }
-        await store.receive(\.proChanged) {
+        await store.receive(\.proChanged)
+        await store.send(\.view.startTapped) {
             $0.status = .starting
             $0.addresses = ["192.0.2.20"]
         }
@@ -142,21 +143,14 @@ import TestSupport
             $0.test = Serve.RunningTest(info: self.info)
         }
         await store.send(\.view.scenePhaseChanged, .background) {
-            $0.isInForeground = false
             $0.status = .idle
             $0.test = nil
         }
-        await store.send(\.view.scenePhaseChanged, .active) {
-            $0.isInForeground = true
-            $0.status = .starting
-        }
-        await store.send(\.view.disappeared) {
-            $0.isVisible = false
-            $0.status = .idle
-        }
+        await store.send(\.view.scenePhaseChanged, .active)
+        await store.send(\.view.disappeared)
 
-        #expect(serving.ports.value == [5201, 5201])
-        #expect(serving.terminations.value == 2)
+        #expect(serving.ports.value == [5201])
+        #expect(serving.terminations.value == 1)
     }
 
     @Test func aTakenPortFailsAndAnotherOneServes() async {
@@ -170,10 +164,10 @@ import TestSupport
         }
 
         await store.send(\.view.task) {
-            $0.isVisible = true
             $0.portText = "5201"
         }
-        await store.receive(\.proChanged) {
+        await store.receive(\.proChanged)
+        await store.send(\.view.startTapped) {
             $0.status = .starting
             $0.addresses = ["192.0.2.20"]
         }
@@ -189,7 +183,6 @@ import TestSupport
             $0.status = .starting
         }
         await store.send(\.view.disappeared) {
-            $0.isVisible = false
             $0.status = .idle
         }
 
