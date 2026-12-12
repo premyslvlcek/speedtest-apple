@@ -57,12 +57,21 @@ public struct ServedTestResult: Sendable, Equatable {
     public var sentMbps: Double?
     /// From the first byte to the client's end of the test.
     public var duration: Duration
+    /// A UDP test's jitter and loss as the receiving side counted them, this device's or the client's; `nil` for TCP.
+    public var udp: UDPResult?
 
-    public init(info: ServedTestInfo, receivedMbps: Double?, sentMbps: Double?, duration: Duration) {
+    public init(
+        info: ServedTestInfo,
+        receivedMbps: Double?,
+        sentMbps: Double?,
+        duration: Duration,
+        udp: UDPResult? = nil
+    ) {
         self.info = info
         self.receivedMbps = receivedMbps
         self.sentMbps = sentMbps
         self.duration = duration
+        self.udp = udp
     }
 }
 

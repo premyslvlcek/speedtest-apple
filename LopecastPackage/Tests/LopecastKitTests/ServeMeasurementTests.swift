@@ -38,6 +38,23 @@ import TestSupport
         )))
     }
 
+    @Test func aUDPTestEndsWithItsJitterAndLoss() async {
+        let clock = TestClock()
+        let udp = UDPResult(jitterMilliseconds: 0.4, lost: 3, packets: 450)
+        let fake = FakeServedSession(clock: clock, directions: [.received], run: .endsAfter(.seconds(2), udp: udp))
+        let events = LockIsolated<[ServeEvent]>([])
+
+        async let served: Void = serve(fake, on: clock, into: events)
+        await clock.advance(by: .seconds(3))
+        await served
+
+        guard case let .testFinished(result) = events.value.last else {
+            Issue.record("The test didn't finish")
+            return
+        }
+        #expect(result.udp == udp)
+    }
+
     /// What this device sends counts as the network stack takes it, as an upload's bytes do: its first second is
     /// neither shown nor averaged.
     @Test func whatThisDeviceSendsLeavesOutItsFirstSecond() async {

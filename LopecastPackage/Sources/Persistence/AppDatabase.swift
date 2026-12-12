@@ -116,6 +116,13 @@ public enum AppDatabase {
         // a server that didn't answer ICMP, and for served tests. Nullable, as a synced table's added columns must be.
         migrator.registerMigration("Add latency under load to historyEntries", migrate: addLatencyUnderLoad)
         migrator.registerMigration("Add UDP to historyEntries", migrate: addUDP)
+        // A served UDP test's jitter and loss, its one direction's; `NULL` for runs and TCP tests. Nullable, as a
+        // synced table's added columns must be. Before the import, which writes every column; a database that has
+        // already imported gets it after, to the same effect.
+        migrator.registerMigration("Add served UDP to historyEntries") { db in
+            try db.execute(sql: #"ALTER TABLE "historyEntries" ADD COLUMN "udpJitterMilliseconds" REAL"#)
+            try db.execute(sql: #"ALTER TABLE "historyEntries" ADD COLUMN "udpLossPercent" REAL"#)
+        }
         migrator.registerMigration("Import history.json") { db in
             guard let legacyHistory,
                   FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))

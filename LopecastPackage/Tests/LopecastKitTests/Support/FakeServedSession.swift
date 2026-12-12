@@ -14,8 +14,8 @@ import Foundation
 /// start, so every reading is known in advance.
 final class FakeServedSession: Sendable {
     enum Run: Sendable {
-        /// The client ends the test after this long.
-        case endsAfter(Duration)
+        /// The client ends the test after this long; a UDP test ends with its jitter and loss.
+        case endsAfter(Duration, udp: UDPResult? = nil)
         /// Never ends on its own: only `cancel()` ends it.
         case untilCancelled
         /// Throws this at once.
@@ -70,10 +70,11 @@ final class FakeServedSession: Sendable {
         )
     }
 
-    private func run() async throws {
+    private func run() async throws -> UDPResult? {
         switch runBehavior {
-        case let .endsAfter(duration):
+        case let .endsAfter(duration, udp):
             try await clock.sleep(for: duration)
+            return udp
 
         case .untilCancelled:
             await untilCancelled()

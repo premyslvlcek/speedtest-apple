@@ -49,6 +49,10 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
     public var udpDownloadLossPercent: Double?
     public var udpUploadJitterMilliseconds: Double?
     public var udpUploadLossPercent: Double?
+    /// A served UDP test's jitter and loss, as the receiving side counted them; `nil` for a run, a TCP test, and a
+    /// UDP test no datagram reached.
+    public var udpJitterMilliseconds: Double?
+    public var udpLossPercent: Double?
 
     public init(
         id: UUID,
@@ -71,7 +75,9 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         udpDownloadJitterMilliseconds: Double? = nil,
         udpDownloadLossPercent: Double? = nil,
         udpUploadJitterMilliseconds: Double? = nil,
-        udpUploadLossPercent: Double? = nil
+        udpUploadLossPercent: Double? = nil,
+        udpJitterMilliseconds: Double? = nil,
+        udpLossPercent: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -94,6 +100,8 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         self.udpDownloadLossPercent = udpDownloadLossPercent
         self.udpUploadJitterMilliseconds = udpUploadJitterMilliseconds
         self.udpUploadLossPercent = udpUploadLossPercent
+        self.udpJitterMilliseconds = udpJitterMilliseconds
+        self.udpLossPercent = udpLossPercent
     }
 }
 
@@ -101,6 +109,8 @@ public extension HistoryEntry {
     /// A test this device served, with the client's address as the host. The run columns that must hold a value
     /// hold none that means anything: an empty name and a download of 0, which no list shows for a served test.
     init(id: UUID, recordedAt date: Date, served result: ServedTestResult) {
+        // A UDP test no datagram reached measured no jitter and no loss.
+        let udp = result.udp.flatMap { $0.packets > 0 ? $0 : nil }
         self.init(
             id: id,
             recordedAt: date,
@@ -112,7 +122,9 @@ public extension HistoryEntry {
             ipAddress: nil,
             ipProvider: nil,
             receivedMbps: result.receivedMbps,
-            sentMbps: result.sentMbps
+            sentMbps: result.sentMbps,
+            udpJitterMilliseconds: udp?.jitterMilliseconds,
+            udpLossPercent: udp?.lossPercent
         )
     }
 
