@@ -30,6 +30,8 @@ public enum IPerf3Error: Error, Sendable, Equatable {
     case clientTerminated
     /// Server side: the request was refused with this `i_errno` (see `ServerLimits`); the client was told.
     case requestRefused(code: Int32)
+    /// The server never answered the UDP data socket's connect datagram: UDP to it is most likely blocked.
+    case udpNoReply
 }
 
 public extension IPerf3Error {

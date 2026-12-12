@@ -1,0 +1,1 @@
+{"cpu_util_total": 0.457942079358762, "cpu_util_user": 0.060344339889494426, "cpu_util_system": 0.3976969900282963, "sender_has_retransmits": 0, "streams": [{"id": 1, "bytes": 131600, "retransmits": -1, "jitter": 0, "errors": 0, "omitted_errors": 0, "packets": 94, "omitted_packets": 0, "start_time": 0, "end_time": 1.003332}]}

@@ -132,11 +132,12 @@ struct Conversation: Sendable {
 
     /// Waits for the client to end the test and swaps results as iperf3's server does. Returns the state byte that
     /// ended the test, the client's results, and the client's last state byte.
-    func end() async throws -> (end: ProtocolState, results: TestResults, last: ProtocolState) {
+    /// `streams` is how many the server's results list: the TCP data connections by default.
+    func end(streams count: Int? = nil) async throws -> (end: ProtocolState, results: TestResults, last: ProtocolState) {
         let end = try await control.receiveState()
         try await control.send(.exchangeResults)
         let results = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
-        try await control.sendFrame(FakeServer.results(streams: streams.count))
+        try await control.sendFrame(FakeServer.results(streams: count ?? streams.count))
         try await control.send(.displayResults)
         let last = try await control.receiveState()
         return (end, results, last)

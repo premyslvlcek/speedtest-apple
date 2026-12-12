@@ -148,7 +148,7 @@ let package = Package(
         ),
         .testTarget(
             name: "IPerf3Tests",
-            dependencies: ["IPerf3"],
+            dependencies: ["IPerf3", "TestSupport", clocks],
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),

@@ -23,6 +23,12 @@ struct Connection: Sendable {
         self.init(NWConnection(to: endpoint, using: NWParameters(tls: nil, tcp: tcp)))
     }
 
+    /// A UDP data socket to `host`, not started yet: `open()` starts it.
+    init(udpHost host: String, port: UInt16) {
+        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port) ?? .any)
+        self.init(NWConnection(to: endpoint, using: .udp))
+    }
+
     /// Wraps a connection that isn't started yet, such as one a listener accepted.
     init(_ connection: NWConnection) {
         self.connection = connection
@@ -109,6 +115,22 @@ struct Connection: Sendable {
 
     func cancel() {
         connection.cancel()
+    }
+
+    /// Hands every datagram to `handle` as it arrives, until the connection fails or is cancelled; then calls
+    /// `ended` once.
+    func receiveDatagrams(_ handle: @escaping @Sendable (Data) -> Void, ended: @escaping @Sendable () -> Void) {
+        connection.receiveMessage { data, _, _, error in
+            if let data, !data.isEmpty {
+                handle(data)
+            }
+            guard error == nil else {
+                ended()
+                return
+            }
+
+            receiveDatagrams(handle, ended: ended)
+        }
     }
 }
 

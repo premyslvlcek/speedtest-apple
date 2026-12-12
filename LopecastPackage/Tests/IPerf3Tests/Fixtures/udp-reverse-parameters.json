@@ -1,0 +1,1 @@
+{"udp": true, "omit": 0, "time": 1, "num": 0, "blockcount": 0, "parallel": 1, "reverse": true, "len": 1400, "bandwidth": 1048576, "pacing_timer": 1000, "gso": 0, "gso_dg_size": 0, "gso_bf_size": 65507, "gro": 0, "gro_bf_size": 65507, "client_version": "3.22.1"}

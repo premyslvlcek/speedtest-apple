@@ -54,6 +54,50 @@ public extension TestResults {
 }
 
 /// One data connection's results. TCP tests leave the UDP fields (jitter, errors, packets) at zero.
+public extension TestResults {
+    /// This app's results for a UDP stream. The sender reports the datagrams it sent; the receiver its ledger, as
+    /// iperf3 does.
+    static func measuredUDP(sent: (bytes: Int64, packets: Int), endTime: Double) -> TestResults {
+        udp(
+            StreamResult(
+                id: 1,
+                bytes: sent.bytes,
+                retransmits: -1,
+                packets: sent.packets,
+                startTime: 0,
+                endTime: endTime
+            ),
+            isSender: true
+        )
+    }
+
+    static func measuredUDP(received ledger: UDPReceiveLedger, endTime: Double) -> TestResults {
+        udp(
+            StreamResult(
+                id: 1,
+                bytes: ledger.bytes,
+                retransmits: -1,
+                jitter: ledger.jitter,
+                errors: ledger.lost,
+                packets: ledger.packets,
+                startTime: 0,
+                endTime: endTime
+            ),
+            isSender: false
+        )
+    }
+
+    private static func udp(_ stream: StreamResult, isSender: Bool) -> TestResults {
+        TestResults(
+            cpuUtilTotal: 0,
+            cpuUtilUser: 0,
+            cpuUtilSystem: 0,
+            senderHasRetransmits: isSender ? 0 : -1,
+            streams: [stream]
+        )
+    }
+}
+
 public struct StreamResult: Sendable, Equatable {
     public var id: Int
     public var bytes: Int64
