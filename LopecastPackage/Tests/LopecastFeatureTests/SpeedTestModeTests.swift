@@ -56,6 +56,36 @@ import TestSupport
         await store.send(\.view.modeChanged, .test)
     }
 
+    /// Shortcuts' Run Speed Test starts a run as Start does, from the Test screen.
+    @Test func aShortcutStartsARunOnTheTestScreen() async {
+        var state = SpeedTest.State()
+        state.mode = .serve
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        } withDependencies: {
+            $0.serverCatalog = RunFakes.Catalog([]).client
+            $0.clientIPLookup = RunFakes.clientIPLookup()
+        }
+        store.exhaustivity = .off
+
+        await store.send(\.runRequested) {
+            $0.mode = .test
+            $0.phase = .fetchingServers
+        }
+        await store.receive(\.serversLoaded)
+    }
+
+    /// Nor does it cut off a run or a client's test.
+    @Test func aShortcutLeavesARunGoingOn() async {
+        var state = SpeedTest.State()
+        state.phase = .downloading
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        }
+
+        await store.send(\.runRequested)
+    }
+
     @Test func unlockingServingOpensTheProSheet() async {
         let store = TestStore(initialState: SpeedTest.State()) {
             SpeedTest()

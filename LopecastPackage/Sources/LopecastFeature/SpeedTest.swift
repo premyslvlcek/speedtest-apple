@@ -151,6 +151,8 @@ public struct SpeedTest: Sendable {
         case syncSettingsChanged
         case options(PresentationAction<TestOptionsForm.Action>)
         case paywall(PresentationAction<Paywall.Action>)
+        /// Shortcuts' "Run Speed Test".
+        case runRequested
         case serve(Serve.Action)
         case servers(ServerList.Action)
         case serversLoaded([Server])
@@ -341,6 +343,15 @@ public struct SpeedTest: Sendable {
                 state.isManagingServers = isPresented
 
                 return .none
+
+            case .runRequested:
+                // As Start, from the Test screen; a run or a client's test going on is left alone.
+                guard !state.isModeLocked else {
+                    return .none
+                }
+
+                state.mode = .test
+                return start(state: &state)
 
             case let .view(.modeChanged(mode)):
                 // Neither a run nor a client's test is cut off by the switch: it's locked while one goes on.

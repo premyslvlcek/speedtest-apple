@@ -10,7 +10,8 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
 
 ## Layout
 
-- `Lopecast/`: the app target (`@main`, scenes, assets). Kept thin.
+- `Lopecast/`: the app target (`@main`, scenes, assets, and the Shortcuts actions, which App Intents reads from the
+  app's bundle). Kept thin.
 - `LopecastPackage/`: all the real code, in ten modules.
   - `ICMP`: ICMP echo over unprivileged datagram sockets. No third-party dependencies.
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),

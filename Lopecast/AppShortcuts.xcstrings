@@ -1,0 +1,78 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Get my last ${applicationName} result" : {
+      "comment" : "Siri and Spotlight phrase; ${applicationName} is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poslední výsledek z ${applicationName}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get my last ${applicationName} result"
+          }
+        }
+      }
+    },
+    "Run a speed test in ${applicationName}" : {
+      "comment" : "Siri and Spotlight phrase; ${applicationName} is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spusť test rychlosti v ${applicationName}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run a speed test in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Test my internet speed with ${applicationName}" : {
+      "comment" : "Siri and Spotlight phrase; ${applicationName} is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otestuj rychlost internetu v ${applicationName}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test my internet speed with ${applicationName}"
+          }
+        }
+      }
+    },
+    "What was my last speed in ${applicationName}" : {
+      "comment" : "Siri and Spotlight phrase; ${applicationName} is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaká byla poslední rychlost v ${applicationName}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was my last speed in ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}
