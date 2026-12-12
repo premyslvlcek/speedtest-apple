@@ -93,8 +93,8 @@ Each numbered step is one effect and one action back into the reducer.
    measured, at a fixed rate (1, 10, 50 or 100 Mbps in Options; 1 by default). A download's loss arrives every 0.5 s
    from the phone's own count; an upload's comes at its end, per second, from the server's report
    (`get_server_output`). Each direction ends measured or failed, and neither fails the run: a server that never
-   answers the UDP handshake is "Blocked", and its upload isn't tried. Stop during UDP interrupts the run like Stop
-   during a transfer, and it isn't saved.
+   answers the UDP handshake is "Blocked", and its upload isn't tried. Stop during UDP (or the background on iOS)
+   ends the run finished, as its transfers have: it is saved, without the UDP direction that hadn't ended.
 9. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
    and host, the median ping and its jitter, both averages, each transfer's ping under load, the UDP rate with each
    direction's jitter and loss, and the address. A
@@ -233,7 +233,7 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   History shows runs or served tests, never both (their numbers mean different things), with a Tests / Served switch
   that opens on the main screen's mode; each kind has its own free limit, Clear and export. A UDP test also keeps
   its jitter and loss (`udpJitterMilliseconds`, `udpLossPercent`, none when no datagram arrived); the Serve screen's
-  last test shows them as two rows, History's served row doesn't (as a run's row doesn't show its UDP).
+  last test shows them as two rows, and History's served row on a line under its speeds.
 - **Nearby** (free): the server list's Nearby section (the sidebar on iPad and Mac, the menu on iPhone) lists the
   devices advertising `_lopecast._tcp`, found with `NWBrowser` (`NearbyBrowser`). Each is resolved to its
   `Name.local` host and port with DNS-SD (`BonjourResolver`), which sends nothing to the device: Network.framework
@@ -285,7 +285,7 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   Download | Upload | Ping | UDP switch above the graph,
   in a row kept empty until then (so nothing moves when it appears), shows either transfer with its own average, or the
   ping graph (Pro; without it the switch opens the paywall): every reply under load as a dot, the download's then the
-  upload's on one axis in their colors, over a dashed line at the idle ping; or the UDP graph (Pro): the loss of every
+  upload's on one axis in their colors, over a dashed line at the idle ping, labelled; or the UDP graph (Pro): the loss of every
   stretch as a bar, the download's 0.5 s ones then the upload's seconds, from 0 to at least 5 %, a stretch without loss
   a faint sliver so it reads as measured. It shows only what the run measured, and not at all with nothing to switch
   to.
@@ -358,8 +358,9 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   server's name. Always dark, so it looks the same in every feed. No address or provider: a picture posted somewhere
   shouldn't say where it was taken. Free.
 - A History button in the toolbar opens a sheet with the finished runs, newest first: server, date, download (and
-  upload), ping, the higher of the two pings under load ("95 ms loaded"; the export keeps both and the jitter) and
-  the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
+  upload), ping, the higher of the two pings under load ("95 ms loaded"; the export keeps both and the jitter), the
+  UDP test's higher loss and higher jitter of its directions on a line of their own (a served UDP test's, its one
+  direction's) and the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.

@@ -254,6 +254,9 @@ struct HistoryRow: View {
                 }
             }
             .font(.body.monospacedDigit())
+            if let loss = worstUDPLoss {
+                UDPLine(lossPercent: loss, jitterMilliseconds: worstUDPJitter)
+            }
             if let address = entry.ipAddress {
                 ipText(address)
                     .font(.caption)
@@ -272,6 +275,15 @@ struct HistoryRow: View {
     /// export keeps both.
     private var worstLoadedPing: Double? {
         [entry.downloadPingMilliseconds, entry.uploadPingMilliseconds].compactMap(\.self).max()
+    }
+
+    /// The same for UDP: the higher loss and the higher jitter of the two directions, maybe not the same one's.
+    private var worstUDPLoss: Double? {
+        [entry.udpDownloadLossPercent, entry.udpUploadLossPercent].compactMap(\.self).max()
+    }
+
+    private var worstUDPJitter: Double? {
+        [entry.udpDownloadJitterMilliseconds, entry.udpUploadJitterMilliseconds].compactMap(\.self).max()
     }
 
     private var header: AnyLayout {
@@ -331,6 +343,9 @@ struct ServedRow: View {
                 }
             }
             .font(.body.monospacedDigit())
+            if let loss = entry.udpLossPercent {
+                UDPLine(lossPercent: loss, jitterMilliseconds: entry.udpJitterMilliseconds)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("historyServedRow")
@@ -371,5 +386,20 @@ extension HistoryEntry {
             serverName: serverName,
             date: date
         )
+    }
+}
+
+/// A row's UDP loss and jitter, under its speeds.
+private struct UDPLine: View {
+    let lossPercent: Double
+    let jitterMilliseconds: Double?
+
+    var body: some View {
+        let loss = SpeedFormat.percent(lossPercent)
+        let jitter = SpeedFormat.jitter(milliseconds: jitterMilliseconds)
+        Text(.historyUdp(loss, jitter))
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(Text(.historyUdpAccessibility(loss, jitter)))
     }
 }

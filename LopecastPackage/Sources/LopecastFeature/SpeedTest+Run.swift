@@ -252,6 +252,19 @@ extension SpeedTest {
         .cancellable(id: SpeedTestId())
     }
 
+    /// Stop, and the background on iOS, end a run: interrupted during the transfers, finished and saved during UDP,
+    /// whose transfers have ended. A UDP direction that hadn't ended stays unmeasured.
+    func stop(_ reason: Interruption, state: inout State) -> Effect<Action> {
+        guard case .measuringUDP = state.phase else {
+            state.interrupt(reason)
+
+            return .cancel(id: SpeedTestId())
+        }
+
+        state.phase = .finished
+        return .merge(.cancel(id: SpeedTestId()), saveIfFinished(state: &state))
+    }
+
     /// Going to the background stops a run on iOS only. `.inactive` never does: Control Center and the system's
     /// permission prompts make the scene inactive.
     func scenePhaseChanged(_ scenePhase: ScenePhase, state: inout State) -> Effect<Action> {
@@ -260,9 +273,7 @@ extension SpeedTest {
                 return .none
             }
 
-            state.interrupt(.background)
-
-            return .cancel(id: SpeedTestId())
+            return stop(.background, state: &state)
         #else
             return .none
         #endif

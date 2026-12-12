@@ -141,22 +141,33 @@ import TestSupport
         #expect(meter.starts.value.isEmpty)
     }
 
-    /// Stop while UDP runs ends the run, interrupted, and nothing more is measured.
-    @Test func stopDuringUDPInterruptsTheRun() async {
-        let meter = Meter([.download: .waits])
-        let store = Self.store(Self.afterTheDownload(measuresUpload: true), meter)
+    /// Stop while UDP runs keeps the run: its transfers had ended. It finishes and is saved with the UDP measured
+    /// so far, and nothing more is measured.
+    @Test func stopDuringUDPKeepsTheRun() async throws {
+        let meter = Meter([
+            .download: .events([.result(Self.downloadResult, intervals: [])]),
+            .upload: .waits
+        ])
+        let history = RunFakes.History()
+        let store = Self.store(Self.afterTheDownload(measuresUpload: true), meter, history: history)
         store.exhaustivity = .off
 
-        await store.send(\.transferResponse, (.upload, .success(()))) {
-            $0.phase = .measuringUDP(.download)
+        await store.send(\.transferResponse, (.upload, .success(())))
+        await store.receive(\.udpResponse) {
+            $0.phase = .measuringUDP(.upload)
         }
         await store.send(\.view.startStopTapped) {
-            $0.phase = .interrupted(.stopped)
+            $0.phase = .finished
+            $0.finishedAt = Self.now
         }
         await store.finish()
 
-        #expect(meter.starts.value.map(\.direction) == [.download])
-        #expect(store.state.udpDownload == nil)
+        #expect(meter.starts.value.map(\.direction) == [.download, .upload])
+        #expect(store.state.udpUpload == nil)
+        let saved = try #require(await history.saved(store).first)
+        #expect(saved.uploadMbps != nil)
+        #expect(saved.udpDownloadLossPercent == 0.25)
+        #expect(saved.udpUploadLossPercent == nil)
     }
 
     /// The switch is Pro: without it, it opens the paywall and stays off.

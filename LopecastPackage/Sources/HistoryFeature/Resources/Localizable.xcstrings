@@ -775,6 +775,42 @@
         }
       }
     },
+    "history.udp" : {
+      "comment" : "History row: the UDP test's loss, then its jitter (variation in delay), the higher of the two directions, e.g. UDP loss 0.7 % · jitter 0.4 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP ztráta %1$@ · kolísání %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP loss %1$@ · jitter %2$@"
+          }
+        }
+      }
+    },
+    "history.udp.accessibility" : {
+      "comment" : "VoiceOver: the History row's UDP loss and jitter, e.g. UDP loss 0.7 %, jitter 0.4 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta UDP %1$@, kolísání %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP loss %1$@, jitter %2$@"
+          }
+        }
+      }
+    },
     "history.unlock" : {
       "comment" : "Button in the last row of History in the free version; opens the Pro sheet.",
       "extractionState" : "manual",
