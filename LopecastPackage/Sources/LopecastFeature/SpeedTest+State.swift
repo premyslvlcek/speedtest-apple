@@ -16,7 +16,7 @@ extension SpeedTest.State {
     /// From Start until the run finishes, fails or is interrupted.
     public var isRunning: Bool {
         switch phase {
-        case .connecting, .downloading, .fetchingServers, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .measuringUDP, .pinging, .uploading:
             true
 
         case .failed, .finished, .idle, .interrupted:
@@ -104,6 +104,34 @@ extension SpeedTest.State {
         phase = .finished
     }
 
+    /// A UDP download's intervals come one by one; an upload's come with its result, from the server's report.
+    mutating func record(_ event: UDPMeterEvent, _ direction: TransferDirection) {
+        switch (event, direction) {
+        case let (.interval(interval), .download):
+            udpDownloadIntervals.append(interval)
+
+        case (.interval, .upload):
+            break
+
+        case let (.result(result, _), .download):
+            udpDownload = .measured(result)
+
+        case let (.result(result, intervals), .upload):
+            udpUpload = .measured(result)
+            udpUploadIntervals = intervals
+        }
+    }
+
+    mutating func setUDP(_ outcome: SpeedTest.UDPOutcome, _ direction: TransferDirection) {
+        switch direction {
+        case .download:
+            udpDownload = outcome
+
+        case .upload:
+            udpUpload = outcome
+        }
+    }
+
     /// An interruption keeps a partial result; anything else is a failure.
     mutating func end(with error: SpeedTestError) {
         switch error {
@@ -152,7 +180,23 @@ extension SpeedTest.State {
             uploadStreams: upload == nil ? [] : uploadStreams,
             jitterMilliseconds: jitterMilliseconds,
             downloadPingMilliseconds: loadedPing.download,
-            uploadPingMilliseconds: upload == nil ? nil : loadedPing.upload
+            uploadPingMilliseconds: upload == nil ? nil : loadedPing.upload,
+            udpMbps: runsUDP ? runOptions.udpMbps : nil,
+            udpDownloadJitterMilliseconds: udpDownload?.result?.jitterMilliseconds,
+            udpDownloadLossPercent: udpDownload?.result?.lossPercent,
+            udpUploadJitterMilliseconds: udpUpload?.result?.jitterMilliseconds,
+            udpUploadLossPercent: udpUpload?.result?.lossPercent
         )
+    }
+}
+
+extension SpeedTest.UDPOutcome {
+    /// What was measured; `nil` when the direction failed.
+    var result: UDPResult? {
+        guard case let .measured(result) = self else {
+            return nil
+        }
+
+        return result
     }
 }

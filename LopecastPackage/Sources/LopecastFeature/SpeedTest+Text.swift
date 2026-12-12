@@ -55,6 +55,12 @@ extension SpeedTest.State.PhaseLabel {
 
         case let .uploading(seconds):
             .phaseUploading(SpeedFormat.elapsed(seconds: seconds))
+
+        case .measuringUDP(.download):
+            .phaseUdpDownload
+
+        case .measuringUDP(.upload):
+            .phaseUdpUpload
         }
     }
 
@@ -185,32 +191,84 @@ extension SpeedTest.State {
 
     /// "↓ 48 ms · ↑ 95 ms", or one direction alone while the other has no replies.
     var loadedPingString: String {
-        switch loadedPingTexts {
-        case let (download?, upload?):
-            String(localized: .valueLoadedPingBoth(download, upload))
-
-        case let (download?, nil):
-            String(localized: .valueLoadedPingDownload(download))
-
-        case let (nil, upload?):
-            String(localized: .valueLoadedPingUpload(upload))
-
-        case (nil, nil):
-            SpeedFormat.placeholder
-        }
+        Self.directions(loadedPingTexts) ?? SpeedFormat.placeholder
     }
 
     /// The Ping under load row as VoiceOver reads it: "48 ms during download", not the arrows.
     var spokenLoadedPing: String? {
-        switch loadedPingTexts {
+        Self.spokenDirections(loadedPingTexts)
+    }
+
+    /// "↓ 0.4 ms · ↑ 1.1 ms"; "Blocked" once for a server that answered UDP neither way.
+    var udpJitterString: String {
+        udpString { SpeedFormat.jitter(milliseconds: $0.jitterMilliseconds) }
+    }
+
+    var spokenUDPJitter: String? {
+        Self.spokenDirections(udpTexts { SpeedFormat.jitter(milliseconds: $0.jitterMilliseconds) })
+    }
+
+    /// "↓ 0.7 % · ↑ 0 %", the same way.
+    var udpLossString: String {
+        udpString { $0.lossPercent.map { SpeedFormat.percent($0) } ?? SpeedFormat.placeholder }
+    }
+
+    var spokenUDPLoss: String? {
+        Self.spokenDirections(udpTexts { $0.lossPercent.map { SpeedFormat.percent($0) } ?? SpeedFormat.placeholder })
+    }
+
+    private func udpString(_ value: (UDPResult) -> String) -> String {
+        if case let .failed(failure) = udpDownload, udpUpload == nil || udpUpload == udpDownload {
+            return String(localized: failure.resource)
+        }
+        return Self.directions(udpTexts(value)) ?? SpeedFormat.placeholder
+    }
+
+    /// Each UDP direction's value or why it has none; `nil` while it hasn't ended.
+    private func udpTexts(_ value: (UDPResult) -> String) -> (download: String?, upload: String?) {
+        func text(_ outcome: SpeedTest.UDPOutcome?) -> String? {
+            switch outcome {
+            case let .measured(result)?:
+                value(result)
+
+            case let .failed(failure)?:
+                String(localized: failure.resource)
+
+            case nil:
+                nil
+            }
+        }
+        return (text(udpDownload), text(udpUpload))
+    }
+
+    /// "↓ a · ↑ b", or one direction alone; `nil` with neither.
+    private static func directions(_ texts: (download: String?, upload: String?)) -> String? {
+        switch texts {
         case let (download?, upload?):
-            String(localized: .accessibilityLoadedPingBoth(download, upload))
+            String(localized: .valueDirectionsBoth(download, upload))
 
         case let (download?, nil):
-            String(localized: .accessibilityLoadedPingDownload(download))
+            String(localized: .valueDirectionsDownload(download))
 
         case let (nil, upload?):
-            String(localized: .accessibilityLoadedPingUpload(upload))
+            String(localized: .valueDirectionsUpload(upload))
+
+        case (nil, nil):
+            nil
+        }
+    }
+
+    /// The same as VoiceOver reads it: "a during download", not the arrows.
+    private static func spokenDirections(_ texts: (download: String?, upload: String?)) -> String? {
+        switch texts {
+        case let (download?, upload?):
+            String(localized: .accessibilityDirectionsBoth(download, upload))
+
+        case let (download?, nil):
+            String(localized: .accessibilityDirectionsDownload(download))
+
+        case let (nil, upload?):
+            String(localized: .accessibilityDirectionsUpload(upload))
 
         case (nil, nil):
             nil
@@ -293,7 +351,7 @@ extension SpeedTest.State {
         case let .failed(error):
             [String(localized: phaseLabel.resource), String(localized: error.messageResource)].joined(separator: ". ")
 
-        case .connecting, .downloading, .fetchingServers, .idle, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .idle, .measuringUDP, .pinging, .uploading:
             nil
         }
     }
@@ -318,6 +376,18 @@ extension SpeedTest.State.Introduction {
 
         case let .savedServer(name):
             Text(.introSavedServer(name))
+        }
+    }
+}
+
+extension UDPFailure {
+    var resource: LocalizedStringResource {
+        switch self {
+        case .blocked:
+            .valueUdpBlocked
+
+        case .failed:
+            .valueUdpFailed
         }
     }
 }

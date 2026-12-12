@@ -181,6 +181,24 @@
         }
       }
     },
+    "paywall.feature.udp" : {
+      "comment" : "Pro feature: a UDP test after the speed test, like iperf3 -u.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolísání a ztráta paketů UDP, jako iperf3 -u"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP jitter and packet loss, like iperf3 -u"
+          }
+        }
+      }
+    },
     "paywall.footnote" : {
       "comment" : "Under the buttons: what the purchase is.",
       "extractionState" : "manual",
@@ -417,6 +435,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parallel streams and test length are part of Pro."
+          }
+        }
+      }
+    },
+    "paywall.reason.udp" : {
+      "comment" : "Pro sheet, when it opened from the UDP switch or the UDP graph.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měření kolísání a ztrát UDP je součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measuring UDP jitter and loss is part of Pro."
           }
         }
       }

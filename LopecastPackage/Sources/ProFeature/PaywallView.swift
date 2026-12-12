@@ -39,6 +39,7 @@ public struct PaywallView: View {
                         feature(.paywallFeatureHistory, systemImage: "clock.arrow.circlepath")
                         feature(.paywallFeatureDetails, systemImage: "chart.bar.xaxis")
                         feature(.paywallFeaturePingGraph, systemImage: "waveform.path.ecg")
+                        feature(.paywallFeatureUdp, systemImage: "dot.radiowaves.up.forward")
                         feature(.paywallFeatureServing, systemImage: "antenna.radiowaves.left.and.right")
                         feature(.paywallFeatureSync, systemImage: "icloud")
                     }
@@ -144,6 +145,9 @@ public struct PaywallView: View {
 
         case .pingGraph:
             Text(.paywallReasonPingGraph)
+
+        case .udp:
+            Text(.paywallReasonUdp)
         }
     }
 

@@ -186,6 +186,7 @@ struct SpeedTestView: View {
                 }
             }
             uploadSection
+            udpSection
             serversSection
         }
         .speedTestListStyle()
@@ -222,6 +223,7 @@ struct SpeedTestView: View {
 
             List {
                 uploadSection
+                udpSection
                 serversSection
             }
             .speedTestListStyle()
@@ -248,6 +250,29 @@ struct SpeedTestView: View {
                     store.nextRunOptions.downloadSeconds
                 )
             )
+        }
+    }
+
+    /// Pro: without it the switch opens the paywall.
+    private var udpSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { store.isPro && store.measuresUDP }, set: { send(.udpToggled($0)) })) {
+                Label {
+                    Text(.settingsMeasureUDP)
+                } icon: {
+                    if !store.isPro {
+                        Image(systemName: "lock.fill")
+                    }
+                }
+                .labelStyle(.titleAndIcon)
+            }
+            .disabled(store.isRunning)
+            .accessibilityIdentifier("udpToggle")
+        } footer: {
+            Text(.settingsMeasureUDPFootnote(
+                Int(SpeedTest.configuration.udpDuration.inSeconds),
+                store.nextRunOptions.udpMbps
+            ))
         }
     }
 

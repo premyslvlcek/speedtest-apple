@@ -42,6 +42,29 @@ import Testing
         #expect(SpeedFormat.ping(milliseconds: milliseconds, locale: Self.english) == expected)
     }
 
+    static let jitterCases: [(Double?, String)] = [
+        (nil, "—"),
+        (0.416, "0.4\u{00A0}ms"),
+        (12.6, "13\u{00A0}ms")
+    ]
+
+    @Test(arguments: jitterCases)
+    func jitter(milliseconds: Double?, expected: String) {
+        #expect(SpeedFormat.jitter(milliseconds: milliseconds, locale: Self.english) == expected)
+    }
+
+    static let percentCases: [(Double, String)] = [
+        (.nan, "—"),
+        (0, "0%"),
+        (0.26, "0.3%"),
+        (12.4, "12%")
+    ]
+
+    @Test(arguments: percentCases)
+    func percent(value: Double, expected: String) {
+        #expect(SpeedFormat.percent(value, locale: Self.english) == expected)
+    }
+
     @Test func pingSummaryWithEveryReply() {
         #expect(SpeedFormat.pingSummary(milliseconds: 5.8, received: 5, sent: 5, locale: Self.english) == "6\u{00A0}ms")
     }
@@ -77,6 +100,7 @@ import Testing
         let czech = Locale(identifier: "cs_CZ")
 
         #expect(SpeedFormat.mbps(12.35, locale: czech) == "12,4")
+        #expect(SpeedFormat.percent(0.26, locale: czech) == "0,3\u{00A0}%")
     }
 
     @Test func noReplyIsTranslated() {

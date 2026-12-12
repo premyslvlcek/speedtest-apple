@@ -49,6 +49,7 @@ public struct TestOptionsForm: Sendable {
             case resetTapped
             case streamsChanged(Int)
             case syncToggled(Bool)
+            case udpMbpsChanged(Int)
             case unlockTapped
             case uploadSecondsChanged(Int)
         }
@@ -88,6 +89,9 @@ public struct TestOptionsForm: Sendable {
                 state.$syncsWithICloud.withLock { $0 = isOn }
 
                 return .none
+
+            case let .view(.udpMbpsChanged(mbps)):
+                return change(state: &state) { $0.udpMbps = mbps }
 
             case .view(.unlockTapped):
                 state.paywall = Paywall.State(reason: .testOptions)

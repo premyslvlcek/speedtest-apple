@@ -29,6 +29,10 @@ public struct SpeedTestConfiguration: Sendable, Equatable {
     /// connection, the parameters, four data connections one after another, the test's start), about 6 s on a
     /// satellite link, and a server between two tests can turn the start away for up to a second.
     public let stallTimeout: Duration = .seconds(10)
+    /// Each UDP direction runs this long, at the options' rate.
+    public let udpDuration: Duration = .seconds(5)
+    /// A UDP download reports its loss this often.
+    public let udpInterval: Duration = .milliseconds(500)
 
     public init() {}
 

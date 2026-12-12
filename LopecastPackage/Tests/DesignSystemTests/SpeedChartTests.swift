@@ -68,4 +68,12 @@ import Testing
 
         #expect(drawn == [ChartPoint(seconds: 0.25, mbps: 100), ChartPoint(seconds: 0.5, mbps: 200)])
     }
+
+    /// The loss graph reaches at least 5 %, so a little loss doesn't fill it; above that, the next 5 %.
+    @Test(arguments: [(0.5, 5.0), (7.0, 10.0), (10.0, 10.0)])
+    func theLossGraphRoundsUpToFivePercent(highest: Double, expected: Double) {
+        let bars = [LossBar(start: 0, end: 0.5, percent: 0), LossBar(start: 0.5, end: 1, percent: highest)]
+
+        #expect(UDPLossChart.upperBound(for: bars) == expected)
+    }
 }

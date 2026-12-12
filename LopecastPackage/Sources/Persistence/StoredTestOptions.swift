@@ -24,17 +24,26 @@ public struct StoredTestOptions: Equatable, Identifiable, Sendable {
     public var streams: Int
     public var downloadSeconds: Int
     public var uploadSeconds: Int
+    /// `nil` in a row written before the UDP test existed: the standard rate.
+    public var udpMbps: Int?
 
     public init(_ options: TestOptions) {
         id = Self.rowID
         streams = options.streams
         downloadSeconds = options.downloadSeconds
         uploadSeconds = options.uploadSeconds
+        udpMbps = options.udpMbps
     }
 
     /// Within the ranges, whatever another device or an older version wrote.
     public var options: TestOptions {
-        TestOptions(streams: streams, downloadSeconds: downloadSeconds, uploadSeconds: uploadSeconds).clamped
+        TestOptions(
+            streams: streams,
+            downloadSeconds: downloadSeconds,
+            uploadSeconds: uploadSeconds,
+            udpMbps: udpMbps ?? TestOptions.standardUDPMbps
+        )
+        .clamped
     }
 }
 

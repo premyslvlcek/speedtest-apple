@@ -18,6 +18,7 @@ extension SpeedTest {
     func start(state: inout State) -> Effect<Action> {
         state.reset()
         state.runOptions = state.nextRunOptions
+        state.runsUDP = state.isPro && state.measuresUDP
         let lookUpIP = Effect<Action>.run { send in
             await send(.clientIPResponse(Result { try await clientIPLookup.lookUp() }))
         }
@@ -116,7 +117,7 @@ extension SpeedTest {
         guard state.measuresUpload else {
             state.phase = .finished
 
-            return saveIfFinished(state: &state)
+            return transfersFinished(state: &state)
         }
 
         state.phase = .connecting(.upload)
@@ -150,6 +151,45 @@ extension SpeedTest {
         state.hasChangedHost = state.hasChangedHost || target.changesHost
 
         return measureDownload(state: &state)
+    }
+
+    /// The transfers have ended: a run with UDP measures it next, from the download; any other run is finished. A run
+    /// that ended otherwise (Stop, a failure) stays where it is.
+    func transfersFinished(state: inout State) -> Effect<Action> {
+        guard state.phase == .finished, state.runsUDP, let selection = state.selection else {
+            return saveIfFinished(state: &state)
+        }
+
+        state.phase = .measuringUDP(.download)
+
+        return measureUDP(.download, on: selection.server.host, port: selection.port, mbps: state.runOptions.udpMbps)
+    }
+
+    /// A UDP direction has ended, measured or not: the upload follows the download when upload is measured, then
+    /// the run is finished.
+    func udpFinished(_ direction: TransferDirection, state: inout State) -> Effect<Action> {
+        guard direction == .download, state.measuresUpload, let selection = state.selection else {
+            state.phase = .finished
+
+            return saveIfFinished(state: &state)
+        }
+
+        state.phase = .measuringUDP(.upload)
+
+        return measureUDP(.upload, on: selection.server.host, port: selection.port, mbps: state.runOptions.udpMbps)
+    }
+
+    /// One UDP direction: an `udpMeasured` action per event, then `udpResponse` when the stream ends.
+    private func measureUDP(_ direction: TransferDirection, on host: String, port: UInt16, mbps: Int) -> Effect<Action> {
+        .run { send in
+            for try await event in udpMeter.measure(host, port, direction, mbps) {
+                await send(.udpMeasured(direction, event))
+            }
+            await send(.udpResponse(direction, .success(())))
+        } catch: { error, send in
+            await send(.udpResponse(direction, .failure(error)))
+        }
+        .cancellable(id: SpeedTestId())
     }
 
     /// A finished run goes into the history, and its time onto the share card. A stopped, interrupted or failed one

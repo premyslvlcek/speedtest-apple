@@ -59,7 +59,9 @@ public struct HistoryExport: Transferable, Sendable {
 extension HistoryExport {
     static let csvHeader = [
         "date", "server_name", "server_host", "ping_ms", "download_mbps", "upload_mbps", "ip_address", "ip_provider",
-        "jitter_ms", "download_ping_ms", "upload_ping_ms"
+        "jitter_ms", "download_ping_ms", "upload_ping_ms",
+        "udp_mbps", "udp_download_jitter_ms", "udp_download_loss_percent", "udp_upload_jitter_ms",
+        "udp_upload_loss_percent"
     ]
 
     static let servedCSVHeader = ["date", "client", "received_mbps", "sent_mbps"]
@@ -102,7 +104,12 @@ extension HistoryExport {
             entry.ipProvider ?? "",
             entry.jitterMilliseconds.map { number($0, decimals: 1) } ?? "",
             entry.downloadPingMilliseconds.map { number($0, decimals: 1) } ?? "",
-            entry.uploadPingMilliseconds.map { number($0, decimals: 1) } ?? ""
+            entry.uploadPingMilliseconds.map { number($0, decimals: 1) } ?? "",
+            entry.udpMbps.map(String.init) ?? "",
+            entry.udpDownloadJitterMilliseconds.map { number($0, decimals: 2) } ?? "",
+            entry.udpDownloadLossPercent.map { number($0, decimals: 2) } ?? "",
+            entry.udpUploadJitterMilliseconds.map { number($0, decimals: 2) } ?? "",
+            entry.udpUploadLossPercent.map { number($0, decimals: 2) } ?? ""
         ]
     }
 
@@ -158,6 +165,11 @@ private struct ExportedRun: Encodable {
     var jitterMilliseconds: Double?
     var downloadPingMilliseconds: Double?
     var uploadPingMilliseconds: Double?
+    var udpMbps: Int?
+    var udpDownloadJitterMilliseconds: Double?
+    var udpDownloadLossPercent: Double?
+    var udpUploadJitterMilliseconds: Double?
+    var udpUploadLossPercent: Double?
 
     init(_ entry: HistoryEntry) {
         id = entry.id
@@ -174,6 +186,11 @@ private struct ExportedRun: Encodable {
         jitterMilliseconds = entry.jitterMilliseconds
         downloadPingMilliseconds = entry.downloadPingMilliseconds
         uploadPingMilliseconds = entry.uploadPingMilliseconds
+        udpMbps = entry.udpMbps
+        udpDownloadJitterMilliseconds = entry.udpDownloadJitterMilliseconds
+        udpDownloadLossPercent = entry.udpDownloadLossPercent
+        udpUploadJitterMilliseconds = entry.udpUploadJitterMilliseconds
+        udpUploadLossPercent = entry.udpUploadLossPercent
     }
 }
 

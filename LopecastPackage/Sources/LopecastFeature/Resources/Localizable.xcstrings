@@ -1,26 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "accessibility.downloadAverage" : {
-      "comment" : "VoiceOver announcement when a run finishes; the argument is the formatted number.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Průměr stahování v megabitech za sekundu: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download average: %@ megabits per second"
-          }
-        }
-      }
-    },
-    "accessibility.loadedPing.both" : {
-      "comment" : "VoiceOver: the Ping under load row with both directions, e.g. 48 ms during download, 95 ms during upload.",
+    "accessibility.directions.both" : {
+      "comment" : "VoiceOver: the Ping under load row with both directions, e.g. 48 ms during download, 95 ms during upload. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -37,8 +19,8 @@
         }
       }
     },
-    "accessibility.loadedPing.download" : {
-      "comment" : "VoiceOver: the Ping under load row, download only, e.g. 48 ms during download.",
+    "accessibility.directions.download" : {
+      "comment" : "VoiceOver: the Ping under load row, download only, e.g. 48 ms during download. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -55,8 +37,8 @@
         }
       }
     },
-    "accessibility.loadedPing.upload" : {
-      "comment" : "VoiceOver: the Ping under load row, upload only, e.g. 95 ms during upload.",
+    "accessibility.directions.upload" : {
+      "comment" : "VoiceOver: the Ping under load row, upload only, e.g. 95 ms during upload. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -69,6 +51,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ during upload"
+          }
+        }
+      }
+    },
+    "accessibility.downloadAverage" : {
+      "comment" : "VoiceOver announcement when a run finishes; the argument is the formatted number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Průměr stahování v megabitech za sekundu: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download average: %@ megabits per second"
           }
         }
       }
@@ -249,6 +249,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "chart.kind.udp" : {
+      "comment" : "Segment of the graph switch: the UDP loss graph.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP"
           }
         }
       }
@@ -483,6 +501,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server"
+          }
+        }
+      }
+    },
+    "field.udpJitter" : {
+      "comment" : "Result row: the UDP test's jitter (variation in delay), per direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolísání UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP jitter"
+          }
+        }
+      }
+    },
+    "field.udpLoss" : {
+      "comment" : "Result row: the share of UDP datagrams lost, per direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP loss"
           }
         }
       }
@@ -991,6 +1045,60 @@
         }
       }
     },
+    "options.udpRate" : {
+      "comment" : "Options: the picker for the UDP test's rate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlost UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP rate"
+          }
+        }
+      }
+    },
+    "options.udpRateFooter" : {
+      "comment" : "Options: under the UDP rate picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test UDP posílá touto rychlostí a počítá, co se ztratí. Rychlost nad možnosti linky se projeví jako ztráta."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The UDP test sends at this rate and counts what's lost. A rate above what the line carries shows its limit as loss."
+          }
+        }
+      }
+    },
+    "options.udpRateValue" : {
+      "comment" : "Options: one UDP rate, in megabits per second.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps"
+          }
+        }
+      }
+    },
     "options.unlock" : {
       "comment" : "Test Options in the free version: button that opens the Pro sheet.",
       "extractionState" : "manual",
@@ -1327,6 +1435,42 @@
         }
       }
     },
+    "phase.udpDownload" : {
+      "comment" : "Phase label: the UDP test's download is running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měření UDP při stahování…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measuring UDP download…"
+          }
+        }
+      }
+    },
+    "phase.udpUpload" : {
+      "comment" : "Phase label: the UDP test's upload is running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měření UDP při odesílání…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measuring UDP upload…"
+          }
+        }
+      }
+    },
     "phase.uploading" : {
       "comment" : "Phase label during the upload; the argument is the elapsed time, e.g. 7.4 s.",
       "extractionState" : "manual",
@@ -1377,6 +1521,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Servers"
+          }
+        }
+      }
+    },
+    "settings.measureUDP" : {
+      "comment" : "Switch: after the speed test, measure UDP jitter and loss (Pro).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měřit kolísání a ztrátu UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure UDP jitter and loss"
+          }
+        }
+      }
+    },
+    "settings.measureUDP.footnote" : {
+      "comment" : "Under the UDP switch: what it does, with the rate in Mbps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s v každém směru při %lld Mbps, jako iperf3 -u."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld s each way at %lld Mbps, like iperf3 -u."
           }
         }
       }
@@ -1489,8 +1669,8 @@
         }
       }
     },
-    "value.loadedPing.both" : {
-      "comment" : "Ping under load row: the ping during the download (↓) and during the upload (↑), e.g. ↓ 48 ms · ↑ 95 ms.",
+    "value.directions.both" : {
+      "comment" : "Ping under load row: the ping during the download (↓) and during the upload (↑), e.g. ↓ 48 ms · ↑ 95 ms. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -1507,8 +1687,8 @@
         }
       }
     },
-    "value.loadedPing.download" : {
-      "comment" : "Ping under load row: the ping during the download only, e.g. ↓ 48 ms.",
+    "value.directions.download" : {
+      "comment" : "Ping under load row: the ping during the download only, e.g. ↓ 48 ms. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -1525,8 +1705,8 @@
         }
       }
     },
-    "value.loadedPing.upload" : {
-      "comment" : "Ping under load row: the ping during the upload only, e.g. ↑ 95 ms.",
+    "value.directions.upload" : {
+      "comment" : "Ping under load row: the ping during the upload only, e.g. ↑ 95 ms. Used by every row with a value per direction (ping under load, UDP jitter and loss).",
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
@@ -1575,6 +1755,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Mbps"
+          }
+        }
+      }
+    },
+    "value.udpBlocked" : {
+      "comment" : "Result row value: the server never answered UDP, most likely blocked by a firewall.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokováno"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked"
+          }
+        }
+      }
+    },
+    "value.udpFailed" : {
+      "comment" : "Result row value: the UDP test couldn't run.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selhalo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed"
           }
         }
       }

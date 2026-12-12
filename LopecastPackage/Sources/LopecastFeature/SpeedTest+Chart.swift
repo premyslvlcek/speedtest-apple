@@ -58,7 +58,7 @@ extension SpeedTest.State {
                 direction: .download
             )
 
-        case .failed, .fetchingServers, .idle, .pinging:
+        case .failed, .fetchingServers, .idle, .measuringUDP, .pinging:
             return nil
         }
     }
@@ -79,11 +79,49 @@ extension SpeedTest.State {
             if (downloadPings + uploadPings).contains(where: { $0.rtt != nil }) {
                 kinds.append(.ping)
             }
+            if !(udpDownloadIntervals + udpUploadIntervals).isEmpty {
+                kinds.append(.udp)
+            }
             return kinds.count > 1 ? kinds : []
 
-        case .connecting, .downloading, .failed, .fetchingServers, .idle, .pinging, .uploading:
+        case .connecting, .downloading, .failed, .fetchingServers, .idle, .measuringUDP, .pinging, .uploading:
             return []
         }
+    }
+
+    struct UDPSeries: Equatable, Sendable {
+        var download: [LossBar]
+        var upload: [LossBar]
+        var duration: Double
+    }
+
+    /// The UDP loss graph: live while UDP is measured, and once the run ends when it's the one chosen. The upload's
+    /// bars follow the download's on one axis.
+    var udpSeries: UDPSeries? {
+        let isShown = switch phase {
+        case .measuringUDP:
+            true
+
+        case .finished, .interrupted:
+            chartKind == .udp && isPro && chartKinds.contains(.udp)
+
+        case .connecting, .downloading, .failed, .fetchingServers, .idle, .pinging, .uploading:
+            false
+        }
+        guard isShown else {
+            return nil
+        }
+
+        let span = SpeedTest.configuration.udpDuration.inSeconds
+        return UDPSeries(
+            download: udpDownloadIntervals.map { Self.bar($0, offset: 0) },
+            upload: udpUploadIntervals.map { Self.bar($0, offset: span) },
+            duration: measuresUpload ? 2 * span : span
+        )
+    }
+
+    private static func bar(_ interval: UDPLossInterval, offset: Double) -> LossBar {
+        LossBar(start: offset + interval.start, end: offset + interval.end, percent: interval.lossPercent)
     }
 
     struct PingSeries: Equatable, Sendable {

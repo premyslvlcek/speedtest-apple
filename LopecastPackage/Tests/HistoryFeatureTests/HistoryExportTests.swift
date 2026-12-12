@@ -36,7 +36,12 @@ struct HistoryExportTests {
             uploadStreams: [StreamStat(mbps: 92.126, retransmits: nil)],
             jitterMilliseconds: 1.24,
             downloadPingMilliseconds: 48.04,
-            uploadPingMilliseconds: 95.5
+            uploadPingMilliseconds: 95.5,
+            udpMbps: 10,
+            udpDownloadJitterMilliseconds: 0.416,
+            udpDownloadLossPercent: 0.25,
+            udpUploadJitterMilliseconds: 1.1,
+            udpUploadLossPercent: 1.75
         ),
         HistoryEntry(
             id: UUID(1),
@@ -58,10 +63,11 @@ struct HistoryExportTests {
         // Split only to fit the line length; the file has one line per run.
         #expect(export.csv() == """
         date,server_name,server_host,ping_ms,download_mbps,upload_mbps,ip_address,ip_provider,\
-        jitter_ms,download_ping_ms,upload_ping_ms\r
+        jitter_ms,download_ping_ms,upload_ping_ms,udp_mbps,udp_download_jitter_ms,udp_download_loss_percent,\
+        udp_upload_jitter_ms,udp_upload_loss_percent\r
         2026-12-07T23:00:00Z,"Office ""NAS"", rack 2",nas.example.invalid,6.2,1234.50,92.13,\
-        203.0.113.7,Example Networks,1.2,48.0,95.5\r
-        2026-12-06T23:00:00Z,Homelab,homelab.example.invalid,,48.00,,,,,,\r
+        203.0.113.7,Example Networks,1.2,48.0,95.5,10,0.42,0.25,1.10,1.75\r
+        2026-12-06T23:00:00Z,Homelab,homelab.example.invalid,,48.00,,,,,,,,,,,\r
 
         """)
     }
@@ -96,6 +102,11 @@ struct HistoryExportTests {
               "pingMilliseconds" : 6.24,
               "serverHost" : "nas.example.invalid",
               "serverName" : "Office \\"NAS\\", rack 2",
+              "udpDownloadJitterMilliseconds" : 0.416,
+              "udpDownloadLossPercent" : 0.25,
+              "udpMbps" : 10,
+              "udpUploadJitterMilliseconds" : 1.1,
+              "udpUploadLossPercent" : 1.75,
               "uploadMbps" : 92.126,
               "uploadPingMilliseconds" : 95.5,
               "uploadStreams" : [

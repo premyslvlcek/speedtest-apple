@@ -37,6 +37,24 @@
         }
       }
     },
+    "chart.loss" : {
+      "comment" : "Chart axis: the share of UDP datagrams lost, in percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loss"
+          }
+        }
+      }
+    },
     "chart.ping" : {
       "comment" : "Chart axis: a ping's round trip, in milliseconds.",
       "extractionState" : "manual",

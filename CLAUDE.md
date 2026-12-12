@@ -147,7 +147,8 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
   `exportButton`, `syncToggle`, `modePicker`, `serveAddress`, `servePortField`, `unlockServeButton`,
-  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`, `serveStartStopButton`, `jitterField`, `loadedPingField`, `chartPicker`.
+  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`, `serveStartStopButton`, `jitterField`, `loadedPingField`, `chartPicker`, `udpToggle`, `udpJitterField`,
+  `udpLossField`, `udpRatePicker`.
 
 **Localization** (English, the default, and Czech)
 - Every user-facing string lives in its module's String Catalog, `Resources/Localizable.xcstrings` (format 1.1,

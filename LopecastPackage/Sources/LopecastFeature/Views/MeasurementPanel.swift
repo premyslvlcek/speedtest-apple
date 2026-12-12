@@ -50,6 +50,22 @@ struct MeasurementPanel: View {
                     spokenValue: store.spokenLoadedPing,
                     accessibilityIdentifier: "loadedPingField"
                 )
+                if store.runsUDP {
+                    Divider()
+                    ResultRow(
+                        title: Text(.fieldUdpJitter),
+                        value: store.udpJitterString,
+                        spokenValue: store.spokenUDPJitter,
+                        accessibilityIdentifier: "udpJitterField"
+                    )
+                    Divider()
+                    ResultRow(
+                        title: Text(.fieldUdpLoss),
+                        value: store.udpLossString,
+                        spokenValue: store.spokenUDPLoss,
+                        accessibilityIdentifier: "udpLossField"
+                    )
+                }
             }
 
             if let clientIP = store.clientIP {
@@ -271,7 +287,10 @@ private struct LiveChart: View {
     private static let pickerHeight: CGFloat = 28
 
     @ViewBuilder private var chart: some View {
-        if let ping = store.pingSeries {
+        if let udp = store.udpSeries {
+            UDPLossChart(download: udp.download, upload: udp.upload, duration: udp.duration)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        } else if let ping = store.pingSeries {
             PingChart(download: ping.download, upload: ping.upload, idle: ping.idle, duration: ping.duration)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         } else if let series = store.chartSeries {
@@ -304,6 +323,9 @@ private struct LiveChart: View {
 
                 case .ping:
                     Text(.fieldPing).tag(kind)
+
+                case .udp:
+                    Text(.chartKindUdp).tag(kind)
                 }
             }
         } label: {

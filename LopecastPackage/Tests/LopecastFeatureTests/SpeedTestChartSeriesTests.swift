@@ -130,4 +130,44 @@ import TestSupport
             }
         }
     }
+
+    /// A finished run with UDP: two download stretches and one upload second.
+    static var finishedWithUDP: SpeedTest.State {
+        var state = SpeedTest.State.finishedFixture
+        state.$isPro.withLock { $0 = true }
+        state.$measuresUpload.withLock { $0 = true }
+        state.udpDownloadIntervals = [
+            UDPLossInterval(start: 0, end: 0.5, lost: 0, packets: 40),
+            UDPLossInterval(start: 0.5, end: 1, lost: 2, packets: 40)
+        ]
+        state.udpUploadIntervals = [UDPLossInterval(start: 0, end: 1, lost: 4, packets: 80)]
+        return state
+    }
+
+    @Test func aRunWithUDPCanSwitchToItsGraph() {
+        #expect(Self.finishedWithUDP.chartKinds == [.download, .upload, .udp])
+    }
+
+    /// The upload's bars follow the download's 5 s on one axis.
+    @Test func theUDPGraphPutsTheUploadAfterTheDownload() throws {
+        var state = Self.finishedWithUDP
+        state.chartKind = .udp
+        let series = try #require(state.udpSeries)
+
+        #expect(series.download == [
+            LossBar(start: 0, end: 0.5, percent: 0),
+            LossBar(start: 0.5, end: 1, percent: 5)
+        ])
+        #expect(series.upload == [LossBar(start: 5, end: 6, percent: 5)])
+        #expect(series.duration == 10)
+    }
+
+    /// While UDP runs, its graph is the live one, whichever graph was chosen.
+    @Test func measuringUDPDrawsItsGraphLive() {
+        var state = Self.finishedWithUDP
+        state.phase = .measuringUDP(.download)
+
+        #expect(state.chartSeries == nil)
+        #expect(state.udpSeries != nil)
+    }
 }

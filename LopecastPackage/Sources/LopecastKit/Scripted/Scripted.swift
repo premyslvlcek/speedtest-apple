@@ -105,3 +105,61 @@ public extension TransferMeter {
         })
     }
 }
+
+public extension UDPMeter {
+    /// Ten half-second download intervals with a little loss, 50 ms apart; an upload ends after 250 ms with the
+    /// server's five seconds. 1 Mbit/s of 1400-byte datagrams is about 45 per half second.
+    static var scripted: UDPMeter {
+        @Dependency(\.continuousClock) var clock
+        return UDPMeter(measure: { _, _, direction, _ in
+            let lostPerInterval = [0, 0, 1, 0, 0, 0, 2, 0, 0, 0]
+            let (stream, continuation) = AsyncThrowingStream.makeStream(
+                of: UDPMeterEvent.self,
+                throwing: (any Error).self
+            )
+            let playback = Task { [clock, continuation] in
+                do {
+                    switch direction {
+                    case .download:
+                        for (index, lost) in lostPerInterval.enumerated() {
+                            try await clock.sleep(for: .milliseconds(50))
+                            continuation.yield(.interval(UDPLossInterval(
+                                start: Double(index) / 2,
+                                end: Double(index + 1) / 2,
+                                lost: lost,
+                                packets: 45
+                            )))
+                        }
+                        continuation.yield(.result(
+                            UDPResult(jitterMilliseconds: 0.42, lost: 3, packets: 450),
+                            intervals: []
+                        ))
+
+                    case .upload:
+                        try await clock.sleep(for: .milliseconds(250))
+                        let intervals = (0 ..< 5).map { second in
+                            UDPLossInterval(
+                                start: Double(second),
+                                end: Double(second + 1),
+                                lost: second == 2 ? 4 : 0,
+                                packets: 90
+                            )
+                        }
+                        continuation.yield(.result(
+                            UDPResult(jitterMilliseconds: 1.1, lost: 4, packets: 450),
+                            intervals: intervals
+                        ))
+                    }
+                } catch {
+                    continuation.finish()
+                    return
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                playback.cancel()
+            }
+            return stream
+        })
+    }
+}
