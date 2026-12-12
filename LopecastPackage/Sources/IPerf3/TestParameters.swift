@@ -20,8 +20,23 @@ public struct TestParameters: Sendable, Equatable {
         case download
     }
 
+    /// The protocol of the data connections.
+    public enum Transport: Sendable, Equatable {
+        case tcp
+        /// UDP (`-u`), sent at a fixed target rate (`-b`).
+        case udp(bitsPerSecond: Int)
+    }
+
     /// iperf3's default TCP block size, 128 KiB: the size of each write on a data connection.
     public static let defaultBlockSize = 131_072
+    /// The UDP datagram size (`-l`). iperf3 derives its own from the control connection's TCP segment size, which an
+    /// app can't read; 1400 bytes fit in one packet on Ethernet with IPv6, PPPoE and most VPNs, so none is
+    /// fragmented.
+    public static let defaultDatagramSize = 1400
+    /// iperf3's default UDP rate, 1 Mbit/s (`-b 1M`, in binary megabits as iperf3 counts them).
+    public static let defaultUDPBitsPerSecond = 1_048_576
+
+    public var transport: Transport
 
     public var direction: Direction
     /// The number of data connections (`-P`).
@@ -35,12 +50,14 @@ public struct TestParameters: Sendable, Equatable {
     public var clientVersion: String
 
     public init(
+        transport: Transport = .tcp,
         direction: Direction,
         parallelStreams: Int,
         durationSeconds: Int,
         blockSize: Int = Self.defaultBlockSize,
         clientVersion: String
     ) {
+        self.transport = transport
         self.direction = direction
         self.parallelStreams = parallelStreams
         self.durationSeconds = durationSeconds
@@ -52,6 +69,7 @@ public struct TestParameters: Sendable, Equatable {
 extension TestParameters: Encodable {
     private enum CodingKeys: String, CodingKey {
         case tcp
+        case udp
         case omit
         case time
         case num
@@ -59,15 +77,37 @@ extension TestParameters: Encodable {
         case parallel
         case reverse
         case len
+        case bandwidth
         case pacingTimer = "pacing_timer"
+        case gso
+        case gsoDatagramSize = "gso_dg_size"
+        case gsoBufferSize = "gso_bf_size"
+        case gro
+        case groBufferSize = "gro_bf_size"
         case clientVersion = "client_version"
     }
 
+    /// The largest UDP payload, which iperf3 sends as its GSO and GRO buffer sizes with both turned off.
+    private static let maxUDPPayload = 65507
+
     /// The fixed values are iperf3's defaults: no omitted warm-up, no byte or block limit (the test runs for `time`),
-    /// a 1000 µs pacing timer. `reverse` is only sent for a download, as iperf3 does.
+    /// a 1000 µs pacing timer. `reverse` is only sent for a download, as iperf3 does. UDP adds the rate and iperf3's
+    /// segmentation offload settings, off.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(true, forKey: .tcp)
+        switch transport {
+        case .tcp:
+            try container.encode(true, forKey: .tcp)
+
+        case let .udp(bitsPerSecond):
+            try container.encode(true, forKey: .udp)
+            try container.encode(bitsPerSecond, forKey: .bandwidth)
+            try container.encode(0, forKey: .gso)
+            try container.encode(0, forKey: .gsoDatagramSize)
+            try container.encode(Self.maxUDPPayload, forKey: .gsoBufferSize)
+            try container.encode(0, forKey: .gro)
+            try container.encode(Self.maxUDPPayload, forKey: .groBufferSize)
+        }
         try container.encode(0, forKey: .omit)
         try container.encode(durationSeconds, forKey: .time)
         try container.encode(0, forKey: .num)

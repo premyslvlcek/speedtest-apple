@@ -32,6 +32,16 @@ public final class ClientSession: Sendable {
         var streams: [Connection] = []
         var ledger = StreamLedger(streams: 0)
         var waiters: [CheckedContinuation<Void, any Error>] = []
+        /// UDP: what a download received, and how many datagrams an upload sent.
+        var udpReceived = UDPReceiveLedger()
+        var udpSentPackets = 0
+        /// UDP: the task that paces an upload's datagrams.
+        var udpSender: Task<Void, Never>?
+        /// UDP: whether the server's handshake reply has come; until then datagrams go to the inbox.
+        var isUDPConnected = false
+        /// UDP: a download's datagrams that came after the handshake but before `testRunning` reached this side (the
+        /// server starts sending as it sends it), with when each arrived. Counted when the test starts running.
+        var udpEarly: [(datagram: Data, arrivedAt: Double)] = []
 
         /// The waiters for the first byte, removed so each is resumed exactly once.
         mutating func takeWaiters() -> [CheckedContinuation<Void, any Error>] {
@@ -39,11 +49,13 @@ public final class ClientSession: Sendable {
             return waiters
         }
 
-        /// Every connection, removed so each is cancelled once.
+        /// Every connection, removed so each is cancelled once. Stops an upload's UDP sender with them.
         mutating func takeConnections() -> [Connection] {
             defer {
                 control = nil
                 streams = []
+                udpSender?.cancel()
+                udpSender = nil
             }
             return (control.map { [$0] } ?? []) + streams
         }
@@ -53,21 +65,44 @@ public final class ClientSession: Sendable {
     private static let sendsInFlight = 4
     /// The most a download read takes at once.
     private static let receiveChunk = 1 << 20
+    /// How often a UDP upload catches up with its rate: iperf3's default pacing timer, 1 ms.
+    private static let pacingInterval: Duration = .milliseconds(1)
 
     private let host: String
     private let port: UInt16
     private let parameters: TestParameters
     private let cookie: Cookie
-    /// One upload block, allocated once and written over and over by every data connection.
+    /// One upload block, allocated once and written over and over by every data connection. A UDP upload stamps a
+    /// header on a copy of it for each datagram.
     private let block: Data
+    /// Paces a UDP upload and times the handshake's tries.
+    private let clock: any Clock<Duration>
+    /// Times UDP datagrams: when each was sent, and when each arrived.
+    private let stopwatch: Stopwatch
+    /// UDP: the datagrams that come before the test runs, for the handshake.
+    private let inbox = DatagramInbox()
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    public init(host: String, port: UInt16, parameters: TestParameters, cookie: Cookie = .random()) {
+    public init(
+        host: String,
+        port: UInt16,
+        parameters: TestParameters,
+        cookie: Cookie = .random(),
+        clock: any Clock<Duration> = ContinuousClock()
+    ) {
         self.host = host
         self.port = port
         self.parameters = parameters
         self.cookie = cookie
+        self.clock = clock
+        stopwatch = Stopwatch(clock: clock)
         block = parameters.direction == .upload ? .randomBlock(count: parameters.blockSize) : Data()
+    }
+
+    /// A UDP download's counts so far: bytes, datagrams, lost, out of order, jitter. Empty for anything else; a UDP
+    /// upload's come from the server, in `finish()`'s results.
+    public var udpReceived: UDPReceiveLedger {
+        state.withLock { $0.udpReceived }
     }
 
     /// The bytes each data connection moved so far, in the order they were opened. An upload counts bytes as
@@ -228,6 +263,10 @@ private extension ClientSession {
     /// Opens the data connections one after another, each starting with the cookie. The server numbers them in the
     /// order it accepts them, so they must not race each other: the results matched to each id depend on it.
     func openStreams() async throws {
+        if case .udp = parameters.transport {
+            try await openUDPStream()
+            return
+        }
         for _ in 0 ..< parameters.parallelStreams {
             let stream = try register { state in
                 let stream = Connection(host: host, port: port, noDelay: false)
@@ -240,10 +279,23 @@ private extension ClientSession {
     }
 
     func startCounting() throws {
-        let streams = try register { state in
+        let (streams, hasFirstByte) = try register { state in
             state.ledger = StreamLedger(streams: state.streams.count)
             state.phase = .running(since: .now)
-            return state.streams
+            let early = state.udpEarly
+            state.udpEarly = []
+            let firstBytes = early.map { Self.count($0.datagram, arrivedAt: $0.arrivedAt, in: &state) }
+            return (state.streams, firstBytes.contains(true))
+        }
+        if hasFirstByte {
+            resumeWaiters(with: .success(()))
+        }
+        if case let .udp(bitsPerSecond) = parameters.transport {
+            // A download's datagrams are counted as they arrive, from here on.
+            if parameters.direction == .upload, let stream = streams.first {
+                sendUDP(on: stream, bitsPerSecond: bitsPerSecond)
+            }
+            return
         }
         for (index, stream) in streams.enumerated() {
             switch parameters.direction {
@@ -259,7 +311,7 @@ private extension ClientSession {
     }
 
     func endTest() async throws -> TestResults {
-        let (control, streamBytes, elapsed) = try state.withLock { state in
+        let (control, mine) = try state.withLock { state in
             guard case let .running(since) = state.phase, let control = state.control else {
                 if case .cancelled = state.phase {
                     throw CancellationError()
@@ -269,16 +321,14 @@ private extension ClientSession {
 
             state.phase = .finishing
             state.ledger.stop()
-            return (control, state.ledger.bytes, since.duration(to: .now))
+            state.udpSender?.cancel()
+            state.udpSender = nil
+            return (control, results(of: state, endTime: since.duration(to: .now).seconds))
         }
 
         try await control.send(ProtocolState.testEnd)
         try await control.expect(.exchangeResults, session: self)
-        try await control.sendFrame(TestResults.measured(
-            streamBytes: streamBytes,
-            endTime: elapsed.seconds,
-            isSender: parameters.direction == .upload
-        ))
+        try await control.sendFrame(mine)
         let theirs = try await JSONDecoder().decode(TestResults.self, from: control.receiveFrame())
         try await control.expect(.displayResults, session: self)
         try await control.send(ProtocolState.done)
@@ -289,6 +339,20 @@ private extension ClientSession {
         }
         connections.forEach { $0.cancel() }
         return theirs
+    }
+
+    /// What this side reports in the exchange: the bytes per data connection, or a UDP stream's counts.
+    private func results(of state: State, endTime: Double) -> TestResults {
+        switch (parameters.transport, parameters.direction) {
+        case (.tcp, _):
+            .measured(streamBytes: state.ledger.bytes, endTime: endTime, isSender: parameters.direction == .upload)
+
+        case (.udp, .upload):
+            .measuredUDP(sent: (bytes: state.ledger.totalBytes, packets: state.udpSentPackets), endTime: endTime)
+
+        case (.udp, .download):
+            .measuredUDP(received: state.udpReceived, endTime: endTime)
+        }
     }
 
     /// The error a state byte stands for when it isn't the one the conversation expects. A `serverError` reads its
@@ -408,6 +472,125 @@ private extension ClientSession {
 }
 
 // MARK: - Control messages
+
+private extension ClientSession {
+    /// Opens the one UDP data socket and connects it (`UDPHandshake`). Every datagram goes through
+    /// `receivedDatagram` from here on: to the handshake until the test runs, then to the counts.
+    func openUDPStream() async throws {
+        let stream = try register { state in
+            let stream = Connection(udpHost: host, port: port)
+            state.streams.append(stream)
+            return stream
+        }
+        try await stream.open()
+        stream.receiveDatagrams {
+            self.receivedDatagram($0)
+        } ended: {
+            self.loseStream()
+        }
+        try await UDPHandshake.connect(
+            clock: clock,
+            // Not `Connection.send`: a try cut short by the reply mustn't cancel the socket.
+            send: { stream.connection.send(content: UDPHandshake.connect, completion: .idempotent) },
+            receive: { try await self.inbox.next() }
+        )
+        inbox.close()
+    }
+
+    func receivedDatagram(_ datagram: Data) {
+        let arrivedAt = stopwatch.elapsed().seconds
+        let isFirstByte: Bool? = state.withLock { state in
+            guard state.isUDPConnected else {
+                // Marked here, not once the handshake returns: the server's first datagram can come in between.
+                state.isUDPConnected = UDPHandshake.isReply(datagram)
+                return nil
+            }
+            guard case .running = state.phase else {
+                state.udpEarly.append((datagram, arrivedAt))
+                return false
+            }
+
+            return Self.count(datagram, arrivedAt: arrivedAt, in: &state)
+        }
+        switch isFirstByte {
+        case nil:
+            inbox.deliver(datagram)
+
+        case true?:
+            resumeWaiters(with: .success(()))
+
+        case false?:
+            break
+        }
+    }
+
+    /// Counts a download's datagram. Returns whether it was the first byte.
+    private static func count(_ datagram: Data, arrivedAt: Double, in state: inout State) -> Bool {
+        guard !state.ledger.isStopped, let header = UDPDatagramHeader(datagram: datagram) else {
+            return false
+        }
+
+        state.udpReceived.record(header, size: datagram.count, arrivedAt: arrivedAt)
+        return state.ledger.count(Int64(datagram.count), stream: 0)
+    }
+
+    /// Sends datagrams at the rate until the test stops: every pacing interval, as many as the time since the start
+    /// allows, so a late wake-up catches up instead of slowing the rate. The first goes out at once.
+    func sendUDP(on stream: Connection, bitsPerSecond: Int) {
+        let bytesPerSecond = Double(bitsPerSecond) / 8
+        let clock = clock
+        let start = stopwatch.elapsed()
+        let task = Task { [block] in
+            var sent = 0.0
+            var sequence: UInt32 = 0
+            while !Task.isCancelled {
+                let due = bytesPerSecond * (stopwatch.elapsed() - start).seconds
+                while sequence == 0 || sent < due {
+                    sequence &+= 1
+                    var datagram = block
+                    UDPDatagramHeader(sentAt: stopwatch.elapsed(), sequence: sequence).write(into: &datagram)
+                    stream.connection.send(content: datagram, completion: .contentProcessed { error in
+                        if error != nil {
+                            self.loseStream()
+                        }
+                    })
+                    sent += Double(datagram.count)
+                    guard countSent(datagram.count, sequence: sequence) else {
+                        return
+                    }
+                }
+                do {
+                    try await clock.sleep(for: Self.pacingInterval)
+                } catch {
+                    return
+                }
+            }
+        }
+        let isStopped = state.withLock { state in
+            state.udpSender = task
+            return state.ledger.isStopped
+        }
+        if isStopped {
+            task.cancel()
+        }
+    }
+
+    /// Counts a sent datagram. Returns whether the test is still counting.
+    func countSent(_ bytes: Int, sequence: UInt32) -> Bool {
+        let (isFirstByte, isStopped) = state.withLock { state in
+            guard !state.ledger.isStopped else {
+                return (false, true)
+            }
+
+            state.udpSentPackets = Int(sequence)
+            return (state.ledger.count(Int64(bytes), stream: 0), false)
+        }
+        if isFirstByte {
+            resumeWaiters(with: .success(()))
+        }
+        return !isStopped
+    }
+}
 
 private extension Connection {
     /// Reads the next state byte and throws unless it's `expected`.

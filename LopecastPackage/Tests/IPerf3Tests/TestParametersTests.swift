@@ -27,4 +27,27 @@ import Testing
 
         #expect(try object == (Fixture.object(fixture)))
     }
+
+    @Test(arguments: [
+        (TestParameters.Direction.download, "udp-reverse-parameters"),
+        (.upload, "udp-upload-parameters")
+    ])
+    func theUDPParametersMatchWhatIPerf3sOwnClientSends(
+        direction: TestParameters.Direction,
+        fixture: String
+    ) throws {
+        let parameters = TestParameters(
+            transport: .udp(bitsPerSecond: TestParameters.defaultUDPBitsPerSecond),
+            direction: direction,
+            parallelStreams: 1,
+            durationSeconds: 1,
+            blockSize: TestParameters.defaultDatagramSize,
+            clientVersion: "3.22.1"
+        )
+
+        let encoded = try JSONEncoder().encode(parameters)
+        let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary)
+
+        #expect(try object == (Fixture.object(fixture)))
+    }
 }

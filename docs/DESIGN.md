@@ -144,6 +144,22 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
   sample (`MeterEvent.streams`): each stream's average over the server's own test, and, when the server sent
   (download), its TCP retransmits. Upload has none: the app sends and can't read its own TCP counters. A server that
   doesn't answer the ending in time gives an empty list; the run's result stands either way.
+- **UDP, the protocol:** a UDP test (`-u`) runs at a fixed rate (`bandwidth`, 1 Mbit/s by default) with one data
+  stream. Its parameters add the rate and iperf3's segmentation offload fields, off. The data socket "connects" with
+  the 4 bytes "9876" and the server answers "6789" (987654321 from servers before 3.17); there's no cookie. Each
+  1400-byte datagram starts with a 12-byte header: the sender's time in seconds and microseconds and its number from
+  1 (`UDPDatagramHeader`). The receiver counts by iperf3's rules (`UDPReceiveLedger`): a gap in the numbers is lost,
+  a late datagram is out of order and takes a loss back, and jitter is RFC 1889's smoothed change in transit time.
+  Each side reports its own counts in the results: the sender its packets, the receiver its packets, jitter and
+  errors. All of it is pinned by captures of iperf 3.22.1 in both directions.
+- **UDP, the client:** `ClientSession` runs a UDP test with `TestParameters.transport` `.udp`: the control
+  conversation is the same, and in place of the data connections it opens one UDP socket and connects it. iperf3
+  sends the connect once; the session tries 3 times, 1 s apart on the injected clock, and fails with `udpNoReply`
+  when nothing comes back (UDP blocked). That recovers a lost connect, not a lost reply: iperf3's server answers the
+  first connect it gets and never again. An upload sends every 1 ms as many datagrams as the time since the start
+  allows at the rate, so a late wake-up catches up instead of slowing it. A download counts every datagram after the
+  reply, including those that beat `testRunning` to the client (the server starts sending as it sends it), each
+  timed when it arrived. Tested against a fake server on loopback and, opt-in, iperf3's own server.
 - **A port between two tests:** iperf3 closes its port after every test and opens it again, so the upload that
   follows the download is turned away for a moment: refused, or accepted by the closing port and then reset or closed.
   Its start is tried up to 5 times, 250 ms apart on the injected clock; any other error (a busy server, a timeout) is

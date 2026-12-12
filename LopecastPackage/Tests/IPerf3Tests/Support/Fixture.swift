@@ -22,6 +22,11 @@ import Testing
 /// - `options-parameters`: `iperf3 -c 127.0.0.1 -t 1 --get-server-output -O 1 -b 100M -w 256K`
 /// - `over-cap-reply.bin`: every byte the server sent for `iperf3 -c 127.0.0.1 -t 10` to
 ///   `iperf3 -s --server-max-duration 5`
+///
+/// And on 2026-12-12, through a proxy that also relayed UDP:
+///
+/// - `udp-upload-*`: `iperf3 -c 127.0.0.1 -u -t 1 -l 1400`; `udp-datagram.bin` is its first data datagram
+/// - `udp-reverse-*`: `iperf3 -c 127.0.0.1 -u -t 1 -l 1400 -R`
 enum Fixture {
     static func data(_ name: String, extension: String = "json") throws -> Data {
         let url = try #require(
