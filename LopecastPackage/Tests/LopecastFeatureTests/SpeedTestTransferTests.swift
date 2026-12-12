@@ -84,9 +84,82 @@ import TestSupport
                 ipAddress: Fixtures.clientIP.address,
                 ipProvider: Fixtures.clientIP.provider,
                 downloadStreams: Self.downloadStreams,
-                uploadStreams: Self.uploadStreams
+                uploadStreams: Self.uploadStreams,
+                jitterMilliseconds: Fixtures.pingResult(forHost: Self.prague)?.jitter?.inMilliseconds
             )
         ])
+    }
+
+    /// From the first byte the server is pinged under load; Stop ends the pings with the transfer.
+    @Test func theServerIsPingedFromTheFirstByteUntilStop() async throws {
+        let replies = [
+            PingReply(sentAt: .zero, rtt: .milliseconds(40)),
+            PingReply(sentAt: .milliseconds(250), rtt: nil)
+        ]
+        let pings = RunFakes.Pings(loaded: replies, waits: true)
+        let meter = RunFakes.Meter([.samplesThenWait([download1])])
+        let store = try Self.store(Self.beforeTheLastPing(measuresUpload: false), meter, pings: pings)
+
+        try await Self.lastPing(store)
+        await store.receive(\.sampled) {
+            $0.downloadSamples = [download1]
+            $0.phase = .downloading
+        }
+        await store.receive(\.loadedPinged) {
+            $0.downloadPings = [replies[0]]
+        }
+        await store.receive(\.loadedPinged) {
+            $0.downloadPings = replies
+        }
+        await store.send(\.view.startStopTapped) {
+            $0.download = TransferResult(lastSample: download1, wasPartial: true)
+            $0.phase = .interrupted(.stopped)
+        }
+
+        #expect(try pings.loadedHosts.value == [Self.order[0].server.host])
+        #expect(pings.loadedStreamsEnded.value == 1)
+    }
+
+    /// The pings end with their transfer, not with the run, even when the transfer ends before they've started.
+    @Test func thePingsEndWithTheTransfer() async throws {
+        let pings = RunFakes.Pings(loaded: [PingReply(sentAt: .zero, rtt: .milliseconds(40))], waits: true)
+        let meter = RunFakes.Meter([.samples([download1])])
+        let store = try Self.store(Self.beforeTheLastPing(measuresUpload: false), meter, pings: pings)
+        store.exhaustivity = .off
+
+        try await Self.lastPing(store)
+        await store.finish()
+        await store.skipReceivedActions()
+
+        #expect(store.state.phase == .finished)
+        #expect(pings.loadedStreamsEnded.value == 1)
+    }
+
+    /// The history keeps each transfer's median ping under load; lost pings don't count.
+    @Test func aRunSavesItsPingUnderLoad() throws {
+        var state = SpeedTest.State.finishedFixture
+        state.downloadPings = [
+            PingReply(sentAt: .zero, rtt: .milliseconds(40)),
+            PingReply(sentAt: .milliseconds(250), rtt: nil),
+            PingReply(sentAt: .milliseconds(500), rtt: .milliseconds(60))
+        ]
+        state.uploadPings = [PingReply(sentAt: .zero, rtt: .milliseconds(90))]
+
+        let entry = try #require(state.historyEntry(id: UUID(0), date: Self.now))
+
+        #expect(entry.downloadPingMilliseconds == 50)
+        #expect(entry.uploadPingMilliseconds == 90)
+    }
+
+    /// A reply already on its way when the transfer ends isn't counted.
+    @Test func aPingAfterItsTransferIsDropped() async {
+        var state = SpeedTest.State()
+        state.phase = .finished
+        let store = TestStore(initialState: state) {
+            SpeedTest()
+        }
+
+        await store.send(.loadedPinged(.download, PingReply(sentAt: .seconds(15), rtt: .milliseconds(40))))
     }
 
     /// The brief's test: download only. Upload is an opt-in extra.
@@ -450,11 +523,13 @@ import TestSupport
         _ state: SpeedTest.State,
         _ meter: RunFakes.Meter,
         history: RunFakes.History = RunFakes.History(),
+        pings: RunFakes.Pings = RunFakes.Pings(),
         dependencies: (inout DependencyValues) -> Void = { _ in }
     ) -> TestStoreOf<SpeedTest> {
         TestStore(initialState: state) {
             SpeedTest()
         } withDependencies: {
+            $0.pingService = pings.client
             $0.transferMeter = meter.client
             $0.historyClient = history.client
             $0.date = .constant(now)

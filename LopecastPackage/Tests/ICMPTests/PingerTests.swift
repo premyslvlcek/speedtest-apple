@@ -164,4 +164,35 @@ import TestSupport
         #expect(socket.sent.withLock { $0 } == [0])
         #expect(socket.isClosed.withLock { $0 })
     }
+
+    /// One socket for the whole run: every request is reported, a reply as it comes back and a dropped one as lost once
+    /// its timeout has passed; cancelling the caller closes the socket.
+    @Test func pingingContinuouslyReportsEveryRequestOverOneSocket() async {
+        // Request 1 gets no reply.
+        let socket = FakeSocket { $0.sequence == 1 ? nil : $0 }
+        let pinger = Self.makePinger(socket: socket)
+        let (replies, continuation) = AsyncStream.makeStream(of: PingReply.self)
+
+        var seen: [PingReply] = []
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await pinger.pingContinuously(every: .milliseconds(250), timeout: .seconds(1)) {
+                    continuation.yield($0)
+                }
+            }
+            for await reply in replies {
+                seen.append(reply)
+                if reply.rtt == nil {
+                    break
+                }
+            }
+            group.cancelAll()
+        }
+
+        // The zero-latency socket answers at once; request 1 is lost after 1 s, reported at the next send after that.
+        #expect(seen.first == PingReply(sentAt: .zero, rtt: .zero))
+        #expect(seen.last == PingReply(sentAt: .milliseconds(250), rtt: nil))
+        #expect(seen.dropLast().allSatisfy { $0.rtt == .zero })
+        #expect(socket.isClosed.withLock { $0 })
+    }
 }

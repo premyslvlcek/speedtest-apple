@@ -33,7 +33,10 @@ struct HistoryExportTests {
             ipAddress: "203.0.113.7",
             ipProvider: "Example Networks",
             downloadStreams: [StreamStat(mbps: 600.25, retransmits: 3), StreamStat(mbps: 634.25, retransmits: 0)],
-            uploadStreams: [StreamStat(mbps: 92.126, retransmits: nil)]
+            uploadStreams: [StreamStat(mbps: 92.126, retransmits: nil)],
+            jitterMilliseconds: 1.24,
+            downloadPingMilliseconds: 48.04,
+            uploadPingMilliseconds: 95.5
         ),
         HistoryEntry(
             id: UUID(1),
@@ -54,10 +57,11 @@ struct HistoryExportTests {
 
         // Split only to fit the line length; the file has one line per run.
         #expect(export.csv() == """
-        date,server_name,server_host,ping_ms,download_mbps,upload_mbps,ip_address,ip_provider\r
+        date,server_name,server_host,ping_ms,download_mbps,upload_mbps,ip_address,ip_provider,\
+        jitter_ms,download_ping_ms,upload_ping_ms\r
         2026-12-07T23:00:00Z,"Office ""NAS"", rack 2",nas.example.invalid,6.2,1234.50,92.13,\
-        203.0.113.7,Example Networks\r
-        2026-12-06T23:00:00Z,Homelab,homelab.example.invalid,,48.00,,,\r
+        203.0.113.7,Example Networks,1.2,48.0,95.5\r
+        2026-12-06T23:00:00Z,Homelab,homelab.example.invalid,,48.00,,,,,,\r
 
         """)
     }
@@ -74,6 +78,7 @@ struct HistoryExportTests {
             {
               "date" : "2026-12-07T23:00:00Z",
               "downloadMbps" : 1234.5,
+              "downloadPingMilliseconds" : 48.04,
               "downloadStreams" : [
                 {
                   "mbps" : 600.25,
@@ -87,10 +92,12 @@ struct HistoryExportTests {
               "id" : "00000000-0000-0000-0000-000000000002",
               "ipAddress" : "203.0.113.7",
               "ipProvider" : "Example Networks",
+              "jitterMilliseconds" : 1.24,
               "pingMilliseconds" : 6.24,
               "serverHost" : "nas.example.invalid",
               "serverName" : "Office \\"NAS\\", rack 2",
               "uploadMbps" : 92.126,
+              "uploadPingMilliseconds" : 95.5,
               "uploadStreams" : [
                 {
                   "mbps" : 92.126

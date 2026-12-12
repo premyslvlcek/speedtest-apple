@@ -36,6 +36,12 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
     public var receivedMbps: Double?
     /// A served test's average speed to the client, `nil` for a run and when this device didn't send.
     public var sentMbps: Double?
+    /// The idle ping's jitter; `nil` with fewer than two replies.
+    public var jitterMilliseconds: Double?
+    /// The median ping while the download ran; `nil` without a reply, or when the server didn't answer ICMP.
+    public var downloadPingMilliseconds: Double?
+    /// The same while the upload ran; `nil` also when upload wasn't measured.
+    public var uploadPingMilliseconds: Double?
 
     public init(
         id: UUID,
@@ -50,7 +56,10 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         downloadStreams: [StreamStat] = [],
         uploadStreams: [StreamStat] = [],
         receivedMbps: Double? = nil,
-        sentMbps: Double? = nil
+        sentMbps: Double? = nil,
+        jitterMilliseconds: Double? = nil,
+        downloadPingMilliseconds: Double? = nil,
+        uploadPingMilliseconds: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -65,6 +74,9 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         self.uploadStreams = uploadStreams
         self.receivedMbps = receivedMbps
         self.sentMbps = sentMbps
+        self.jitterMilliseconds = jitterMilliseconds
+        self.downloadPingMilliseconds = downloadPingMilliseconds
+        self.uploadPingMilliseconds = uploadPingMilliseconds
     }
 }
 

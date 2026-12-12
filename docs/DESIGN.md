@@ -80,11 +80,18 @@ Each numbered step is one effect and one action back into the reducer.
 7. **Upload, 10 s** (Pro: 5–60 s), only when "Measure upload too" is on (off by default, remembered in `@Shared(.appStorage)`). Same
    server, same port. If the upload can't start (another client took the port in between, say), the run still
    finishes, with upload marked unavailable.
+   **Ping under load** (free): from each transfer's first byte until it ends, the server is pinged once per 250 ms
+   over ICMP (`PingService.loadedPings`: one `Pinger` and one socket for the whole transfer,
+   `pingContinuously`, each ping given up after 1 s), unless the server didn't answer the idle ping.
+   Each transfer shows the median of its replies; lost ones don't count. The pings stop with their transfer (their own
+   cancel ID per direction) and on Stop; a reply that comes back after its transfer has ended stops them too, since a
+   transfer that ends right after its first byte can cancel the pings before they've started. **Jitter** is the idle
+   ping's mean difference between consecutive replies (RFC 3550's idea, without its smoothing).
 8. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
-   and host, the median ping, both averages and the address. A stopped, interrupted or failed run isn't saved. The
-   history is a JSON array in Application Support: it's small and never queried, so a file does what a database
-   would, without the dependency. If it ever needs queries or sync, SQLiteData is the next step. The file keeps the
-   keys from before iperf3 (`serverProvider`, `serverCity`), so older entries still read.
+   and host, the median ping and its jitter, both averages, each transfer's ping under load and the address. A
+   stopped, interrupted or failed run isn't saved. The history is a JSON array in Application Support: it's small and
+   never queried, so a file does what a database would, without the dependency. If it ever needs queries or sync,
+   SQLiteData is the next step. The file keeps the keys from before iperf3 (`serverProvider`, `serverCity`), so older entries still read.
 
 **Stop** cancels every effect of the run at once (one cancel ID); ending the meter's stream cancels the transfer, its
 connections and the network watch. The partial result is the last sample of whichever transfer was running. Start
@@ -217,6 +224,9 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   `DispatchSourceRead` that timestamps each one in the handler.
 - `PingSession` is the matching and timeout logic as a pure value type, tested without any socket; the pinger is
   tested against a fake socket and against the real loopback on IPv4 and IPv6.
+- `Pinger.pingContinuously` keeps one socket open and pings once per interval until its caller is cancelled,
+  reporting each request as its reply arrives or as lost once its timeout has passed. The same session matches the
+  replies; it forgets each request once its timeout has passed, so the 16-bit sequence numbers can wrap safely.
 
 ## 7. The screen
 
@@ -227,9 +237,15 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   view, linear over the sample interval), so the number and its row agree once each count ends. The graph's newest point
   grows the same way; the y axis steps through round values (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 × 10ⁿ), so it doesn't
   move with every sample. All of it is off under Reduce Motion.
-- One card whose first three rows are server, ping and download; upload is a fourth row, shown only when upload is
-  measured. The Download (and Upload) row shows the current speed during its transfer and the average after it, as the
-  brief describes the download field. At accessibility text sizes a row stacks its value under its title and wraps it.
+- One card: server, ping, jitter, download, upload (shown only when upload is measured), and ping under load
+  ("↓ 48 ms · ↑ 95 ms"; VoiceOver reads "48 ms during download, 95 ms during upload").
+- The graph shows speed while a run goes on. Once it has ended, a small Download | Upload | Ping switch above the graph,
+  in a row kept empty until then (so nothing moves when it appears), shows either transfer with its own average, or the
+  ping graph (Pro; without it the switch opens the paywall): every reply under load as a dot, the download's then the
+  upload's on one axis in their colors, over a dashed line at the idle ping. It shows only what the run measured, and
+  not at all with nothing to switch to.
+- The Download (and Upload) row shows the current speed during its transfer and the average after it, as the brief
+  describes the download field. At accessibility text sizes a row stacks its value under its title and wraps it.
 - The "Measure upload too" switch sits below the card and is disabled during a run.
 - Start/Stop is pinned outside the scrolling content, so it's always in the same place. Its title follows the run:
   Start, Stop, then Run Again once a run has ended (finished or not), or Try Again after a failure. Button fills keep
@@ -295,7 +311,8 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   server's name. Always dark, so it looks the same in every feed. No address or provider: a picture posted somewhere
   shouldn't say where it was taken. Free.
 - A History button in the toolbar opens a sheet with the finished runs, newest first: server, date, download (and
-  upload), ping and the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
+  upload), ping, the higher of the two pings under load ("95 ms loaded"; the export keeps both and the jitter) and
+  the address. Swipe to delete a row; Clear asks first, then deletes every result of the kind on show (served tests are listed apart, see Serving). Done sits on the
   trailing side and Clear on the leading side, as the HIG places them. The main screen itself stays the brief's
   single screen.
 - Below: the pinged servers, filling in live with their address and ping; the chosen one is marked.
