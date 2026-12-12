@@ -12,8 +12,9 @@ import os
 /// One served test, as the measurement sees it: `IPerf3.ServerSession` in the app, a fake in tests.
 struct ServedSession: Sendable {
     var peer: String
-    /// Runs the test until the client ends it. Throws how it ended otherwise.
-    var run: @Sendable () async throws -> Void
+    /// Runs the test until the client ends it, and returns a UDP test's jitter and loss. Throws how it ended
+    /// otherwise.
+    var run: @Sendable () async throws -> UDPResult?
     /// Returns at the first byte in either direction.
     var waitForFirstByte: @Sendable () async throws -> Void
     /// The client's request, once it was read and accepted.
@@ -41,11 +42,12 @@ struct ServeMeasurement: Sendable {
     /// Runs `session` to its end and reports it. Returns when the test is over, whichever way it ended.
     func serve(_ session: ServedSession, onEvent: @escaping @Sendable (ServeEvent) -> Void) async {
         let watch = OSAllocatedUnfairLock(initialState: Watch())
-        let outcome: Result<Void, any Error> = await withTaskGroup(of: Result<Void, any Error>?.self) { group in
+        let outcome: Result<UDPResult?, any Error> = await withTaskGroup(
+            of: Result<UDPResult?, any Error>?.self
+        ) { group in
             group.addTask {
                 do {
-                    try await session.run()
-                    return .success(())
+                    return try await .success(session.run())
                 } catch {
                     return .failure(error)
                 }
@@ -65,8 +67,8 @@ struct ServeMeasurement: Sendable {
 
         let state = watch.withLock { $0 }
         switch outcome {
-        case .success:
-            if let result = result(of: session, state) {
+        case let .success(udp):
+            if let result = result(of: session, state, udp: udp) {
                 onEvent(.testFinished(result))
             }
 
@@ -182,7 +184,7 @@ struct ServeMeasurement: Sendable {
 
     /// The averages from the first byte to the end, with a last reading taken now. Nil for a test that never moved a
     /// byte.
-    private func result(of session: ServedSession, _ state: Watch) -> ServedTestResult? {
+    private func result(of session: ServedSession, _ state: Watch, udp: UDPResult?) -> ServedTestResult? {
         guard let info = state.info, let stopwatch = state.stopwatch else {
             return nil
         }
@@ -201,7 +203,8 @@ struct ServeMeasurement: Sendable {
             info: info,
             receivedMbps: average(.received),
             sentMbps: average(.sent),
-            duration: elapsed
+            duration: elapsed,
+            udp: udp
         )
     }
 }

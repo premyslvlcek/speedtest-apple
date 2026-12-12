@@ -232,6 +232,20 @@ public struct ServeView: View {
                     if let sent = result.sentMbps {
                         speedRow(.serveSent, mbps: sent, identifier: "serveLastSent")
                     }
+                    if let udp = result.udp {
+                        ResultRow(
+                            title: Text(.serveUdpJitter),
+                            value: udp.packets > 0
+                                ? SpeedFormat.jitter(milliseconds: udp.jitterMilliseconds)
+                                : SpeedFormat.placeholder,
+                            accessibilityIdentifier: "serveLastUDPJitter"
+                        )
+                        ResultRow(
+                            title: Text(.serveUdpLoss),
+                            value: udp.lossPercent.map { SpeedFormat.percent($0) } ?? SpeedFormat.placeholder,
+                            accessibilityIdentifier: "serveLastUDPLoss"
+                        )
+                    }
 
                 case let .ended(peer, end):
                     Text(.serveTestWith(peer))

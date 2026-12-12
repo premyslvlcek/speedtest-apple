@@ -64,7 +64,7 @@ extension HistoryExport {
         "udp_upload_loss_percent"
     ]
 
-    static let servedCSVHeader = ["date", "client", "received_mbps", "sent_mbps"]
+    static let servedCSVHeader = ["date", "client", "received_mbps", "sent_mbps", "udp_jitter_ms", "udp_loss_percent"]
 
     func csv() -> String {
         let rows = switch kind {
@@ -118,7 +118,9 @@ extension HistoryExport {
             timestamp(entry.date),
             entry.serverHost,
             entry.receivedMbps.map { number($0, decimals: 2) } ?? "",
-            entry.sentMbps.map { number($0, decimals: 2) } ?? ""
+            entry.sentMbps.map { number($0, decimals: 2) } ?? "",
+            entry.udpJitterMilliseconds.map { number($0, decimals: 2) } ?? "",
+            entry.udpLossPercent.map { number($0, decimals: 2) } ?? ""
         ]
     }
 
@@ -208,6 +210,9 @@ private struct ExportedServedTest: Encodable {
     var client: String
     var receivedMbps: Double?
     var sentMbps: Double?
+    /// Added later in version 1: a UDP test's, as the receiving side counted them.
+    var udpJitterMilliseconds: Double?
+    var udpLossPercent: Double?
 
     init(_ entry: HistoryEntry) {
         id = entry.id
@@ -215,5 +220,7 @@ private struct ExportedServedTest: Encodable {
         client = entry.serverHost
         receivedMbps = entry.receivedMbps
         sentMbps = entry.sentMbps
+        udpJitterMilliseconds = entry.udpJitterMilliseconds
+        udpLossPercent = entry.udpLossPercent
     }
 }

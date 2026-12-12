@@ -433,6 +433,42 @@
         }
       }
     },
+    "serve.udpJitter" : {
+      "comment" : "Serve screen: the last UDP test's jitter (variation in delay), as the receiving side counted it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolísání UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP jitter"
+          }
+        }
+      }
+    },
+    "serve.udpLoss" : {
+      "comment" : "Serve screen: the share of the last UDP test's datagrams that were lost.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta UDP"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP loss"
+          }
+        }
+      }
+    },
     "serve.unlock" : {
       "comment" : "Serve screen without Pro: the button that opens the Pro sheet.",
       "extractionState" : "manual",

@@ -148,7 +148,7 @@ The tools are pinned in the `Mintfile`; `mint bootstrap` installs them.
   (iPhone), `serverSidebar` (iPad and Mac), `shareButton`,
   `proButton`, `buyProButton`, `optionsButton`, `unlockOptionsButton`, `detailsButton`, `streamRow`,
   `exportButton`, `syncToggle`, `modePicker`, `serveAddress`, `servePortField`, `unlockServeButton`,
-  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`, `serveStartStopButton`, `jitterField`, `loadedPingField`, `chartPicker`, `udpToggle`, `udpJitterField`,
+  `serveReceived`, `serveSent`, `serveLastReceived`, `serveLastSent`, `serveLastUDPJitter`, `serveLastUDPLoss`, `historyKindPicker`, `historyServedRow`, `findNearbyButton`, `nearbyRow`, `serveStartStopButton`, `jitterField`, `loadedPingField`, `chartPicker`, `udpToggle`, `udpJitterField`,
   `udpLossField`, `udpRatePicker`.
 
 **Localization** (English, the default, and Czech)

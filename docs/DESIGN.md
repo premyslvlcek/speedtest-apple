@@ -231,7 +231,9 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   or both set; a run has neither) and the client's address as `serverHost`. A test that ended early isn't. The run
   columns that must hold a value hold an empty name and a download of 0, which nothing shows for a served test.
   History shows runs or served tests, never both (their numbers mean different things), with a Tests / Served switch
-  that opens on the main screen's mode; each kind has its own free limit, Clear and export.
+  that opens on the main screen's mode; each kind has its own free limit, Clear and export. A UDP test also keeps
+  its jitter and loss (`udpJitterMilliseconds`, `udpLossPercent`, none when no datagram arrived); the Serve screen's
+  last test shows them as two rows, History's served row doesn't (as a run's row doesn't show its UDP).
 - **Nearby** (free): the server list's Nearby section (the sidebar on iPad and Mac, the menu on iPhone) lists the
   devices advertising `_lopecast._tcp`, found with `NWBrowser` (`NearbyBrowser`). Each is resolved to its
   `Name.local` host and port with DNS-SD (`BonjourResolver`), which sends nothing to the device: Network.framework
@@ -347,7 +349,8 @@ against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own 
   (`HistoryExport`, a `Transferable` written only when the sheet asks). Every stored result of the kind on show,
   newest first, in a form a spreadsheet or a script reads in any locale: UTC ISO 8601 dates, dots for decimals,
   English column names. CSV (RFC 4180) has one row per result; JSON (`version` 1) adds each run's streams. Served
-  tests have their own columns (date, client, received and sent Mbps) and JSON key (`servedTests`), so no file mixes
+  tests have their own columns (date, client, received and sent Mbps, UDP jitter and loss) and JSON key
+  (`servedTests`), so no file mixes
   the kinds. Without Pro the button opens the paywall.
 - **Share:** a finished run gets a Share button beside Run Again, and every History row a Share action (context menu
   and leading swipe). It shares a square PNG, 1080 px a side, drawn only when the share sheet asks for it

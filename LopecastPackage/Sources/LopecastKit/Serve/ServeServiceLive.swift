@@ -97,7 +97,11 @@ private extension ServedSession {
     init(_ session: ServerSession) {
         self.init(
             peer: session.peer,
-            run: { _ = try await session.run() },
+            run: {
+                try await session.run().udp.map { totals in
+                    UDPResult(jitterMilliseconds: totals.jitter * 1000, lost: totals.lost, packets: totals.packets)
+                }
+            },
             waitForFirstByte: { try await session.waitForFirstByte() },
             info: {
                 session.request.map { request in

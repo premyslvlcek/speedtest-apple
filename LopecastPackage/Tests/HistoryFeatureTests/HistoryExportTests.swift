@@ -147,7 +147,7 @@ struct HistoryExportTests {
         #expect(served.fileName(in: prague) == "Lopecast Served Tests 2026-12-08.csv")
     }
 
-    /// A bidirectional test, and one where only the client sent.
+    /// A bidirectional TCP test, and a UDP test where only the client sent.
     static let servedTests = [
         HistoryEntry(
             id: UUID(4),
@@ -176,7 +176,8 @@ struct HistoryExportTests {
                 ),
                 receivedMbps: 48,
                 sentMbps: nil,
-                duration: .seconds(10)
+                duration: .seconds(10),
+                udp: UDPResult(jitterMilliseconds: 0.42, lost: 4, packets: 512)
             )
         )
     ]
@@ -186,9 +187,9 @@ struct HistoryExportTests {
         let export = HistoryExport(Self.servedTests, kind: .served, format: .csv, exportedAt: .now)
 
         #expect(export.csv() == """
-        date,client,received_mbps,sent_mbps\r
-        2026-12-07T23:00:00Z,192.0.2.30,941.26,87.50\r
-        2026-12-06T23:00:00Z,fd00::30,48.00,\r
+        date,client,received_mbps,sent_mbps,udp_jitter_ms,udp_loss_percent\r
+        2026-12-07T23:00:00Z,192.0.2.30,941.26,87.50,,\r
+        2026-12-06T23:00:00Z,fd00::30,48.00,,0.42,0.78\r
 
         """)
     }
@@ -212,7 +213,9 @@ struct HistoryExportTests {
               "client" : "fd00::30",
               "date" : "2026-12-06T23:00:00Z",
               "id" : "00000000-0000-0000-0000-000000000003",
-              "receivedMbps" : 48
+              "receivedMbps" : 48,
+              "udpJitterMilliseconds" : 0.42,
+              "udpLossPercent" : 0.78125
             }
           ],
           "version" : 1
