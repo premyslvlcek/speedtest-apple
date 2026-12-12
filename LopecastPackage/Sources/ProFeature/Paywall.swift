@@ -36,6 +36,7 @@ public struct Paywall: Sendable {
         case streamDetails
         case historyExport
         case serving
+        case pingGraph
     }
 
     /// One line under the buttons; none of them needs an alert.

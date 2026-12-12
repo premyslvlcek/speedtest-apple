@@ -165,6 +165,28 @@ extension SpeedTest {
         }
     }
 
+    /// From the transfer's first byte until it ends, the server is pinged once per sample interval. Not when it didn't
+    /// answer the idle ping: its ICMP is blocked, and every loaded ping would be lost.
+    func pingUnderLoad(_ direction: TransferDirection, state: State) -> Effect<Action> {
+        guard let selection = state.selection, selection.ping?.isReachable == true else {
+            return .none
+        }
+
+        let host = selection.server.host
+        return .run { send in
+            let pings = pingService.loadedPings(
+                host,
+                Self.configuration.loadedPingInterval,
+                Self.configuration.loadedPingTimeout
+            )
+            for await sample in pings {
+                await send(.loadedPinged(direction, sample))
+            }
+        }
+        .cancellable(id: LoadedPingId(direction: direction), cancelInFlight: true)
+        .cancellable(id: SpeedTestId())
+    }
+
     /// One measurement: a `sampled` action per sample, `streamsMeasured` once the transfer has ended, then
     /// `transferResponse` when the stream ends.
     private func measure(

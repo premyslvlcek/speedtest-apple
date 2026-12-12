@@ -36,7 +36,20 @@ struct MeasurementPanel: View {
                     spokenValue: store.spokenPing,
                     accessibilityIdentifier: "pingField"
                 )
+                Divider()
+                ResultRow(
+                    title: Text(.fieldJitter),
+                    value: store.jitterString,
+                    accessibilityIdentifier: "jitterField"
+                )
                 SpeedRows(store: store)
+                Divider()
+                ResultRow(
+                    title: Text(.fieldLoadedPing),
+                    value: store.loadedPingString,
+                    spokenValue: store.spokenLoadedPing,
+                    accessibilityIdentifier: "loadedPingField"
+                )
             }
 
             if let clientIP = store.clientIP {
@@ -243,7 +256,25 @@ private struct LiveChart: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let series = store.chartSeries {
+        VStack(spacing: 8) {
+            // A row kept for the switch from the start, so the graph doesn't move when the run ends and it shows.
+            ZStack {
+                if !store.chartKinds.isEmpty {
+                    kindPicker
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: Self.pickerHeight, alignment: .leading)
+            chart
+        }
+    }
+
+    private static let pickerHeight: CGFloat = 28
+
+    @ViewBuilder private var chart: some View {
+        if let ping = store.pingSeries {
+            PingChart(download: ping.download, upload: ping.upload, idle: ping.idle, duration: ping.duration)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        } else if let series = store.chartSeries {
             SpeedChart(
                 points: series.points,
                 average: series.average,
@@ -258,6 +289,30 @@ private struct LiveChart: View {
             Color.clear
                 .frame(height: SpeedChart.height)
         }
+    }
+
+    /// Download | Upload | Ping on an ended run. Ping without Pro opens the paywall and the graph stays.
+    private var kindPicker: some View {
+        Picker(selection: Binding(get: { store.chartKind }, set: { store.send(.view(.chartKindChanged($0))) })) {
+            ForEach(store.chartKinds, id: \.self) { kind in
+                switch kind {
+                case .download:
+                    Text(.fieldDownload).tag(kind)
+
+                case .upload:
+                    Text(.fieldUpload).tag(kind)
+
+                case .ping:
+                    Text(.fieldPing).tag(kind)
+                }
+            }
+        } label: {
+            Text(.chartPickerLabel)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .controlSize(.small)
+        .accessibilityIdentifier("chartPicker")
     }
 }
 

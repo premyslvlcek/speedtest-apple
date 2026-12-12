@@ -58,29 +58,61 @@ enum RunFakes {
         }
     }
 
-    /// Answers with the fixture result for each host and records the hosts it was asked about.
+    /// Answers with the fixture result for each host and records the hosts it was asked about. While a transfer runs,
+    /// each loaded-ping stream yields `loaded`, then finishes, or with `waits` waits until it's dropped, which
+    /// `loadedStreamsEnded` counts.
     final class Pings: Sendable {
         let hosts = LockIsolated<[String]>([])
+        let loadedHosts = LockIsolated<[String]>([])
+        let loadedStreamsEnded = LockIsolated(0)
         private let result: @Sendable (String) -> PingResult
+        private let loaded: [PingReply]
+        private let waits: Bool
 
-        init(result: @escaping @Sendable (String) -> PingResult = { Fixtures.pingResult(forHost: $0) ?? .noReply(sent: 5) }) {
+        init(
+            result: @escaping @Sendable (String) -> PingResult = { Fixtures.pingResult(forHost: $0) ?? .noReply(sent: 5) },
+            loaded: [PingReply] = [],
+            waits: Bool = false
+        ) {
             self.result = result
+            self.loaded = loaded
+            self.waits = waits
         }
 
         var client: PingService {
-            PingService(ping: { host, _ in
-                self.hosts.withValue { $0.append(host) }
-                return self.result(host)
-            })
+            PingService(
+                ping: { host, _ in
+                    self.hosts.withValue { $0.append(host) }
+                    return self.result(host)
+                },
+                loadedPings: { host, _, _ in
+                    self.loadedHosts.withValue { $0.append(host) }
+                    let (stream, continuation) = AsyncStream.makeStream(of: PingReply.self)
+                    for sample in self.loaded {
+                        continuation.yield(sample)
+                    }
+                    if self.waits {
+                        continuation.onTermination = { _ in
+                            self.loadedStreamsEnded.withValue { $0 += 1 }
+                        }
+                    } else {
+                        continuation.finish()
+                    }
+                    return stream
+                }
+            )
         }
     }
 
     /// A ping that never answers until its effect is cancelled (Stop while pinging): it sleeps on a clock that
     /// never moves.
-    static let pingUntilCancelled = PingService(ping: { _, configuration in
-        try? await TestClock().sleep(for: .seconds(1))
-        return .noReply(sent: configuration.count)
-    })
+    static let pingUntilCancelled = PingService(
+        ping: { _, configuration in
+            try? await TestClock().sleep(for: .seconds(1))
+            return .noReply(sent: configuration.count)
+        },
+        loadedPings: { _, _, _ in AsyncStream { $0.finish() } }
+    )
 
     /// One measurement per `measure` call, in order, and a record of each call.
     final class Meter: Sendable {

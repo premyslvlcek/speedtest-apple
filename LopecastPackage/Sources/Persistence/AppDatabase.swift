@@ -112,6 +112,9 @@ public enum AppDatabase {
             )
             .execute(db)
         }
+        // A run's jitter and its ping while each transfer ran (latency under load); `NULL` for runs from before, for
+        // a server that didn't answer ICMP, and for served tests. Nullable, as a synced table's added columns must be.
+        migrator.registerMigration("Add latency under load to historyEntries", migrate: addLatencyUnderLoad)
         migrator.registerMigration("Import history.json") { db in
             guard let legacyHistory,
                   FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))
@@ -148,6 +151,28 @@ public enum AppDatabase {
             .execute(db)
         }
         return migrator
+    }
+
+    /// Its own function only to keep `migrator` short; registered in its place in the order above.
+    private static func addLatencyUnderLoad(_ db: Database) throws {
+        try #sql(
+            """
+            ALTER TABLE "historyEntries" ADD COLUMN "jitterMilliseconds" REAL
+            """
+        )
+        .execute(db)
+        try #sql(
+            """
+            ALTER TABLE "historyEntries" ADD COLUMN "downloadPingMilliseconds" REAL
+            """
+        )
+        .execute(db)
+        try #sql(
+            """
+            ALTER TABLE "historyEntries" ADD COLUMN "uploadPingMilliseconds" REAL
+            """
+        )
+        .execute(db)
     }
 
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Database")

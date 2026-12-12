@@ -58,7 +58,8 @@ public struct HistoryExport: Transferable, Sendable {
 
 extension HistoryExport {
     static let csvHeader = [
-        "date", "server_name", "server_host", "ping_ms", "download_mbps", "upload_mbps", "ip_address", "ip_provider"
+        "date", "server_name", "server_host", "ping_ms", "download_mbps", "upload_mbps", "ip_address", "ip_provider",
+        "jitter_ms", "download_ping_ms", "upload_ping_ms"
     ]
 
     static let servedCSVHeader = ["date", "client", "received_mbps", "sent_mbps"]
@@ -98,7 +99,10 @@ extension HistoryExport {
             number(entry.downloadMbps, decimals: 2),
             entry.uploadMbps.map { number($0, decimals: 2) } ?? "",
             entry.ipAddress ?? "",
-            entry.ipProvider ?? ""
+            entry.ipProvider ?? "",
+            entry.jitterMilliseconds.map { number($0, decimals: 1) } ?? "",
+            entry.downloadPingMilliseconds.map { number($0, decimals: 1) } ?? "",
+            entry.uploadPingMilliseconds.map { number($0, decimals: 1) } ?? ""
         ]
     }
 
@@ -150,6 +154,10 @@ private struct ExportedRun: Encodable {
     var ipProvider: String?
     var downloadStreams: [StreamStat]
     var uploadStreams: [StreamStat]
+    /// Added later in version 1: a reader that doesn't know them skips them; runs from before have none.
+    var jitterMilliseconds: Double?
+    var downloadPingMilliseconds: Double?
+    var uploadPingMilliseconds: Double?
 
     init(_ entry: HistoryEntry) {
         id = entry.id
@@ -163,6 +171,9 @@ private struct ExportedRun: Encodable {
         ipProvider = entry.ipProvider
         downloadStreams = entry.downloadStreams
         uploadStreams = entry.uploadStreams
+        jitterMilliseconds = entry.jitterMilliseconds
+        downloadPingMilliseconds = entry.downloadPingMilliseconds
+        uploadPingMilliseconds = entry.uploadPingMilliseconds
     }
 }
 

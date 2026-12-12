@@ -91,6 +91,24 @@
         }
       }
     },
+    "paywall.feature.pingGraph" : {
+      "comment" : "Pro feature: a graph of every ping during the download and the upload.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Průběh pingu při stahování a odesílání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping over time while downloading and uploading"
+          }
+        }
+      }
+    },
     "paywall.feature.servers" : {
       "comment" : "Pro feature: no limit on saved servers.",
       "extractionState" : "manual",
@@ -279,6 +297,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exporting your history as CSV or JSON is part of Pro."
+          }
+        }
+      }
+    },
+    "paywall.reason.pingGraph" : {
+      "comment" : "Pro sheet, when it opened from the ping graph of a finished run.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graf pingu je součástí Pro."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ping graph is part of Pro."
           }
         }
       }

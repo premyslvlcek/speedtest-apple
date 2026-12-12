@@ -40,25 +40,37 @@ struct PingSession {
 
     /// Counts the datagram only if it's an echo reply of our address family with our identifier, one of
     /// our sequence numbers and our payload token, it's the first reply for that sequence, and it came
-    /// back within the timeout.
-    mutating func record(datagram: Data, at time: Duration) {
+    /// back within the timeout. Returns the counted reply: when its request went out, and its round trip.
+    @discardableResult
+    mutating func record(datagram: Data, at time: Duration) -> (sentAt: Duration, rtt: Duration)? {
         guard let reply = EchoMessage(replyData: datagram, family: family),
               reply.identifier == identifier,
               reply.payload == token,
               let request = requests[reply.sequence],
               request.rtt == nil
         else {
-            return
+            return nil
         }
 
         let rtt = time - request.sentAt
 
         guard rtt <= timeout else {
-            return
+            return nil
         }
 
         requests[reply.sequence]?.rtt = rtt
         rtts.append(rtt)
+        return (request.sentAt, rtt)
+    }
+
+    /// Forgets every request whose timeout has passed by `time`, so a session that never ends stays small and a
+    /// sequence number can be used again. Returns when each unanswered one went out: those are lost.
+    mutating func expire(at time: Duration) -> [Duration] {
+        let expired = requests.filter { time - $0.value.sentAt > timeout }
+        for sequence in expired.keys {
+            requests[sequence] = nil
+        }
+        return expired.values.filter { $0.rtt == nil }.map(\.sentAt).sorted()
     }
 
     /// Every request has been answered, so there's nothing left to wait for.

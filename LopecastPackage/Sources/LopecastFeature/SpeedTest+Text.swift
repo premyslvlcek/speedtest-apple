@@ -173,6 +173,50 @@ extension SpeedTest.State {
         return SpeedFormat.spokenPingSummary(milliseconds: milliseconds, received: received, sent: sent)
     }
 
+    var jitterString: String {
+        SpeedFormat.ping(milliseconds: jitterMilliseconds)
+    }
+
+    /// Each direction's ping under load as text, `nil` without a reply.
+    private var loadedPingTexts: (download: String?, upload: String?) {
+        let (download, upload) = loadedPing
+        return (download.map { SpeedFormat.ping(milliseconds: $0) }, upload.map { SpeedFormat.ping(milliseconds: $0) })
+    }
+
+    /// "↓ 48 ms · ↑ 95 ms", or one direction alone while the other has no replies.
+    var loadedPingString: String {
+        switch loadedPingTexts {
+        case let (download?, upload?):
+            String(localized: .valueLoadedPingBoth(download, upload))
+
+        case let (download?, nil):
+            String(localized: .valueLoadedPingDownload(download))
+
+        case let (nil, upload?):
+            String(localized: .valueLoadedPingUpload(upload))
+
+        case (nil, nil):
+            SpeedFormat.placeholder
+        }
+    }
+
+    /// The Ping under load row as VoiceOver reads it: "48 ms during download", not the arrows.
+    var spokenLoadedPing: String? {
+        switch loadedPingTexts {
+        case let (download?, upload?):
+            String(localized: .accessibilityLoadedPingBoth(download, upload))
+
+        case let (download?, nil):
+            String(localized: .accessibilityLoadedPingDownload(download))
+
+        case let (nil, upload?):
+            String(localized: .accessibilityLoadedPingUpload(upload))
+
+        case (nil, nil):
+            nil
+        }
+    }
+
     var downloadString: String {
         Self.speedString(downloadValue)
     }

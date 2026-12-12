@@ -29,6 +29,9 @@ public struct SpeedTest: Sendable {
         public var selection: Selection?
         public var downloadSamples: [ThroughputSample] = []
         public var uploadSamples: [ThroughputSample] = []
+        /// The pings while each transfer ran, from its first byte; empty when the server didn't answer the idle ping.
+        public var downloadPings: [PingReply] = []
+        public var uploadPings: [PingReply] = []
         public var download: TransferResult?
         public var upload: TransferResult?
         /// The server's view of each stream, once a transfer has ended; recorded for every run, shown with Pro.
@@ -63,11 +66,20 @@ public struct SpeedTest: Sendable {
         var hasChangedHost = false
         /// When the run finished, as its history entry and share card record it.
         var finishedAt: Date?
+        /// What the graph shows once the run has ended; the download until the user switches.
+        var chartKind: ChartKind = .download
         /// Test from this device, or serve tests to others (Pro). Starts on Test at every launch.
         public var mode: Mode = .test
         public var serve = Serve.State()
 
         public init() {}
+    }
+
+    /// The graph's switch on an ended run: either transfer's speed, or the ping under load (Pro).
+    public enum ChartKind: Sendable, Hashable {
+        case download
+        case upload
+        case ping
     }
 
     /// The switch at the top of the screen.
@@ -123,6 +135,7 @@ public struct SpeedTest: Sendable {
         case servers(ServerList.Action)
         case serversLoaded([Server])
         case pinged(host: String, PingResult)
+        case loadedPinged(TransferDirection, PingReply)
         case sampled(TransferDirection, ThroughputSample)
         case streamsMeasured(TransferDirection, [StreamStat])
         /// A measurement's stream finished (`.success`) or failed.
@@ -131,6 +144,7 @@ public struct SpeedTest: Sendable {
 
         @CasePathable
         public enum View: Sendable {
+            case chartKindChanged(ChartKind)
             case detailsTapped
             case historyTapped
             case manageServersChanged(Bool)
@@ -204,7 +218,20 @@ public struct SpeedTest: Sendable {
                 return pinged(host, result, state: &state)
 
             case let .sampled(direction, sample):
+                let isFirstByte = state.phase == .connecting(direction)
                 state.record(sample, direction)
+                guard isFirstByte else {
+                    return .none
+                }
+
+                return pingUnderLoad(direction, state: state)
+
+            case let .loadedPinged(direction, sample):
+                guard state.recordLoadedPing(sample, direction) else {
+                    // The transfer has ended. Its cancel can come before the pings have started (a transfer that
+                    // ends right after its first byte), so a reply after the end stops them too.
+                    return .cancel(id: LoadedPingId(direction: direction))
+                }
 
                 return .none
 
@@ -219,20 +246,31 @@ public struct SpeedTest: Sendable {
                 return .none
 
             case .transferResponse(.download, .success):
-                return downloadFinished(state: &state)
+                return .merge(.cancel(id: LoadedPingId(direction: .download)), downloadFinished(state: &state))
 
             case let .transferResponse(.download, .failure(error)):
-                return downloadFailed(error, state: &state)
+                return .merge(.cancel(id: LoadedPingId(direction: .download)), downloadFailed(error, state: &state))
 
             case .transferResponse(.upload, .success):
                 state.finishUpload()
 
-                return saveIfFinished(state: &state)
+                return .merge(.cancel(id: LoadedPingId(direction: .upload)), saveIfFinished(state: &state))
 
             case let .transferResponse(.upload, .failure(error)):
                 state.uploadFailed(error)
 
-                return saveIfFinished(state: &state)
+                return .merge(.cancel(id: LoadedPingId(direction: .upload)), saveIfFinished(state: &state))
+
+            case let .view(.chartKindChanged(kind)):
+                guard kind != .ping || state.isPro else {
+                    state.paywall = Paywall.State(reason: .pingGraph)
+
+                    return .none
+                }
+
+                state.chartKind = kind
+
+                return .none
 
             case .view(.detailsTapped):
                 guard state.isPro else {
@@ -350,6 +388,12 @@ public struct SpeedTest: Sendable {
 
 /// Every effect of a run: Stop and the background cancel them all at once.
 struct SpeedTestId: Hashable, Sendable {}
+
+/// The pings while a transfer runs: they end with the transfer, and with the run's other effects on Stop. One per
+/// direction, so a late reply from the download can't stop the upload's pings.
+struct LoadedPingId: Hashable, Sendable {
+    let direction: TransferDirection
+}
 
 /// The address lookup that starts with each run. Not one of the run's effects: Stop lets it finish.
 struct ClientIPId: Hashable, Sendable {}

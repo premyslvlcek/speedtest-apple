@@ -19,6 +19,60 @@
         }
       }
     },
+    "accessibility.loadedPing.both" : {
+      "comment" : "VoiceOver: the Ping under load row with both directions, e.g. 48 ms during download, 95 ms during upload.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ při stahování, %2$@ při odesílání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ during download, %2$@ during upload"
+          }
+        }
+      }
+    },
+    "accessibility.loadedPing.download" : {
+      "comment" : "VoiceOver: the Ping under load row, download only, e.g. 48 ms during download.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ při stahování"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ during download"
+          }
+        }
+      }
+    },
+    "accessibility.loadedPing.upload" : {
+      "comment" : "VoiceOver: the Ping under load row, upload only, e.g. 95 ms during upload.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ při odesílání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ during upload"
+          }
+        }
+      }
+    },
     "accessibility.megabitsPerSecond" : {
       "comment" : "VoiceOver value of the big number; the argument is the formatted number.",
       "extractionState" : "manual",
@@ -199,6 +253,24 @@
         }
       }
     },
+    "chart.pickerLabel" : {
+      "comment" : "The switch over a finished run's graph: download, upload or ping (VoiceOver label).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graph"
+          }
+        }
+      }
+    },
     "details.button" : {
       "comment" : "Button beside Share after a finished run; opens the per-stream details (Pro).",
       "extractionState" : "manual",
@@ -339,6 +411,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download"
+          }
+        }
+      }
+    },
+    "field.jitter" : {
+      "comment" : "Result row: how much the idle ping varies, in milliseconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolísání"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jitter"
+          }
+        }
+      }
+    },
+    "field.loadedPing" : {
+      "comment" : "Result row: the ping while the download and upload run (latency under load).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping při zátěži"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping under load"
           }
         }
       }
@@ -1377,6 +1485,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "choosing…"
+          }
+        }
+      }
+    },
+    "value.loadedPing.both" : {
+      "comment" : "Ping under load row: the ping during the download (↓) and during the upload (↑), e.g. ↓ 48 ms · ↑ 95 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %1$@ · ↑ %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %1$@ · ↑ %2$@"
+          }
+        }
+      }
+    },
+    "value.loadedPing.download" : {
+      "comment" : "Ping under load row: the ping during the download only, e.g. ↓ 48 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %@"
+          }
+        }
+      }
+    },
+    "value.loadedPing.upload" : {
+      "comment" : "Ping under load row: the ping during the upload only, e.g. ↑ 95 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ %@"
           }
         }
       }

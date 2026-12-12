@@ -649,6 +649,42 @@
         }
       }
     },
+    "history.loadedPing" : {
+      "comment" : "History row: the higher ping while the download or upload ran (latency under load), e.g. 95 ms loaded.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ při zátěži"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ loaded"
+          }
+        }
+      }
+    },
+    "history.loadedPing.accessibility" : {
+      "comment" : "VoiceOver: the History row's ping under load, e.g. Ping under load 95 ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping při zátěži %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping under load %@"
+          }
+        }
+      }
+    },
     "history.received.accessibility" : {
       "comment" : "VoiceOver label of a served test's received speed. The argument is the speed in Mbps.",
       "extractionState" : "manual",

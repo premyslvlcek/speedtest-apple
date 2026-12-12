@@ -142,6 +142,16 @@ extension SpeedTest.State {
         return .result(milliseconds: median.inMilliseconds, received: ping.received, sent: ping.sent)
     }
 
+    /// The idle ping's jitter; `nil` until the server has answered twice.
+    var jitterMilliseconds: Double? {
+        selection?.ping?.jitter?.inMilliseconds
+    }
+
+    /// The median ping while each transfer ran, so far while it runs; `nil` for a transfer without a reply.
+    var loadedPing: (download: Double?, upload: Double?) {
+        (downloadPings.medianRTT?.inMilliseconds, uploadPings.medianRTT?.inMilliseconds)
+    }
+
     var downloadValue: SpeedValue? {
         if let download {
             return SpeedValue(mbps: download.averageMbps, tag: download.wasPartial ? .partialAverage : .average)

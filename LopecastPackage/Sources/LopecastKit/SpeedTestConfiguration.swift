@@ -21,6 +21,9 @@ public struct SpeedTestConfiguration: Sendable, Equatable {
     /// line (DESIGN §4).
     public let uploadWarmUp: Duration = .seconds(1)
     public let sampleInterval: Duration = .milliseconds(250)
+    /// The pings while a transfer runs: one per sample interval, each given up after a second.
+    public let loadedPingInterval: Duration = .milliseconds(250)
+    public let loadedPingTimeout: Duration = .seconds(1)
     public let speedWindow: Duration = .seconds(1)
     /// No first byte after this long means failover. An iperf3 start takes about ten round trips (DNS, the control
     /// connection, the parameters, four data connections one after another, the test's start), about 6 s on a

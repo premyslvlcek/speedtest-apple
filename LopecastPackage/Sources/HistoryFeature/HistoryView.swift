@@ -247,6 +247,11 @@ struct HistoryRow: View {
                 }
                 Text(verbatim: SpeedFormat.ping(milliseconds: entry.pingMilliseconds))
                     .foregroundStyle(.secondary)
+                if let loaded = worstLoadedPing.map({ SpeedFormat.ping(milliseconds: $0) }) {
+                    Text(.historyLoadedPing(loaded))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text(.historyLoadedPingAccessibility(loaded)))
+                }
             }
             .font(.body.monospacedDigit())
             if let address = entry.ipAddress {
@@ -261,6 +266,12 @@ struct HistoryRow: View {
 
     private var isStacked: Bool {
         dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// The row has room for one ping under load: the higher of the two, the one a call or a game would feel. The
+    /// export keeps both.
+    private var worstLoadedPing: Double? {
+        [entry.downloadPingMilliseconds, entry.uploadPingMilliseconds].compactMap(\.self).max()
     }
 
     private var header: AnyLayout {

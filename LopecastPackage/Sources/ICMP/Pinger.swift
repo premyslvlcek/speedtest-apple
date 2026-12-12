@@ -107,6 +107,87 @@ public struct Pinger: Sendable {
         }
     }
 
+    /// Pings once per `interval` over one socket until the calling task is cancelled, and reports every request: its
+    /// reply as it comes back, or its loss once `timeout` has passed. A long run reuses sequence numbers (they wrap at
+    /// 65 536); a request is forgotten once its timeout has passed, so a reused number can't be confused with it.
+    /// `@concurrent`, like `ping`.
+    @concurrent
+    public func pingContinuously(
+        every interval: Duration,
+        timeout: Duration,
+        onReply: @escaping @Sendable (PingReply) -> Void
+    ) async {
+        guard let address = await resolve(host), !Task.isCancelled else {
+            return
+        }
+
+        let (events, continuation) = AsyncStream.makeStream(of: Event.self)
+        let stopwatch = Stopwatch(clock: clock)
+
+        let socket: ICMPSocket
+        do {
+            socket = try openSocket(address) { datagram in
+                continuation.yield(.datagram(datagram, time: stopwatch.elapsed()))
+            }
+        } catch {
+            return
+        }
+
+        defer {
+            continuation.finish()
+            socket.close()
+        }
+
+        let identifier = UInt16.random(in: .min ... .max)
+        let token = Data((0 ..< Self.tokenLength).map { _ in UInt8.random(in: .min ... .max) })
+        let clock = clock
+        let family = address.family
+
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                // However the sender ends (cancellation), the loop below must stop waiting.
+                defer {
+                    continuation.finish()
+                }
+
+                var index = 0
+                while !Task.isCancelled {
+                    let sequence = UInt16(truncatingIfNeeded: index)
+                    continuation.yield(.sent(sequence, time: stopwatch.elapsed()))
+                    let request = EchoMessage(identifier: identifier, sequence: sequence, payload: token)
+                    try? socket.send(request.requestData(family: family))
+                    index += 1
+                    do {
+                        try await clock.sleep(for: interval)
+                    } catch {
+                        return
+                    }
+                }
+            }
+
+            // No count: the session only matches replies and expires requests.
+            var session = PingSession(identifier: identifier, token: token, count: 0, timeout: timeout, family: family)
+            for await event in events {
+                switch event {
+                case let .sent(sequence, time):
+                    for sentAt in session.expire(at: time) {
+                        onReply(PingReply(sentAt: sentAt, rtt: nil))
+                    }
+                    session.recordSent(sequence: sequence, at: time)
+
+                case let .datagram(datagram, time):
+                    if let reply = session.record(datagram: datagram, at: time) {
+                        onReply(PingReply(sentAt: reply.sentAt, rtt: reply.rtt))
+                    }
+
+                case .deadline:
+                    break
+                }
+            }
+            group.cancelAll()
+        }
+    }
+
     /// The random payload that marks our replies: 16 bytes, so another pinger can't match it by chance.
     private static let tokenLength = 16
 

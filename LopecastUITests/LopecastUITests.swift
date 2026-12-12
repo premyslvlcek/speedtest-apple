@@ -30,6 +30,10 @@ final class LopecastUITests: XCTestCase {
         let server = app.staticTexts["serverField"].label
         XCTAssertFalse(server.contains("—") || server.contains("choosing"), "no server: \(server)")
         XCTAssertTrue(app.staticTexts["pingField"].label.contains("ms"))
+        // The scripted pings under load reach the row.
+        XCTAssertTrue(app.staticTexts["loadedPingField"].label.contains("ms"))
+        // An ended run with pings under load can switch its graph.
+        XCTAssertTrue(app.segmentedControls["chartPicker"].exists)
         // The row's accessibility label: the speed as VoiceOver says it.
         XCTAssertTrue(app.staticTexts["downloadField"].label.contains("megabits per second"))
         // The scripted directory's documentation address: proves the launch ran on the scripted clients.

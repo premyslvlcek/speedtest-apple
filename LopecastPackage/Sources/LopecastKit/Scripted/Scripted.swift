@@ -34,11 +34,34 @@ public extension PingService {
     /// Answers with the fixture result for the host, each after its own delay, so results arrive one by one.
     static var scripted: PingService {
         @Dependency(\.continuousClock) var clock
-        return PingService(ping: { host, configuration in
-            let position = Fixtures.servers.firstIndex { $0.host == host } ?? 0
-            try? await clock.sleep(for: .milliseconds(100) * (position + 1))
-            return Fixtures.pingResult(forHost: host) ?? .noReply(sent: configuration.count)
-        })
+        return PingService(
+            ping: { host, configuration in
+                let position = Fixtures.servers.firstIndex { $0.host == host } ?? 0
+                try? await clock.sleep(for: .milliseconds(100) * (position + 1))
+                return Fixtures.pingResult(forHost: host) ?? .noReply(sent: configuration.count)
+            },
+            loadedPings: { host, interval, _ in
+                // The idle ping plus a queue that grows with the load, played as fast as the scripted transfer.
+                let idle = Fixtures.pingResult(forHost: host)?.median ?? .milliseconds(20)
+                // A local copy: the task below must not capture the property wrapper.
+                let clock = clock
+                let (stream, continuation) = AsyncStream.makeStream(of: PingReply.self)
+                let task = Task {
+                    var index = 0
+                    while !Task.isCancelled {
+                        let queue = Duration.milliseconds(min(index, 12) * 4)
+                        continuation.yield(PingReply(sentAt: interval * index, rtt: idle + queue))
+                        index += 1
+                        try? await clock.sleep(for: .milliseconds(50))
+                    }
+                    continuation.finish()
+                }
+                continuation.onTermination = { _ in
+                    task.cancel()
+                }
+                return stream
+            }
+        )
     }
 }
 

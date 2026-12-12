@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import Foundation
 import HistoryFeature
+import ICMP
 import LopecastKit
 import Persistence
 
@@ -65,6 +66,22 @@ extension SpeedTest.State {
         }
     }
 
+    /// Counts a ping while its transfer runs. One that comes back after the transfer has ended isn't counted: `false`.
+    mutating func recordLoadedPing(_ sample: PingReply, _ direction: TransferDirection) -> Bool {
+        switch (direction, phase) {
+        case (.download, .downloading):
+            downloadPings.append(sample)
+            return true
+
+        case (.upload, .uploading):
+            uploadPings.append(sample)
+            return true
+
+        default:
+            return false
+        }
+    }
+
     mutating func finishUpload() {
         if let last = uploadSamples.last {
             upload = TransferResult(lastSample: last, wasPartial: false)
@@ -115,7 +132,8 @@ extension SpeedTest.State {
 }
 
 extension SpeedTest.State {
-    /// What the history keeps of this run: the server, the ping, both averages and the address.
+    /// What the history keeps of this run: the server, the ping and its jitter, both averages, the ping under load and
+    /// the address.
     func historyEntry(id: UUID, date: Date) -> HistoryEntry? {
         guard let server = selection?.server, let download else {
             return nil
@@ -131,7 +149,10 @@ extension SpeedTest.State {
             ipAddress: clientIP?.address,
             ipProvider: clientIP?.provider,
             downloadStreams: downloadStreams,
-            uploadStreams: upload == nil ? [] : uploadStreams
+            uploadStreams: upload == nil ? [] : uploadStreams,
+            jitterMilliseconds: jitterMilliseconds,
+            downloadPingMilliseconds: loadedPing.download,
+            uploadPingMilliseconds: upload == nil ? nil : loadedPing.upload
         )
     }
 }
