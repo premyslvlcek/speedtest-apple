@@ -58,51 +58,91 @@ public extension TestResults {
     }
 }
 
-/// One data connection's results. TCP tests leave the UDP fields (jitter, errors, packets) at zero.
 public extension TestResults {
-    /// This app's results for a UDP stream. The sender reports the datagrams it sent; the receiver its ledger, as
-    /// iperf3 does.
-    static func measuredUDP(sent: (bytes: Int64, packets: Int), endTime: Double) -> TestResults {
+    /// This app's results for UDP, one stream per data connection in the order they were opened. The sender reports
+    /// the datagrams it sent; the receiver its ledger, as iperf3 does.
+    static func measuredUDP(sent: [(bytes: Int64, packets: Int)], endTime: Double) -> TestResults {
         udp(
-            StreamResult(
-                id: 1,
-                bytes: sent.bytes,
-                retransmits: -1,
-                packets: sent.packets,
-                startTime: 0,
-                endTime: endTime
-            ),
+            zip(StreamID.ids(count: sent.count), sent).map { id, sent in
+                StreamResult(
+                    id: id,
+                    bytes: sent.bytes,
+                    retransmits: -1,
+                    packets: sent.packets,
+                    startTime: 0,
+                    endTime: endTime
+                )
+            },
             isSender: true
         )
     }
 
-    static func measuredUDP(received ledger: UDPReceiveLedger, endTime: Double) -> TestResults {
+    static func measuredUDP(received ledgers: [UDPReceiveLedger], endTime: Double) -> TestResults {
         udp(
-            StreamResult(
-                id: 1,
-                bytes: ledger.bytes,
-                retransmits: -1,
-                jitter: ledger.jitter,
-                errors: ledger.lost,
-                packets: ledger.packets,
-                startTime: 0,
-                endTime: endTime
-            ),
+            zip(StreamID.ids(count: ledgers.count), ledgers).map { id, ledger in
+                StreamResult(
+                    id: id,
+                    bytes: ledger.bytes,
+                    retransmits: -1,
+                    jitter: ledger.jitter,
+                    errors: ledger.lost,
+                    packets: ledger.packets,
+                    startTime: 0,
+                    endTime: endTime
+                )
+            },
             isSender: false
         )
     }
 
-    private static func udp(_ stream: StreamResult, isSender: Bool) -> TestResults {
+    static func measuredUDP(sent: (bytes: Int64, packets: Int), endTime: Double) -> TestResults {
+        measuredUDP(sent: [sent], endTime: endTime)
+    }
+
+    static func measuredUDP(received ledger: UDPReceiveLedger, endTime: Double) -> TestResults {
+        measuredUDP(received: [ledger], endTime: endTime)
+    }
+
+    private static func udp(_ streams: [StreamResult], isSender: Bool) -> TestResults {
         TestResults(
             cpuUtilTotal: 0,
             cpuUtilUser: 0,
             cpuUtilSystem: 0,
             senderHasRetransmits: isSender ? 0 : -1,
-            streams: [stream]
+            streams: streams
+        )
+    }
+
+    /// A UDP receiver's streams together, as iperf3 sums them: the lost and the packets added up, the jitter
+    /// averaged. `nil` without a stream.
+    var udpTotals: UDPTotals? {
+        guard !streams.isEmpty else {
+            return nil
+        }
+
+        return UDPTotals(
+            jitter: streams.map(\.jitter).reduce(0, +) / Double(streams.count),
+            lost: streams.map(\.errors).reduce(0, +),
+            packets: streams.map(\.packets).reduce(0, +)
         )
     }
 }
 
+/// What a UDP test's receiver counted, all streams together.
+public struct UDPTotals: Sendable, Equatable {
+    /// In seconds.
+    public var jitter: Double
+    public var lost: Int
+    public var packets: Int
+
+    public init(jitter: Double, lost: Int, packets: Int) {
+        self.jitter = jitter
+        self.lost = lost
+        self.packets = packets
+    }
+}
+
+/// One data connection's results. TCP tests leave the UDP fields (jitter, errors, packets) at zero.
 public struct StreamResult: Sendable, Equatable {
     public var id: Int
     public var bytes: Int64

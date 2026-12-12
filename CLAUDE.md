@@ -16,8 +16,9 @@ lowest latency. SwiftUI and The Composable Architecture (TCA) on top of a small 
   - `IPerf3`: an iperf3 client. The protocol's messages (state bytes, cookie, JSON frames, parameters, results),
     pinned by fixtures captured from iperf 3.22.1, and `ClientSession`, one TCP test on Network.framework, tested
     against a fake server on loopback. The server side: `IPerf3Listener` (one test at a time, routes connections
-    by cookie), `ServerSession` (one test), `ClientRequest` and `ServerLimits` (what it refuses, with iperf3's error
-    numbers), tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
+    by cookie, and UDP flows by their handshake), `ServerSession` (one test, TCP or UDP), `ClientRequest` and
+    `ServerLimits` (what it refuses, with iperf3's error numbers), `UDPServerReport` (the `--get-server-output` text),
+    tested against a fake client on loopback and, opt-in, iperf3's own client (`RealClientTests`). No
     third-party dependencies.
   - `LopecastKit`: the dependency clients of a run, the transfer meter and the pure rules (server
     selection, throughput sampling, error mapping), `ServeService`, which serves iperf3 tests (Pro), and

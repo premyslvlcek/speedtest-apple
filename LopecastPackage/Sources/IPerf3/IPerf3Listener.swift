@@ -16,6 +16,10 @@ import os
 /// the running test's cookie, while the test waits for its data connections, becomes one of them. Anything else is
 /// refused with `accessDenied`, the byte iperf3's client reports as "the server is busy". Unlike iperf3, the port
 /// stays open between tests.
+///
+/// The same port takes UDP: a UDP test's streams are flows that start with iperf3's handshake (`UDPHandshake`), with
+/// no cookie, handed to the running test while it waits for them, as iperf3's server does. Anything else sent to the
+/// UDP port is dropped. If the UDP port can't be opened, TCP tests still run.
 public final class IPerf3Listener: Sendable {
     public enum Event: Sendable {
         /// A client started a test: run the session.
@@ -33,7 +37,11 @@ public final class IPerf3Listener: Sendable {
     public let events: AsyncStream<Event>
     private let continuation: AsyncStream<Event>.Continuation
     private let listener: NWListener
+    /// Opened on the TCP listener's port once that is known.
+    private let udpListener = OSAllocatedUnfairLock<NWListener?>(initialState: nil)
+    private let loopbackOnly: Bool
     private let limits: ServerLimits
+    private let clock: any Clock<Duration>
     private let state = OSAllocatedUnfairLock(initialState: State())
 
     /// A listener on `port` (0 for any free port) of every interface, or of 127.0.0.1 only with `loopbackOnly`.
@@ -43,7 +51,8 @@ public final class IPerf3Listener: Sendable {
         port: UInt16,
         limits: ServerLimits = ServerLimits(),
         loopbackOnly: Bool = false,
-        bonjourType: String? = nil
+        bonjourType: String? = nil,
+        clock: any Clock<Duration> = ContinuousClock()
     ) throws {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
@@ -60,6 +69,8 @@ public final class IPerf3Listener: Sendable {
             listener.service = NWListener.Service(type: bonjourType)
         }
         self.limits = limits
+        self.loopbackOnly = loopbackOnly
+        self.clock = clock
         (events, continuation) = AsyncStream.makeStream(of: Event.self)
     }
 
@@ -70,6 +81,12 @@ public final class IPerf3Listener: Sendable {
         listener.newConnectionHandler = { [weak self] connection in
             self?.admit(Connection(connection))
         }
+        let port = try await startTCP()
+        startUDP(on: port)
+        return port
+    }
+
+    private func startTCP() async throws -> UInt16 {
         let resumed = OSAllocatedUnfairLock(initialState: false)
         return try await withCheckedThrowingContinuation { (ready: CheckedContinuation<UInt16, any Error>) in
             listener.stateUpdateHandler = { [listener, continuation] state in
@@ -116,6 +133,7 @@ public final class IPerf3Listener: Sendable {
             return (state.active, Array(state.pending.values))
         }
         listener.cancel()
+        udpListener.withLock { $0?.cancel() }
         active?.cancel()
         pending.forEach { $0.cancel() }
         continuation.finish()
@@ -147,7 +165,7 @@ public final class IPerf3Listener: Sendable {
                         ? nil
                         : .refusedBusy(peer: connection.connection.endpoint.hostDescription)
                 }
-                let session = ServerSession(control: connection, cookie: cookie, limits: limits)
+                let session = ServerSession(control: connection, cookie: cookie, limits: limits, clock: clock)
                 state.active = session
                 return .test(session)
             }
@@ -156,6 +174,61 @@ public final class IPerf3Listener: Sendable {
             }
             if let event {
                 continuation.yield(event)
+            }
+        }
+    }
+
+    /// Opens the UDP side of `port`. Not ready yet when `start()` returns, which a client can't notice: a UDP test
+    /// starts with a TCP conversation first.
+    private func startUDP(on port: UInt16) {
+        let parameters = NWParameters.udp
+        parameters.allowLocalEndpointReuse = true
+        guard let endpointPort = NWEndpoint.Port(rawValue: port) else {
+            return
+        }
+
+        let udp: NWListener
+        do {
+            if loopbackOnly {
+                parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: endpointPort)
+                udp = try NWListener(using: parameters)
+            } else {
+                udp = try NWListener(using: parameters, on: endpointPort)
+            }
+        } catch {
+            return
+        }
+        udp.newConnectionHandler = { [weak self] flow in
+            self?.admitUDP(Connection(flow))
+        }
+        udpListener.withLock { $0 = udp }
+        udp.start(queue: DispatchQueue(label: "IPerf3.UDPListener"))
+    }
+
+    /// Reads a UDP flow's first datagram: iperf3's handshake gives it to the running test, if that is waiting for
+    /// one. Anything else is dropped.
+    private func admitUDP(_ flow: Connection) {
+        let key = ObjectIdentifier(flow.connection)
+        state.withLock { $0.pending[key] = flow }
+        Task {
+            let first: Data?
+            do {
+                try await flow.open()
+                first = try await flow.receiveDatagram()
+            } catch {
+                first = nil
+            }
+            let accepted = state.withLock { state in
+                guard state.pending.removeValue(forKey: key) != nil, first == UDPHandshake.connect,
+                      let active = state.active, active.isActive
+                else {
+                    return false
+                }
+
+                return active.attach(flow, cookie: nil)
+            }
+            if !accepted {
+                flow.cancel()
             }
         }
     }

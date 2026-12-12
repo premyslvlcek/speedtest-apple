@@ -184,17 +184,30 @@ decimal. Ping in whole milliseconds, "<1 ms" below one. Numbers are formatted in
 ### Serving (Pro)
 
 The device can be the iperf3 server: `iperf3 -c <address>` from any computer, and other Lopecast devices, test
-against it. Only TCP, one test at a time, as iperf3's own server runs it.
+against it. TCP, and UDP one way at a time, one test at a time, as iperf3's own server runs it.
 
 - **The listener** (`IPerf3Listener`) listens on one port (5201 by default) of every interface and advertises it over
   Bonjour as `_lopecast._tcp` under the device's name. It reads the cookie that starts every connection: with no test
   going, the connection starts one (`ServerSession`); the running test's cookie, while it waits for its data
   connections, joins it; anything else gets iperf3's "server is busy". Unlike iperf3, the port stays open between
-  tests.
+  tests. The same port number takes UDP: a UDP test's stream is a flow that starts with iperf3's handshake (no
+  cookie), handed to the running test while it waits for one; anything else sent there is dropped. If the UDP port
+  can't be opened, TCP tests still run.
+- **UDP** (`-u`): the session answers each stream's handshake, and again if the client repeats it (its reply was
+  lost). What the client sends is counted by the receiver's rules (§4, "UDP, the protocol"); with `-R` the server
+  numbers its datagrams and paces them at the requested rate per stream, every 1 ms on the injected clock, as the
+  client's upload does. Its results are the receiver's counts or the datagrams sent, and with `--get-server-output`
+  a text report in iperf3's own columns, a line per stream per second (a last stretch under 0.1 s is left to the
+  totals), which iperf3's client prints and this app's reads back for the upload's loss graph. The finished test
+  keeps the receiving side's jitter, lost and packets: this server's, or the client's from its results.
 - **The request** is checked before any data connection opens and refused with iperf3's own error number, so the
-  client prints iperf3's message: UDP, a byte or block count (`-n`, `-k`), omitted seconds (`-O`) and a rate limit on
-  what the server sends are "not implemented yet"; more than 80 s (the demo server's cap) or no time at all exceeds
-  the maximum duration; streams outside 1–128 and writes outside 1 B–1 MiB are iperf3's own limits.
+  client prints iperf3's message: SCTP, a byte or block count (`-n`, `-k`), omitted seconds (`-O`), a rate limit on
+  what the server sends over TCP, UDP both ways at once (`-u --bidir`) and 64-bit datagram numbers are "not
+  implemented yet"; UDP this device would send faster than 1 Gbit/s in all, or with no rate, is "larger than server
+  limit"; a UDP datagram over 9216 bytes (what macOS and iOS send and receive by default; iperf3 asks for more only
+  over loopback, 1460 bytes on Ethernet and Wi-Fi) is "block size invalid"; more than 80 s (the demo server's cap)
+  or no time at all exceeds the maximum duration; streams outside 1–128 and TCP writes outside 1 B–1 MiB are
+  iperf3's own limits.
 - **Time limits** (`ServeMeasurement`, on the injected clock): no first byte within the stall timeout (10 s) after the
   request, or a test still going a stall timeout after the length it asked for, is ended, and the client is told
   (`SERVER_TERMINATE`).
