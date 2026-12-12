@@ -65,6 +65,23 @@ struct TestOptionsView: View {
                 }
 
                 Section {
+                    Picker(selection: Binding(
+                        get: { store.current.udpMbps },
+                        set: { send(.udpMbpsChanged($0)) }
+                    )) {
+                        ForEach(TestOptions.udpRates, id: \.self) { mbps in
+                            Text(.optionsUdpRateValue(mbps)).tag(mbps)
+                        }
+                    } label: {
+                        Text(.optionsUdpRate)
+                    }
+                    .disabled(!store.isPro)
+                    .accessibilityIdentifier("udpRatePicker")
+                } footer: {
+                    Text(.optionsUdpRateFooter)
+                }
+
+                Section {
                     syncRow
                 } footer: {
                     Text(.optionsSyncFooter)

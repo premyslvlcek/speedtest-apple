@@ -18,19 +18,24 @@ public struct TestResults: Sendable, Equatable {
     /// 1 when the sender counted TCP retransmits, 0 when it didn't, -1 when this side wasn't the sender or can't tell.
     public var senderHasRetransmits: Int
     public var streams: [StreamResult]
+    /// The server's own report, when the client asked for it (`TestParameters.asksForServerOutput`) and the server
+    /// runs without `-J`; nil otherwise.
+    public var serverOutputText: String?
 
     public init(
         cpuUtilTotal: Double,
         cpuUtilUser: Double,
         cpuUtilSystem: Double,
         senderHasRetransmits: Int,
-        streams: [StreamResult]
+        streams: [StreamResult],
+        serverOutputText: String? = nil
     ) {
         self.cpuUtilTotal = cpuUtilTotal
         self.cpuUtilUser = cpuUtilUser
         self.cpuUtilSystem = cpuUtilSystem
         self.senderHasRetransmits = senderHasRetransmits
         self.streams = streams
+        self.serverOutputText = serverOutputText
     }
 }
 
@@ -154,6 +159,7 @@ extension TestResults: Codable {
         case cpuUtilSystem = "cpu_util_system"
         case senderHasRetransmits = "sender_has_retransmits"
         case streams
+        case serverOutputText = "server_output_text"
     }
 }
 

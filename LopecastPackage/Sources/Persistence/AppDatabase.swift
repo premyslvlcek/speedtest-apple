@@ -115,6 +115,7 @@ public enum AppDatabase {
         // A run's jitter and its ping while each transfer ran (latency under load); `NULL` for runs from before, for
         // a server that didn't answer ICMP, and for served tests. Nullable, as a synced table's added columns must be.
         migrator.registerMigration("Add latency under load to historyEntries", migrate: addLatencyUnderLoad)
+        migrator.registerMigration("Add UDP to historyEntries", migrate: addUDP)
         migrator.registerMigration("Import history.json") { db in
             guard let legacyHistory,
                   FileManager.default.fileExists(atPath: legacyHistory.path(percentEncoded: false))
@@ -136,21 +137,27 @@ public enum AppDatabase {
             }
             hasImported.setValue(true)
         }
-        migrator.registerMigration("Create testOptions") { db in
-            // One row (`StoredTestOptions.rowID`), synced like the rest.
-            try #sql(
-                """
-                CREATE TABLE "testOptions" (
-                  "id" TEXT PRIMARY KEY NOT NULL,
-                  "streams" INTEGER NOT NULL,
-                  "downloadSeconds" INTEGER NOT NULL,
-                  "uploadSeconds" INTEGER NOT NULL
-                ) STRICT
-                """
-            )
-            .execute(db)
+        migrator.registerMigration("Create testOptions", migrate: createTestOptions)
+        migrator.registerMigration("Add udpMbps to testOptions") { db in
+            try db.execute(sql: #"ALTER TABLE "testOptions" ADD COLUMN "udpMbps" INTEGER"#)
         }
         return migrator
+    }
+
+    /// Its own function only to keep `migrator` short; registered in its place in the order above.
+    private static func createTestOptions(_ db: Database) throws {
+        // One row (`StoredTestOptions.rowID`), synced like the rest.
+        try #sql(
+            """
+            CREATE TABLE "testOptions" (
+              "id" TEXT PRIMARY KEY NOT NULL,
+              "streams" INTEGER NOT NULL,
+              "downloadSeconds" INTEGER NOT NULL,
+              "uploadSeconds" INTEGER NOT NULL
+            ) STRICT
+            """
+        )
+        .execute(db)
     }
 
     /// Its own function only to keep `migrator` short; registered in its place in the order above.
@@ -173,6 +180,19 @@ public enum AppDatabase {
             """
         )
         .execute(db)
+    }
+
+    /// Its own function only to keep `migrator` short; registered in its place in the order above.
+    private static func addUDP(_ db: Database) throws {
+        for (column, type) in [
+            ("udpMbps", "INTEGER"),
+            ("udpDownloadJitterMilliseconds", "REAL"),
+            ("udpDownloadLossPercent", "REAL"),
+            ("udpUploadJitterMilliseconds", "REAL"),
+            ("udpUploadLossPercent", "REAL")
+        ] {
+            try db.execute(sql: "ALTER TABLE \"historyEntries\" ADD COLUMN \"\(column)\" \(type)")
+        }
     }
 
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SpeedTest", category: "Database")

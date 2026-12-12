@@ -42,6 +42,13 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
     public var downloadPingMilliseconds: Double?
     /// The same while the upload ran; `nil` also when upload wasn't measured.
     public var uploadPingMilliseconds: Double?
+    /// The UDP test's rate; `nil` when UDP wasn't measured. The four below are `nil` for a direction that wasn't
+    /// measured or measured nothing (UDP blocked).
+    public var udpMbps: Int?
+    public var udpDownloadJitterMilliseconds: Double?
+    public var udpDownloadLossPercent: Double?
+    public var udpUploadJitterMilliseconds: Double?
+    public var udpUploadLossPercent: Double?
 
     public init(
         id: UUID,
@@ -59,7 +66,12 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         sentMbps: Double? = nil,
         jitterMilliseconds: Double? = nil,
         downloadPingMilliseconds: Double? = nil,
-        uploadPingMilliseconds: Double? = nil
+        uploadPingMilliseconds: Double? = nil,
+        udpMbps: Int? = nil,
+        udpDownloadJitterMilliseconds: Double? = nil,
+        udpDownloadLossPercent: Double? = nil,
+        udpUploadJitterMilliseconds: Double? = nil,
+        udpUploadLossPercent: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -77,6 +89,11 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
         self.jitterMilliseconds = jitterMilliseconds
         self.downloadPingMilliseconds = downloadPingMilliseconds
         self.uploadPingMilliseconds = uploadPingMilliseconds
+        self.udpMbps = udpMbps
+        self.udpDownloadJitterMilliseconds = udpDownloadJitterMilliseconds
+        self.udpDownloadLossPercent = udpDownloadLossPercent
+        self.udpUploadJitterMilliseconds = udpUploadJitterMilliseconds
+        self.udpUploadLossPercent = udpUploadLossPercent
     }
 }
 

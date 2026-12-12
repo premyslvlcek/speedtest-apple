@@ -27,6 +27,7 @@ import Testing
 ///
 /// - `udp-upload-*`: `iperf3 -c 127.0.0.1 -u -t 1 -l 1400`; `udp-datagram.bin` is its first data datagram
 /// - `udp-reverse-*`: `iperf3 -c 127.0.0.1 -u -t 1 -l 1400 -R`
+/// - `udp-server-output-*`: `iperf3 -c 127.0.0.1 -u -t 2 -l 1400 --get-server-output` to a server without `-J`
 enum Fixture {
     static func data(_ name: String, extension: String = "json") throws -> Data {
         let url = try #require(

@@ -20,6 +20,7 @@ extension SpeedTest.State {
         case connecting
         case downloading(seconds: Double)
         case uploading(seconds: Double)
+        case measuringUDP(TransferDirection)
         case downloadAverage
         case stopped(atSeconds: Double?)
         case stoppedAfterDownload
@@ -101,6 +102,9 @@ extension SpeedTest.State {
 
         case .uploading:
             .uploading(seconds: uploadSamples.last?.elapsed.inSeconds ?? 0)
+
+        case let .measuringUDP(direction):
+            .measuringUDP(direction)
         }
     }
 
@@ -116,8 +120,9 @@ extension SpeedTest.State {
         case .finished, .interrupted:
             download?.averageMbps
 
-        case .connecting, .failed, .fetchingServers, .idle, .pinging:
-            // While the upload connects, the download average under "Connecting…" would read as the upload's.
+        case .connecting, .failed, .fetchingServers, .idle, .measuringUDP, .pinging:
+            // While the upload connects, the download average under "Connecting…" would read as the upload's; while
+            // UDP runs at its fixed rate, any speed would read as UDP's.
             nil
         }
     }
@@ -215,7 +220,7 @@ extension SpeedTest.State {
         case .failed:
             return .tryAgain
 
-        case .connecting, .downloading, .fetchingServers, .idle, .pinging, .uploading:
+        case .connecting, .downloading, .fetchingServers, .idle, .measuringUDP, .pinging, .uploading:
             return .start
         }
     }
@@ -295,7 +300,7 @@ extension SpeedTest.State.PhaseLabel {
         case let .stopped(atSeconds: seconds):
             seconds
 
-        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .pinging, .ready,
+        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .measuringUDP, .pinging, .ready,
              .stoppedAfterDownload:
             nil
         }
@@ -313,7 +318,7 @@ extension SpeedTest.State.PhaseLabel {
         case .stopped(atSeconds: .some):
             .stopped(atSeconds: seconds)
 
-        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .pinging, .ready,
+        case .connecting, .downloadAverage, .failed, .findingServers, .interrupted, .measuringUDP, .pinging, .ready,
              .stopped(atSeconds: .none), .stoppedAfterDownload:
             self
         }

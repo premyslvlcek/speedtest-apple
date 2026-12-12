@@ -32,6 +32,7 @@ public struct SpeedTestScene: Scene {
                 $0.clientIPLookup = .scripted
                 $0.pingService = .scripted
                 $0.transferMeter = .scripted
+                $0.udpMeter = .scripted
                 // `-proOwned` works here too, so the Pro screens can be seen on the scripted run.
                 $0.purchaseClient = LaunchOptions.isProOwned ? .owned : .preview
                 $0.cloudSync = .disabled

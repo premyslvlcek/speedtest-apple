@@ -60,6 +60,17 @@ public struct SpeedTest: Sendable {
         /// Whether a run measures upload after the download. Off by default: the test is the 15 s download.
         /// Remembered across launches.
         @Shared(.appStorage("measuresUpload")) public var measuresUpload = false
+        /// Whether a Pro run measures UDP jitter and loss after its transfers (Pro). Remembered across launches.
+        @Shared(.appStorage("measuresUDP")) public var measuresUDP = false
+        /// Whether this run measures UDP: the switch and Pro, fixed at Start.
+        var runsUDP = false
+        /// Each UDP direction's outcome, once it has ended; `nil` before, and for upload when it isn't measured.
+        public var udpDownload: UDPOutcome?
+        public var udpUpload: UDPOutcome?
+        /// The loss over each stretch, for the graph: a download's every 0.5 s as it runs, an upload's per second at
+        /// its end.
+        public var udpDownloadIntervals: [UDPLossInterval] = []
+        public var udpUploadIntervals: [UDPLossInterval] = []
         /// The fallback order, set once every host has answered.
         var order: [Candidate] = []
         /// A run moves to another host once at most; moving to another port of the same server doesn't count.
@@ -75,11 +86,18 @@ public struct SpeedTest: Sendable {
         public init() {}
     }
 
-    /// The graph's switch on an ended run: either transfer's speed, or the ping under load (Pro).
+    /// The graph's switch on an ended run: either transfer's speed, the ping under load (Pro), or the UDP loss.
     public enum ChartKind: Sendable, Hashable {
         case download
         case upload
         case ping
+        case udp
+    }
+
+    /// How a UDP direction ended. It never fails the run.
+    public enum UDPOutcome: Sendable, Equatable {
+        case measured(UDPResult)
+        case failed(UDPFailure)
     }
 
     /// The switch at the top of the screen.
@@ -95,6 +113,8 @@ public struct SpeedTest: Sendable {
         case connecting(TransferDirection)
         case downloading
         case uploading
+        /// After the transfers, a Pro run's UDP test in one direction, from its start to its result.
+        case measuringUDP(TransferDirection)
         case finished
         case interrupted(Interruption)
         case failed(SpeedTestError)
@@ -140,6 +160,9 @@ public struct SpeedTest: Sendable {
         case streamsMeasured(TransferDirection, [StreamStat])
         /// A measurement's stream finished (`.success`) or failed.
         case transferResponse(TransferDirection, Result<Void, any Error>)
+        case udpMeasured(TransferDirection, UDPMeterEvent)
+        /// A UDP direction's stream finished (`.success`) or failed.
+        case udpResponse(TransferDirection, Result<Void, any Error>)
         case view(View)
 
         @CasePathable
@@ -156,6 +179,7 @@ public struct SpeedTest: Sendable {
             case startStopTapped
             /// The screen appeared: follow the Pro entitlement for as long as it's there.
             case task
+            case udpToggled(Bool)
             case uploadToggled(Bool)
         }
     }
@@ -170,6 +194,7 @@ public struct SpeedTest: Sendable {
     @Dependency(\.cloudSync) var cloudSync
     @Dependency(\.serverCatalog) var serverCatalog
     @Dependency(\.transferMeter) var transferMeter
+    @Dependency(\.udpMeter) var udpMeter
     @Dependency(\.uuid) var uuid
 
     public init() {}
@@ -254,15 +279,39 @@ public struct SpeedTest: Sendable {
             case .transferResponse(.upload, .success):
                 state.finishUpload()
 
-                return .merge(.cancel(id: LoadedPingId(direction: .upload)), saveIfFinished(state: &state))
+                return .merge(.cancel(id: LoadedPingId(direction: .upload)), transfersFinished(state: &state))
 
             case let .transferResponse(.upload, .failure(error)):
                 state.uploadFailed(error)
 
-                return .merge(.cancel(id: LoadedPingId(direction: .upload)), saveIfFinished(state: &state))
+                return .merge(.cancel(id: LoadedPingId(direction: .upload)), transfersFinished(state: &state))
+
+            case let .udpMeasured(direction, event):
+                state.record(event, direction)
+
+                return .none
+
+            case let .udpResponse(direction, .success):
+                return udpFinished(direction, state: &state)
+
+            case let .udpResponse(direction, .failure(error)):
+                guard let failure = UDPFailure.mapping(error) else {
+                    return .none
+                }
+
+                state.setUDP(.failed(failure), direction)
+                // A server that doesn't answer UDP one way won't the other: the run doesn't wait for it again.
+                if failure == .blocked, direction == .download, state.measuresUpload {
+                    state.udpUpload = .failed(.blocked)
+                    state.phase = .finished
+
+                    return saveIfFinished(state: &state)
+                }
+
+                return udpFinished(direction, state: &state)
 
             case let .view(.chartKindChanged(kind)):
-                guard kind != .ping || state.isPro else {
+                guard kind != .ping && kind != .udp || state.isPro else {
                     state.paywall = Paywall.State(reason: .pingGraph)
 
                     return .none
@@ -351,6 +400,20 @@ public struct SpeedTest: Sendable {
 
             case let .view(.scenePhaseChanged(scenePhase)):
                 return scenePhaseChanged(scenePhase, state: &state)
+
+            case let .view(.udpToggled(isOn)):
+                guard !state.isRunning else {
+                    return .none
+                }
+                guard state.isPro else {
+                    state.paywall = Paywall.State(reason: .udp)
+
+                    return .none
+                }
+
+                state.$measuresUDP.withLock { $0 = isOn }
+
+                return .none
 
             case let .view(.uploadToggled(isOn)):
                 guard !state.isRunning else {

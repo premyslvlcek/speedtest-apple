@@ -257,4 +257,37 @@ import Testing
     @Test func nothingIsAnnouncedDuringARun() {
         #expect(SpeedTest.State.downloadingFixture.announcement == nil)
     }
+
+    // MARK: - UDP rows
+
+    /// A server that answered UDP neither way says so once, not per direction.
+    @Test func aBlockedServerReadsBlockedOnce() {
+        var state = SpeedTest.State.finishedFixture
+        state.udpDownload = .failed(.blocked)
+        state.udpUpload = .failed(.blocked)
+
+        #expect(state.udpLossString == String(localized: .valueUdpBlocked))
+        #expect(state.udpJitterString == String(localized: .valueUdpBlocked))
+    }
+
+    /// A direction that failed says why beside the other's value.
+    @Test func aFailedDirectionSaysWhyBesideTheOther() {
+        var state = SpeedTest.State.finishedFixture
+        state.udpDownload = .failed(.failed)
+        state.udpUpload = .measured(UDPResult(jitterMilliseconds: 1.1, lost: 1, packets: 200))
+
+        #expect(state.udpLossString == String(localized: .valueDirectionsBoth(
+            String(localized: .valueUdpFailed),
+            SpeedFormat.percent(0.5)
+        )))
+    }
+
+    @Test func aDownloadAloneShowsOneDirection() {
+        var state = SpeedTest.State.finishedFixture
+        state.udpDownload = .measured(UDPResult(jitterMilliseconds: 0.42, lost: 0, packets: 400))
+
+        #expect(state.udpJitterString == String(localized: .valueDirectionsDownload(
+            SpeedFormat.jitter(milliseconds: 0.42)
+        )))
+    }
 }

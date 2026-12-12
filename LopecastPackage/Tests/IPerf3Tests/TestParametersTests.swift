@@ -50,4 +50,21 @@ import Testing
 
         #expect(try object == (Fixture.object(fixture)))
     }
+
+    @Test func askingForTheServersOutputMatchesIPerf3sOwnClient() throws {
+        let parameters = TestParameters(
+            transport: .udp(bitsPerSecond: TestParameters.defaultUDPBitsPerSecond),
+            direction: .upload,
+            parallelStreams: 1,
+            durationSeconds: 2,
+            blockSize: TestParameters.defaultDatagramSize,
+            clientVersion: "3.22.1",
+            asksForServerOutput: true
+        )
+
+        let encoded = try JSONEncoder().encode(parameters)
+        let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary)
+
+        #expect(try object == (Fixture.object("udp-server-output-parameters")))
+    }
 }

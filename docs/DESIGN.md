@@ -87,8 +87,17 @@ Each numbered step is one effect and one action back into the reducer.
    cancel ID per direction) and on Stop; a reply that comes back after its transfer has ended stops them too, since a
    transfer that ends right after its first byte can cancel the pings before they've started. **Jitter** is the idle
    ping's mean difference between consecutive replies (RFC 3550's idea, without its smoothing).
-8. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
-   and host, the median ping and its jitter, both averages, each transfer's ping under load and the address. A
+8. **UDP** (Pro), when "Measure UDP jitter and loss" is on (off by default, remembered in `@Shared(.appStorage)`;
+   whether a run measures it is fixed at Start). After the transfers, whether the upload finished or couldn't start,
+   `UDPMeter` runs iperf3's UDP test on the same server and port, 5 s downloading, then 5 s uploading when upload is
+   measured, at a fixed rate (1, 10, 50 or 100 Mbps in Options; 1 by default). A download's loss arrives every 0.5 s
+   from the phone's own count; an upload's comes at its end, per second, from the server's report
+   (`get_server_output`). Each direction ends measured or failed, and neither fails the run: a server that never
+   answers the UDP handshake is "Blocked", and its upload isn't tried. Stop during UDP interrupts the run like Stop
+   during a transfer, and it isn't saved.
+9. **Save.** A finished run goes to `HistoryClient.save`, which puts it first in the shared history: the server's name
+   and host, the median ping and its jitter, both averages, each transfer's ping under load, the UDP rate with each
+   direction's jitter and loss, and the address. A
    stopped, interrupted or failed run isn't saved. The history is a JSON array in Application Support: it's small and
    never queried, so a file does what a database would, without the dependency. If it ever needs queries or sync,
    SQLiteData is the next step. The file keeps the keys from before iperf3 (`serverProvider`, `serverCity`), so older entries still read.
@@ -254,15 +263,21 @@ against it. Only TCP, one test at a time, as iperf3's own server runs it.
   grows the same way; the y axis steps through round values (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 × 10ⁿ), so it doesn't
   move with every sample. All of it is off under Reduce Motion.
 - One card: server, ping, jitter, download, upload (shown only when upload is measured), and ping under load
-  ("↓ 48 ms · ↑ 95 ms"; VoiceOver reads "48 ms during download, 95 ms during upload").
-- The graph shows speed while a run goes on. Once it has ended, a small Download | Upload | Ping switch above the graph,
+  ("↓ 48 ms · ↑ 95 ms"; VoiceOver reads "48 ms during download, 95 ms during upload"). A run with UDP adds UDP jitter
+  and UDP loss in the same form; a failed direction reads "Failed" in its place, and a server blocked both ways reads
+  "Blocked" once.
+- The graph shows speed while a run goes on, and the UDP loss while UDP runs. Once it has ended, a small
+  Download | Upload | Ping | UDP switch above the graph,
   in a row kept empty until then (so nothing moves when it appears), shows either transfer with its own average, or the
   ping graph (Pro; without it the switch opens the paywall): every reply under load as a dot, the download's then the
-  upload's on one axis in their colors, over a dashed line at the idle ping. It shows only what the run measured, and
-  not at all with nothing to switch to.
+  upload's on one axis in their colors, over a dashed line at the idle ping; or the UDP graph (Pro): the loss of every
+  stretch as a bar, the download's 0.5 s ones then the upload's seconds, from 0 to at least 5 %, a stretch without loss
+  a faint sliver so it reads as measured. It shows only what the run measured, and not at all with nothing to switch
+  to.
 - The Download (and Upload) row shows the current speed during its transfer and the average after it, as the brief
   describes the download field. At accessibility text sizes a row stacks its value under its title and wraps it.
-- The "Measure upload too" switch sits below the card and is disabled during a run.
+- The "Measure upload too" switch sits below the card, then "Measure UDP jitter and loss" (Pro: without it, a lock, and
+  the switch opens the paywall); both are disabled during a run.
 - Start/Stop is pinned outside the scrolling content, so it's always in the same place. Its title follows the run:
   Start, Stop, then Run Again once a run has ended (finished or not), or Try Again after a failure. Button fills keep
   white text at 4.5:1 or more in light and dark mode.

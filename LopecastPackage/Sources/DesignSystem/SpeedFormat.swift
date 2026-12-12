@@ -36,6 +36,25 @@ public enum SpeedFormat {
         return "\(milliseconds.formatted(number(0, locale)))\u{00A0}ms"
     }
 
+    /// UDP jitter: one decimal below 10 ms ("0.4 ms"), whole milliseconds above.
+    public static func jitter(milliseconds: Double?, locale: Locale = .current) -> String {
+        guard let milliseconds, milliseconds.isFinite, milliseconds >= 0 else {
+            return placeholder
+        }
+
+        return "\(milliseconds.formatted(number(milliseconds < 10 ? 1 : 0, locale)))\u{00A0}ms"
+    }
+
+    /// A loss: one decimal below 10 % ("0.7 %"), whole percent above, in the locale's style.
+    public static func percent(_ value: Double, locale: Locale = .current) -> String {
+        guard value.isFinite, value >= 0 else {
+            return placeholder
+        }
+
+        let fractionDigits = value > 0 && value < 10 ? 1 : 0
+        return (value / 100).formatted(.percent.precision(.fractionLength(fractionDigits)).locale(locale))
+    }
+
     /// "6 ms" when every request came back, "6 ms · 3/5" with loss, "no reply" when none did.
     public static func pingSummary(
         milliseconds: Double?,

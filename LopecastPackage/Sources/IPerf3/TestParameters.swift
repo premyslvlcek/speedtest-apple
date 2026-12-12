@@ -48,6 +48,9 @@ public struct TestParameters: Sendable, Equatable {
     public var blockSize: Int
     /// Sent as `client_version`. The server only logs it.
     public var clientVersion: String
+    /// Asks the server for its own report (`--get-server-output`), which comes with its results as text: the only
+    /// place a UDP upload's loss per interval can be read, since the server is the receiver.
+    public var asksForServerOutput: Bool
 
     public init(
         transport: Transport = .tcp,
@@ -55,7 +58,8 @@ public struct TestParameters: Sendable, Equatable {
         parallelStreams: Int,
         durationSeconds: Int,
         blockSize: Int = Self.defaultBlockSize,
-        clientVersion: String
+        clientVersion: String,
+        asksForServerOutput: Bool = false
     ) {
         self.transport = transport
         self.direction = direction
@@ -63,6 +67,7 @@ public struct TestParameters: Sendable, Equatable {
         self.durationSeconds = durationSeconds
         self.blockSize = blockSize
         self.clientVersion = clientVersion
+        self.asksForServerOutput = asksForServerOutput
     }
 }
 
@@ -84,6 +89,7 @@ extension TestParameters: Encodable {
         case gsoBufferSize = "gso_bf_size"
         case gro
         case groBufferSize = "gro_bf_size"
+        case getServerOutput = "get_server_output"
         case clientVersion = "client_version"
     }
 
@@ -118,6 +124,9 @@ extension TestParameters: Encodable {
         }
         try container.encode(blockSize, forKey: .len)
         try container.encode(1000, forKey: .pacingTimer)
+        if asksForServerOutput {
+            try container.encode(1, forKey: .getServerOutput)
+        }
         try container.encode(clientVersion, forKey: .clientVersion)
     }
 }
