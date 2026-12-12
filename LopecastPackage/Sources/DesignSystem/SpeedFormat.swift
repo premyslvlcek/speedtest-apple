@@ -55,6 +55,15 @@ public enum SpeedFormat {
         return (value / 100).formatted(.percent.precision(.fractionLength(fractionDigits)).locale(locale))
     }
 
+    /// A graph's axis: whole percent ("4%"), its marks being round values.
+    public static func axisPercent(_ value: Double, locale: Locale = .current) -> String {
+        guard value.isFinite, value >= 0 else {
+            return placeholder
+        }
+
+        return (value / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+
     /// "6 ms" when every request came back, "6 ms · 3/5" with loss, "no reply" when none did.
     public static func pingSummary(
         milliseconds: Double?,
